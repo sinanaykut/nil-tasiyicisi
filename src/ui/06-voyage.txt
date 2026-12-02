@@ -650,15 +650,17 @@
   }
   function fresh(mode, hero) {
     stopAmbushCombat();
-    const dk = todayKey(); departing = false; $('#port').classList.remove('depart');
+    const dk = todayKey(), isDaily = mode === 'daily', isBlitz = mode === 'blitz'; departing = false; $('#port').classList.remove('depart');
     Sea.stop(); plan = null; VG = null; phase = 'port'; document.body.classList.remove('at-sea', 'on-map'); $('#sea').hidden = true; $('#voy').hidden = true; $('#port').hidden = false; Snd.mode('port');
-    S = mode === 'daily' ? newGame({ hero, daily:true, dateKey:dk, seed:seedOf('nil10-' + dk), arc:ARCS[Math.abs(seedOf('arc-' + dk)) % ARCS.length] }) : newGame({ hero, perks:Object.assign({}, meta.lv), feat:featFor(meta.runs), arc:featFor(meta.runs).quest ? ARCS[meta.runs % ARCS.length] : null });
+    S = isDaily ? newGame({ hero, daily:true, dateKey:dk, seed:seedOf('nil10-' + dk), arc:ARCS[Math.abs(seedOf('arc-' + dk)) % ARCS.length] })
+      : isBlitz ? newGame({ hero, blitz:true, perks:Object.assign({}, meta.lv), feat:FEAT_ALL, arc:ARCS[meta.runs % ARCS.length] })
+      : newGame({ hero, perks:Object.assign({}, meta.lv), feat:featFor(meta.runs), arc:featFor(meta.runs).quest ? ARCS[meta.runs % ARCS.length] : null });
     sel = null; qty = 1; line = pickLine(); lastScene = '';
     save(); closeSheet(); renderAll();
     msel = null; hgSide = false; mkOn = false; document.body.classList.remove('mk-open');
     const g = guide();
-    if (mode !== 'daily' && !g.off && g.step !== 'done' && !g.introDone) { g.introDone = true; saveMeta(); guideIntro(); return; }
-    toast(mode === 'daily' ? 'Günün seferi başladı. Herkes aynı nehirle başlıyor.' : 'Yeni sefer başladı. Mennefer pazarındasın.');
+    if (!isDaily && !isBlitz && !g.off && g.step !== 'done' && !g.introDone) { g.introDone = true; saveMeta(); guideIntro(); return; }
+    toast(isDaily ? 'Günün seferi başladı. Herkes aynı nehirle başlıyor.' : isBlitz ? 'Hızlı sefer (15 gün) başladı. Mennefer pazarındasın.' : 'Yeni sefer başladı. Mennefer pazarındasın.');
     if (!showUnlocks()) qPort(true);
   }
 

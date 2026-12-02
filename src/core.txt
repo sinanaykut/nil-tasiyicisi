@@ -25,7 +25,8 @@ const HEROES = {
   ahmose:  { name:'Ahmose',  title:'Eski Medjay',  hearts:4, passive:'Kavgaya alışkın: 4 canı var (diğerleri 3). Teknesi de bir darbeye daha dayanır.', power:'Muhafız', pdesc:'Yolculukta bir kez: pusudaki takipçiler senden korkup kaçar.', when:'voy' },
   neferet: { name:'Neferet', title:'Tüccar kızı',  hearts:3, passive:'Alışta ve satışta her yerde %3 avantaj.', power:'Tatlı dil', pdesc:'Günde bir kez: bulunduğun pazarda bugün bütün alış satışların %6 daha iyi.', when:'port' },
   sitre:   { name:'Sitre',   title:'Kâtip',        hearts:3, passive:'Komşu şehirlerin fiyatlarını her varışta öğrenirsin.', power:'Kehanet', pdesc:'Yolculukta bir kez: haritadaki sis kalkar, pusular görünür.', when:'voy' },
-  bakenre: { name:'Bakenre', title:'Nil çocuğu',   hearts:3, passive:'Her sahnede bir kürek hamlesi fazla.', power:'Akıntı', pdesc:'Yolculukta bir kez: kestirme bir akıntı yolu 1 gün kısaltır.', when:'voy' }
+  bakenre: { name:'Bakenre', title:'Nil çocuğu',   hearts:3, passive:'Her sahnede bir kürek hamlesi fazla.', power:'Akıntı', pdesc:'Yolculukta bir kez: kestirme bir akıntı yolu 1 gün kısaltır.', when:'voy' },
+  khepri:  { name:'Khepri',  title:'Çöl rehberi',  hearts:3, passive:'Kervan kirası %15 ucuz; her çöl seferine +2 tulum suyla başlarsın.', power:'Vaha soluğu', pdesc:'Yolculukta bir kez: nehirde +1 can ya da gövde onarımı; çölde +2 tulum su ve eşeklere nefes.', when:'voy' }
 };
 const HERO_IDS = Object.keys(HEROES);
 /* v47 (owner: "the ship's health should be separate from ours"): the hero has hearts (can), the boat has planks (S.hull).
@@ -418,7 +419,7 @@ function newGame(opts) {
   opts = opts || {};
   RS = opts.seed != null ? (opts.seed | 0) : null;
   const perk = Object.assign({ kese:0, tayfa:0, usta:0, ag:0, hapu:0 }, opts.daily ? {} : (opts.perks || {}));
-  const S = { v:12, hero:HEROES[opts.hero] ? opts.hero : null, heroDay:null, mode: opts.daily ? 'daily' : 'free', dateKey: opts.dateKey || null, days:DAYS, day:1, city:1, perk, rate: perk.hapu ? 0.025 : INTEREST,
+  const S = { v:12, hero:HEROES[opts.hero] ? opts.hero : null, heroDay:null, mode: opts.daily ? 'daily' : opts.blitz ? 'blitz' : 'free', dateKey: opts.dateKey || null, days:opts.days || (opts.blitz ? 15 : DAYS), day:1, city:1, perk, rate: perk.hapu ? 0.025 : INTEREST,
               cash:START_CASH + 300 * perk.kese, debt:START_DEBT, inv:{}, up:{ govde:0, yelken:0, kurek:0, ambar:0 },
               trend:{}, prices:[], news:[], seen:{}, visited:[1], log:[], over:false, result:null, last:null, pendingEvent:null, boat:'nehir', dev:{}, work:[], stash:null, caravan:null, temple:{}, tavern:{}, boatSpent:0,
               trust:CITIES.map(() => 0), gifted:CITIES.map(() => false), offers:{}, orders:[], edge:null,
@@ -736,8 +737,8 @@ function collectWork(S) {
 }
 /* ---------- caravans: rent donkeys at the hub, water is life ---------- */
 const DONKEY_RENT = 45, WATER_COST = 6;
-const caravanWater = (dest) => CITIES[dest].days * 2 + 2;
-const caravanCost = (S, dest, n) => n * (DONKEY_RENT + 12 * CITIES[dest].days);
+const caravanWater = (dest, S) => CITIES[dest].days * 2 + 2 + (S && S.hero === 'khepri' ? 2 : 0);
+const caravanCost = (S, dest, n) => Math.round(n * (DONKEY_RENT + 12 * CITIES[dest].days) * (S && S.hero === 'khepri' ? 0.85 : 1));
 function caravanFit(S, n) {
   /* what goes on the donkeys: the goods that sell best at the destination first */
   return Math.min(n * DONKEY, invLoad(S.inv));
@@ -754,7 +755,7 @@ function startCaravan(S, dest, n) {
   order.forEach(g => { const it = S.inv[g.id], k = Math.max(0, Math.min(it.n, left)), avg = it.n ? it.cost / it.n : 0; left -= k;
     keep[g.id] = { n:k, cost:avg * k }; stash[g.id] = { n:it.n - k, cost:it.cost - avg * k }; });
   S.inv = keep; S.stash = stash;
-  S.caravan = { donkeys:n, water:caravanWater(dest), hub:S.city, dest, cost, dk:Array(n).fill(DK_MAX), slack:0 };
+  S.caravan = { donkeys:n, water:caravanWater(dest, S), hub:S.city, dest, cost, dk:Array(n).fill(DK_MAX), slack:0 };
   S.log.push({ d:S.day, t:n + ' eşekli kervan kiraladın (' + fmtN(cost) + ' deben). Teknen ' + CITIES[S.city].loc + ' bekliyor.' });
   return S.caravan;
 }

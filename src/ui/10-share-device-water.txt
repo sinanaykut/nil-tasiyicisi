@@ -1,10 +1,11 @@
   /* ================= a result worth sharing ================= */
   function shareText() {
     const r = S.result, st = r.stats, V = { p:'🟩', h:'🟨', c:'🟧', x:'🟥' };
-    const lines = ['Nil Kervancısı · ' + (S.mode === 'daily' && S.dateKey ? 'Günün seferi ' + S.dateKey.split('-').reverse().join('.') : 'Serbest sefer'),
+    const mName = S.mode === 'daily' && S.dateKey ? 'Günün seferi ' + S.dateKey.split('-').reverse().join('.') + (HEROES[S.hero] ? ' · ' + HEROES[S.hero].name : '') : S.mode === 'blitz' ? 'Hızlı sefer (15 gün)' : 'Serbest sefer';
+    const lines = ['Nil Kervancısı · ' + mName,
       '🏺 ' + fmt(r.score) + ' deben · ' + r.rank,
-      '⛵ ' + ((st.vlog || '').split('').map(c => V[c] || '').join('') || '–') + ' (' + st.trips + ' yolculuk)',
-      (r.beat ? '🏆 Sethi\'yi geçtim' : '🐊 Sethi önde') + ' · ' + fmt(r.rival)];
+      '⛵ ' + ((st.vlog || '').split('').map(c => V[c] || '').join('') || '–') + ' (' + st.trips + ' yolculuk · ' + S.day + '/' + S.days + ' gün)',
+      (r.beat ? '🏆 Sethi\'yi geçtim' : '🐊 Sethi önde') + ' · ' + fmt(r.rival) + (S.visited ? ' · ' + S.visited.length + ' şehir' : '')];
     if (S.quest && S.quest.st === 'done') lines.push('📜 ' + QUESTS[S.quest.id].name + ' ✓');
     if (/^https?:$/.test(location.protocol) && !/claude/.test(location.host)) lines.push(location.origin + location.pathname);
     return lines.join('\n');

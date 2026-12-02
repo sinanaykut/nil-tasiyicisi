@@ -9,7 +9,7 @@
   const FIG = (() => {
     let T = null, SH = null;
     const INKH = '#2B1D14';
-    const KEYS = ['h_ahmose', 'h_neferet', 'h_sitre', 'h_bakenre', 'paneb', 0, 1, 2, 3, 4, 5, 6, 7, 'hapu', 'sethi', 'tv0', 'tv1', 'tv3', 'tv4', 'tv7', 'priest', 'guard', 'scribe', 'folk'];
+    const KEYS = ['h_ahmose', 'h_neferet', 'h_sitre', 'h_bakenre', 'h_khepri', 'paneb', 0, 1, 2, 3, 4, 5, 6, 7, 'hapu', 'sethi', 'tv0', 'tv1', 'tv3', 'tv4', 'tv7', 'priest', 'guard', 'scribe', 'folk'];
     /* looks: f female, sk skin, hr hair, wig, band, c collar colours [top..bottom], cl kilt|dress|robe|wrap, cc cloth, tr trim,
        w build width, h height, old, beard, bc beard colour, brow, ear, props, face extras */
     const LK = {
@@ -17,6 +17,7 @@
       h_neferet:{ f:1, sk:'#C98E62', hr:'#1B1420', wig:'long', braids:1, band:'#D9A43A', c:['#E5B93F', '#B7412E', '#D9A43A', '#E5B93F'], cl:'dress', cc:'#C8402C', tr:'#D9A43A', ear:'hoop', props:['scale', 'purse'], smile:1 },
       h_sitre:{ f:1, sk:'#B97C4E', hr:'#1F1A2E', wig:'bob', band:'#2BA59A', lotus:1, c:['#3E8E5A', '#2BA59A', '#E5B93F'], cl:'dress', cc:'#F6F1E4', tr:'#2BA59A', ear:'stud', props:['palette', 'scroll', 'pen'], calm:1 },
       h_bakenre:{ sk:'#9A5A32', hr:'#1F1826', wig:'crop', c:null, cl:'kilt', cc:'#E9DCC0', tr:'#2C6BA6', w:0.98, young:1, amulet:1, props:['paddle', 'rope'], grin:1 },
+      h_khepri:{ sk:'#A5693C', hr:'#EEDBB6', wig:'cap', band:'#C98B32', c:['#2BA59A', '#D9A43A'], cl:'wrap', cc:'#D48332', tr:'#2BA59A', beard:'stub', sash:1, props:['ramstaff', 'purse'], smile:1 },
       paneb:{ sk:'#B97C4E', hr:'#1F1826', wig:'short', band:'#C8402C', tails:1, c:['#B7412E', '#2BA59A', '#F1ECE0'], cl:'kilt', cc:'#F4EEDD', tr:'#B7412E', young:1, props:['oarpin'], grin:1 },
       0:{ f:1, sk:'#C98E62', hr:'#2B2340', wig:'bob', band:'#2C6BA6', c:['#E5B93F', '#2BA59A', '#2C6BA6'], cl:'dress', cc:'#F4EEDD', tr:'#2C6BA6', ear:'stud', props:['cat'] },
       1:{ sk:'#B57A50', hr:'#2B2340', wig:'bald', band:'#F3EEE2', c:['#4E9A6B', '#E5B93F'], cl:'kilt', cc:'#EDE5D2', tr:'#C97B4A', old:1, beard:'short', bc:'#CFC6B6', brow:'#E8E1D3', w:1.04, props:['chisel', 'mallet'] },

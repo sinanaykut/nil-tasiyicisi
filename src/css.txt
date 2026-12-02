@@ -14,7 +14,7 @@
 :root[data-theme="dark"]{ --night:#0E1A2F; --night2:#16264A; }
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
-body{background:var(--night);color:var(--ink);font:600 15px/1.35 Nunito,system-ui,sans-serif;
+body{background:var(--night);color:var(--ink);font:600 15px/1.35 Nunito,"Segoe UI",Roboto,system-ui,-apple-system,sans-serif;
   background-image:radial-gradient(circle at 20% 0%,#24395F 0,transparent 55%),radial-gradient(circle at 100% 100%,#1B2D4D 0,transparent 50%);
   -webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 [hidden]{display:none!important}
@@ -23,7 +23,7 @@ button:disabled{cursor:not-allowed}
 input,textarea{-webkit-user-select:text;user-select:text}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .ico{display:inline-block;vertical-align:middle;flex:none}
-h1,h2,h3{font-family:Cinzel,Georgia,serif;margin:0;letter-spacing:.02em}
+h1,h2,h3{font-family:Cinzel,Georgia,"Palatino Linotype","Book Antiqua",serif;margin:0;letter-spacing:.02em}
 
 .app{height:100vh;height:100dvh;max-width:1560px;margin:0 auto;padding:10px;display:grid;grid-template-rows:auto minmax(0,1fr);gap:10px}
 
@@ -809,8 +809,9 @@ button.st.debt.here{background:#F7DFA8;outline:2px solid var(--gold);outline-off
 /* ---------- v24: face reading ---------- */
 .face{display:flex;gap:12px;align-items:flex-start}
 .face .pt.huge{position:relative;width:104px;height:104px;flex:none;border-radius:50%;border:3px solid var(--ink);overflow:visible;background:var(--pap2)}
-.face .pt.huge > svg:first-child{width:100%;height:100%;border-radius:50%;display:block}
-.face .tb{position:absolute;right:-8px;bottom:-6px;width:40px;height:40px;border-radius:50%;background:var(--papl);border:2.5px solid var(--ink);padding:5px;box-shadow:var(--sh);animation:tagpop .4s cubic-bezier(.2,.9,.3,1.3)}
+.face .pt.huge > svg:first-child,.face .pt.huge .c40s,.who.big .pt.big .c40s{width:100%;height:100%;border-radius:50%;display:block;overflow:hidden}
+.face .pt.huge .c40s{position:relative;z-index:1}
+.face .tb{position:absolute;right:-8px;bottom:-6px;width:40px;height:40px;z-index:3;border-radius:50%;background:var(--papl);border:2.5px solid var(--ink);padding:5px;box-shadow:var(--sh);animation:tagpop .4s cubic-bezier(.2,.9,.3,1.3)}
 .face .fb{flex:1;min-width:0}
 .face .fb .bub{position:relative;background:var(--papl);border:2px solid var(--ink);border-radius:12px;padding:8px 12px;font-size:15px;line-height:1.3}
 .face .fb .bub b{font-family:Cinzel,serif;display:block;font-size:13px;color:var(--ochre2)}
@@ -881,4 +882,15 @@ button.st.debt.here{background:#F7DFA8;outline:2px solid var(--gold);outline-off
 @keyframes evBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2.5px)}}
 @media (max-width:600px){.istage.ev-sc{max-height:112px}.istage.ev-sc .ist-i{left:6px;top:6px;width:26px;height:26px}.ev-res-art svg{max-height:96px}.q-art svg{max-height:84px}}
 @media (prefers-reduced-motion: reduce){.t28-ray,.ev-glint,.ev-smoke,.ev-bob{animation:none}}
+/* ---------- v57: help tabs, volume sliders, save backup ---------- */
+.help-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.help-tab{background:var(--pap);border:2px solid var(--ink);border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:800;color:var(--ink2);transition:background .15s,color .15s}
+.help-tab.on{background:var(--ink);color:var(--gold)}
+.mvols{display:grid;grid-template-columns:1fr 1fr;gap:10px;background:var(--pap2);border:2px solid var(--ink);border-radius:12px;padding:10px 12px}
+.mvol{display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:800;color:var(--ink2)}
+.mvol span{display:flex;justify-content:space-between;align-items:center}
+.mvol b{color:var(--ink);font-variant-numeric:tabular-nums}
+.mvol input[type="range"]{width:100%;accent-color:var(--lapis);cursor:pointer;margin:0}
+.save-io{margin:4px 0 2px;justify-content:flex-end}
+@media (max-width:560px){.mvols{grid-template-columns:1fr}}
 </style>
