@@ -27,6 +27,9 @@
     if (t.dataset.pad) return;
     if (t.dataset.audio) { Snd.unlock(); if (t.dataset.audio === 'music') Snd.setMusic(!Snd.pref.music); else { Snd.setSfx(!Snd.pref.sfx); play('click'); } paintAudio(); return; }
     if (t.dataset.helptab) { play('tick'); showHelp(undefined, t.dataset.helptab); return; }
+    if (t.dataset.shiptab) { play('tick'); shipTab = t.dataset.shiptab; showYard(); return; }
+    if (t.dataset.deftab) { play('tick'); defTab = t.dataset.deftab; showDefter(); return; }
+    if (t.dataset.loncatab) { play('tick'); loncaTab = t.dataset.loncatab; showLonca(loncaBack); return; }
     if (t.dataset.hero) { heroSel = t.dataset.hero; play('tick'); showHeroPick(heroMode); return; }
     if (t.dataset.city) { selectCity(+t.dataset.city); return; }
     if (t.dataset.vnode) { const [i, j] = t.dataset.vnode.split(':').map(Number); chooseNode(i, j); return; }
@@ -200,8 +203,10 @@
     else if (act === 'borrow') { const p = borrow(S, 500); if (p) { play('buy'); floatAt(t, '+' + fmt(p)); save(); renderAll(); if (sheetName === 'debt') showDebt(); } else play('no'); }
     else if (act === 'newAsk' || act === 'finishAsk') {
       if (confirmA[act]) { confirmA[act] = false; if (act === 'newAsk') showHeroPick('free'); else { closeSheet(); endGame(); } return; }
-      confirmA[act] = true; t.textContent = 'Emin misin? Tekrar bas'; t.classList.add('red');
-      setTimeout(() => { confirmA[act] = false; }, 4000);
+      confirmA[act] = true;
+      if (!t.dataset.orig) t.dataset.orig = t.textContent;
+      t.textContent = 'Emin misin? Tekrar bas'; t.classList.add('red');
+      setTimeout(() => { confirmA[act] = false; if (document.body && document.body.contains(t) && t.dataset.orig) { t.textContent = t.dataset.orig; t.classList.remove('red'); } }, 4000);
     }
   });
   document.addEventListener('change', e => {
@@ -249,7 +254,12 @@
       if (sheetName === 'haggle' && (e.key === ' ' || e.key === 'Enter') && $('#needle') && !$('#needle').className.match(/perfect|good|miss/)) { e.preventDefault(); hagNow(); return; }
       if (sheetName === 'pz' && PZ && PZ.kind === 'mem' && /^[1-4]$/.test(e.key)) { e.preventDefault(); memPress(+e.key - 1); return; }
       if (sheetName === 'pz' && PZ && PZ.kind === 'bal' && /^[1-4]$/.test(e.key)) { e.preventDefault(); balPress(+e.key - 1); return; }
-      if (e.key === 'Escape' && !sheetLock) closeSheet(); return;
+      if (e.key === 'Escape') {
+        if (!sheetLock) { closeSheet(); return; }
+        const bk = $('#sheet .sh-h [data-act], #sheet .sh-h [data-close]');
+        if (bk && (bk.hasAttribute('data-close') || /^(toTitle|endBack)$/.test(bk.dataset.act || ''))) { play('click'); bk.click(); }
+      }
+      return;
     }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === 'Escape') { if (S) showMenu(); return; }

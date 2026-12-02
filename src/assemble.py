@@ -28,7 +28,7 @@ CSS_MODULES += ['map45.css']   # v45: compact travel map, desert towns always sh
 MODULES += ['stops48.txt']; CSS_MODULES += ['stops48.css']   # v48: the village market and the rock tomb (route-map stops)
 CSS_MODULES += ['desert48.css']   # v48: the desert road screen and its scenes
 MODULES += ['combat49.txt', 'desert49.txt']
-CSS_MODULES += ['combat49.css', 'desert49.css', 'puzzle49.css']
+CSS_MODULES += ['combat49.css', 'desert49.css', 'puzzle49.css', 'theme59.css']
 def r(f, opt=False):
     p = os.path.join(SRC, f)
     if os.path.isdir(p): return ''.join(open(os.path.join(p, x)).read() for x in sorted(os.listdir(p)) if x.endswith('.txt'))

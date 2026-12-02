@@ -64,6 +64,7 @@
       return '<g transform="translate(' + x + ' ' + y + ')">' + pth('M' + (-w / 2) + ' 0L' + (-w / 2 + 4) + ' ' + (-h) + 'H' + (w / 2 - 4) + 'L' + (w / 2) + ' 0Z', '#5A4A42', ink(1.6)) + pth('M' + (-w / 2 + 1) + ' -1L' + (-w / 2 + 4.5) + ' ' + (-h + 1) + 'H-1L-1 -1Z', '#857063', 'stroke="none" opacity=".7"') + '<rect x="' + (-w / 2 + 3) + '" y="' + (-h + 3) + '" width="' + (w - 6) + '" height="3.2" fill="#F2C65A" opacity=".85"/><rect x="' + (-w / 4) + '" y="' + (-h - 4) + '" width="' + (w / 2) + '" height="5" rx="2" fill="#D9A43A" stroke="' + INK + '" stroke-width="1.2"/><text x="0" y="' + (-h / 2 + 5) + '" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="800" font-size="' + (it.v > 9 ? 12 : 11) + '" fill="#FFF6DC">' + it.v + '</text></g>';
     };
     const width = it => it.k === 'g' ? 50 : it.k === 's' ? 24 : ({ 1:18, 3:24, 9:30, 27:38 }[it.v]) + 3;
+    const u = (balanceSVG._u = (balanceSVG._u || 0) + 1);
     const pan = ([x, y], items) => {
       const py = y + 92;
       const chainD = 'M' + x + ' ' + y + 'L' + (x - 56) + ' ' + py + 'M' + x + ' ' + y + 'L' + (x + 56) + ' ' + py + 'M' + x + ' ' + y + 'L' + x + ' ' + (py - 2);
@@ -71,16 +72,16 @@
       const rows = [[]]; let wsum = 0;
       items.forEach(it => { const w = width(it); if (wsum + w > 104 && rows[rows.length - 1].length) { rows.push([]); wsum = 0; } rows[rows.length - 1].push(it); wsum += w; });
       rows.forEach((r, ri) => { const tw = r.reduce((q, it) => q + width(it), 0); let cx = x - tw / 2; r.forEach(it => { const w = width(it); s += item(it, cx + w / 2, py + 2 - ri * 26); cx += w; }); });
-      s += pth('M' + (x - 62) + ' ' + py + 'Q' + x + ' ' + (py + 34) + ' ' + (x + 62) + ' ' + py + 'Z', 'url(#bzP)', ink(2.2)) + pth('M' + (x - 61) + ' ' + (py + 2) + 'Q' + x + ' ' + (py + 12) + ' ' + (x + 61) + ' ' + (py + 2), 'none', 'stroke="#F9E3A6" stroke-width="1.8" opacity=".8"') + pth('M' + (x - 62) + ' ' + py + 'H' + (x + 62), 'none', 'stroke="#FFF3C4" stroke-width="2"');
+      s += pth('M' + (x - 62) + ' ' + py + 'Q' + x + ' ' + (py + 34) + ' ' + (x + 62) + ' ' + py + 'Z', 'url(#bzP' + u + ')', ink(2.2)) + pth('M' + (x - 61) + ' ' + (py + 2) + 'Q' + x + ' ' + (py + 12) + ' ' + (x + 61) + ' ' + (py + 2), 'none', 'stroke="#F9E3A6" stroke-width="1.8" opacity=".8"') + pth('M' + (x - 62) + ' ' + py + 'H' + (x + 62), 'none', 'stroke="#FFF3C4" stroke-width="2"');
       return s;
     };
-    let s = '<svg viewBox="0 0 400 210" class="balsvg" role="img" aria-label="Terazi"><defs>' + grad('bzP', [[0, '#F5CE6B'], [.5, '#C88D32'], [1, '#8D5A1D']], true) + grad('bzB', [[0, '#F0CB6E'], [.45, '#C99238'], [1, '#7D4F1B']], true) + grad('bzBeam', [[0, '#FFE496'], [.45, '#D9A43A'], [1, '#946222']], true) + grad('bzSt', [[0, '#B08558'], [1, '#6E4827']], true) + '</defs>';
-    s += '<circle cx="200" cy="94" r="82" fill="#D9A43A" opacity=".08"/><path d="M36 190H364" stroke="#9D7750" stroke-width="1" opacity=".2"/><ellipse cx="200" cy="201" rx="74" ry="7" fill="#2B1D14" opacity=".18"/>' + pth('M164 202h72l-7 -15h-58z', 'url(#bzSt)', ink(2)) + pth('M172 189h56', 'none', 'stroke="#E9C89B" stroke-width="1.4" opacity=".65"') + '<rect x="194" y="52" width="12" height="136" fill="url(#bzB)" stroke="' + INK + '" stroke-width="2"/><line x1="197" y1="54" x2="197" y2="182" stroke="#FFE9A3" stroke-width="1.6" opacity=".55"/><rect x="189" y="179" width="22" height="7" rx="2.5" fill="#D9A43A" stroke="' + INK + '" stroke-width="1.6"/>';
+    let s = '<svg viewBox="0 0 400 210" class="balsvg" role="img" aria-label="Terazi"><defs>' + grad('bzP' + u, [[0, '#F5CE6B'], [.5, '#C88D32'], [1, '#8D5A1D']], true) + grad('bzB' + u, [[0, '#F0CB6E'], [.45, '#C99238'], [1, '#7D4F1B']], true) + grad('bzBeam' + u, [[0, '#FFE496'], [.45, '#D9A43A'], [1, '#946222']], true) + grad('bzSt' + u, [[0, '#B08558'], [1, '#6E4827']], true) + '</defs>';
+    s += '<circle cx="200" cy="94" r="82" fill="#D9A43A" opacity=".08"/><path d="M36 190H364" stroke="#9D7750" stroke-width="1" opacity=".2"/><ellipse cx="200" cy="201" rx="74" ry="7" fill="#2B1D14" opacity=".18"/>' + pth('M164 202h72l-7 -15h-58z', 'url(#bzSt' + u + ')', ink(2)) + pth('M172 189h56', 'none', 'stroke="#E9C89B" stroke-width="1.4" opacity=".65"') + '<rect x="194" y="52" width="12" height="136" fill="url(#bzB' + u + ')" stroke="' + INK + '" stroke-width="2"/><line x1="197" y1="54" x2="197" y2="182" stroke="#FFE9A3" stroke-width="1.6" opacity=".55"/><rect x="189" y="179" width="22" height="7" rx="2.5" fill="#D9A43A" stroke="' + INK + '" stroke-width="1.6"/>';
     const bm = 'M' + ends[0][0] + ' ' + ends[0][1] + 'L' + ends[1][0] + ' ' + ends[1][1];
-    s += pth(bm, 'none', 'stroke="' + INK + '" stroke-width="9.5" stroke-linecap="round"') + pth(bm, 'none', 'stroke="url(#bzBeam)" stroke-width="5.5" stroke-linecap="round"') + pth('M' + ends[0][0] + ' ' + (ends[0][1] - 1.5) + 'L' + ends[1][0] + ' ' + (ends[1][1] - 1.5), 'none', 'stroke="#FFF3C4" stroke-width="1.2" stroke-linecap="round" opacity=".65"');
+    s += pth(bm, 'none', 'stroke="' + INK + '" stroke-width="9.5" stroke-linecap="round"') + pth(bm, 'none', 'stroke="url(#bzBeam' + u + ')" stroke-width="5.5" stroke-linecap="round"') + pth('M' + ends[0][0] + ' ' + (ends[0][1] - 1.5) + 'L' + ends[1][0] + ' ' + (ends[1][1] - 1.5), 'none', 'stroke="#FFF3C4" stroke-width="1.2" stroke-linecap="round" opacity=".65"');
     s += pan(ends[0], left) + pan(ends[1], right);
     s += ends.map(([ex, ey]) => '<circle cx="' + ex + '" cy="' + ey + '" r="4.5" fill="#F5CE6B" stroke="' + INK + '" stroke-width="1.6"/>').join('');
-    s += '<circle cx="200" cy="46" r="8.5" fill="url(#bzP)" stroke="' + INK + '" stroke-width="2"/><circle cx="198" cy="43.5" r="2.2" fill="#FFF6DC" opacity=".8"/>' + pth('M200 38c-6 -4 -6 -11 0 -15c6 4 6 11 0 15z', '#2BA59A', ink(1.6)) + pth('M192 26h16', 'none', 'stroke="' + INK + '" stroke-width="2.8" stroke-linecap="round"') + '<ellipse cx="200" cy="14" rx="5" ry="6" fill="none" stroke="' + INK + '" stroke-width="2.8"/>';
+    s += '<circle cx="200" cy="46" r="8.5" fill="url(#bzP' + u + ')" stroke="' + INK + '" stroke-width="2"/><circle cx="198" cy="43.5" r="2.2" fill="#FFF6DC" opacity=".8"/>' + pth('M200 38c-6 -4 -6 -11 0 -15c6 4 6 11 0 15z', '#2BA59A', ink(1.6)) + pth('M192 26h16', 'none', 'stroke="' + INK + '" stroke-width="2.8" stroke-linecap="round"') + '<ellipse cx="200" cy="14" rx="5" ry="6" fill="none" stroke="' + INK + '" stroke-width="2.8"/>';
     return s + '</svg>';
   }
   /* animate the beam toward a new tilt, redrawing the balance a few times */
@@ -105,12 +106,13 @@
     pzClear();
     PZ = { kind:'scale', tok:Math.random(), fake:Math.floor(Math.random() * 8), pos:Array(8).fill(0), left:2, log:[], weighs:[], tilt:0, hint:false, cb:o.cb, timers:[] };
     let s = '<div class="sh-h"><h2 id="shTitle">' + esc(o.title) + '<small>' + esc(o.sub) + '</small></h2></div><p class="ntext">' + esc(o.text) + '</p>';
-    s += '<section class="scale49" aria-label="Sahte lapis incelemesi"><div class="scale49-top"><span>SEKİZ TAŞ · BİR SAHTE</span><b id="pzScaleCount">2 tartı hakkı</b></div>';
-    s += '<div class="balwrap" id="pzScale"></div><div class="scale49-pans" id="pzPanLabels"></div><p class="scale49-instruction">Taşa dokun: tepsi → sol kefe → sağ kefe. Her kefeye aynı sayıda taş koy.</p><div class="stones" id="pzStones"></div>';
+    s += '<section class="scale49" aria-label="Sahte lapis incelemesi"><div class="scale49-top"><span>SEKİZ TAŞ · BİR SAHTE</span><b id="pzScaleCount">2 tartı hakkı</b></div><div class="scale49-grid"><div class="scale49-left">';
+    s += '<div class="balwrap" id="pzScale"></div><div class="scale49-pans" id="pzPanLabels"></div><div id="pzScaleHistory"></div></div><div class="scale49-right">';
+    s += '<p class="scale49-instruction">Taşa dokun: tepsi → sol kefe → sağ kefe. Her kefeye aynı sayıda taş koy.</p><div class="stones" id="pzStones"></div>';
     s += '<div class="row scale49-actions"><button class="btn gold" type="button" data-act="pzWeigh" data-first>Tart</button><button class="btn" type="button" data-act="pzEmpty">Boşalt</button><button class="btn" type="button" data-act="pzScaleHint">İpucu</button></div>';
-    s += '<div class="scale49-notes" id="pzSt" role="status" aria-live="polite"></div><div class="scale49-hint" id="pzScaleHint" hidden></div><div id="pzScaleHistory"></div>';
-    s += '<div class="scale49-answer"><h3>Sahte taşı seç</h3><p>Seçimin son kararın olacak. Sahte taş diğerlerinden daha hafif.</p><div class="pick8" id="pzScalePicks"></div></div></section>';
-    openSheet(s, true, 'pz'); scaleDraw();
+    s += '<div class="scale49-notes" id="pzSt" role="status" aria-live="polite"></div><div class="scale49-hint" id="pzScaleHint" hidden></div>';
+    s += '<div class="scale49-answer"><h3>Sahte taşı seç</h3><p>Seçimin son kararın olacak. Sahte taş diğerlerinden daha hafif.</p><div class="pick8" id="pzScalePicks"></div></div></div></div></section>';
+    openSheet(s, true, 'pz', true); scaleDraw();
   }
   function scaleHint() {
     if (!PZ || PZ.kind !== 'scale') return;

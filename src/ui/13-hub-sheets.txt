@@ -310,39 +310,46 @@
     else s += '<div class="row"><button class="btn gold" type="button" data-act="repair1"' + (S.cash >= c ? '' : ' disabled') + '>1 tahta onar · ' + fmt(c) + '</button><button class="btn go1" type="button" data-act="repairAll"' + (S.cash >= c ? '' : ' disabled') + ' data-first>' + (repN < miss ? repN + ' tahta onar' : 'Hepsini onar (' + miss + ')') + ' · ' + fmt(c * repN) + '</button></div><p class="muted" style="margin:0">Tahta başına ' + fmt(c) + ' deben' + (S.city === 1 ? ' (Mennefer\'in büyük tersanesi ucuz)' : ' · Mennefer\'de 60') + '.</p>';
     return s + '</div>';
   }
+  let shipTab = 'up';
   function showYard() {
     if (shipV) { try { shipV.dispose(); } catch (e) {} shipV = null; }
     const yard = canBoatYard(S), dz = !isRiver(S.city) || !!S.caravan, st = dmgStage(S);
+    if (!yard && shipTab !== 'up') shipTab = 'up';
     let s = '<div class="sh-h"><span class="pt big wk">' + ico('i-anchor', 32) + '</span><h2 id="shTitle">' + (S.city === 1 ? 'Kraliyet tersanesi' : 'Tersane') + '<small>' + esc(boatOf(S).name) + ' · paran ' + fmt(S.cash) + ' deben</small></h2>' + xBtn + '</div>';
-    s += '<div class="shipview" id="shipV">' + shipPic(st) + '</div>' + hullHtml();
-    if (dz) { openSheet(s + '<p class="ntext">Çölde tersane yok.</p>', false, 'ship'); return; }
-    s += '<h3 class="yh">' + ico('i-anchor', 18) + ' Teknene yaptır</h3><div class="ups">';
-    Object.keys(UPS).forEach(k => {
-      const u = UPS[k], lv = S.up[k], c = upCost(S, k);
-      s += '<div class="up"><b>' + esc(u.name) + '</b><div class="pips">' + Array.from({ length:u.max }, (_, i) => '<i class="' + (i < lv ? 'on' : '') + '"></i>').join('') + '</div><p>' + esc(lv < u.max ? u.desc[lv] : 'En üst seviyede.') + '</p>' +
-        (c == null ? '<button class="btn sm" type="button" disabled>Tamam</button>' : '<button class="btn sm gold" type="button" data-up="' + k + '"' + (S.cash >= c && phase === 'port' && !S.over ? '' : ' disabled') + '>' + fmt(c) + ' deben</button>') + '</div>';
-    });
-    s += '</div>';
-    if (!yard) s += '<p class="muted" style="margin:0">' + ico('i-boat', 14) + ' Yeni tekne ve Ptah\'ın gemi cihazları yalnızca Mennefer\'in kraliyet tersanesinde.</p>';
-    else {
-      s += '<h3 class="yh">' + ico('i-boat', 18) + ' Tekne al · sat</h3><div class="boats">';
+    if (dz) { openSheet(s + '<div class="shipview" id="shipV">' + shipPic(st) + '</div>' + hullHtml() + '<p class="ntext">Çölde tersane yok.</p>', false, 'ship'); return; }
+    const tabBtn = (k, lbl) => '<button type="button" class="help-tab' + (shipTab === k ? ' on' : '') + '" data-shiptab="' + k + '" role="tab" aria-selected="' + (shipTab === k) + '">' + lbl + '</button>';
+    const tabs = yard ? '<div class="help-tabs ship-tabs" role="tablist">' + tabBtn('up', 'Tekneyi güçlendir') + tabBtn('boat', 'Tekneler (4)') + tabBtn('dev', 'Gemi cihazları (4)') + '</div>' : '';
+    let panel = '';
+    if (shipTab === 'boat' && yard) {
+      panel += '<div class="boats">';
       BOAT_IDS.forEach(id => {
         const b = BOATS[id], mine = id === S.boat, q = boatQuote(S, id);
         const stats = '<span class="bst">' + ico('i-chest', 14) + b.cap + '</span><span class="bst" title="Gövde: ' + b.hp + ' tahta">' + ico('i-repair', 14) + b.hp + ' tahta</span><span class="bst">' + ico('i-bolt', 14) + (b.sail > 0 ? 'hızlı' : b.sail < 0 ? 'yavaş' : 'orta') + '</span>' + (b.row ? '<span class="bst">+' + b.row + ' kürek</span>' : '');
         const btn = mine ? '<span class="chip own">Senin teknen · değeri ' + fmt(boatWorth(S)) + '</span>' : '<button class="btn sm gold" type="button" data-boat="' + id + '"' + (q && q.ok ? '' : ' disabled') + '>' + (q.net >= 0 ? 'Takasla: ' + fmt(q.net) + ' öde' : 'Takasla: ' + fmt(-q.net) + ' al') + '</button>' + (q && !q.fits ? '<small class="warn">Yükün sığmaz</small>' : '');
-        s += '<div class="boat' + (mine ? ' mine' : '') + '"><span class="bpic">' + boatThumb(id) + '</span><div><b>' + esc(b.name) + '</b><p>' + esc(b.desc) + '</p><div class="bsts">' + stats + '</div>' + btn + '</div></div>';
+        panel += '<div class="boat' + (mine ? ' mine' : '') + '"><span class="bpic">' + boatThumb(id) + '</span><div><b>' + esc(b.name) + '</b><p>' + esc(b.desc) + '</p><div class="bsts">' + stats + '</div>' + btn + '</div></div>';
       });
-      s += '</div><p class="muted" style="margin:0">Takasta eski teknen ve yükseltmeleri değerinden sayılır; cihazlar yeni teknene taşınır. Yeni tekne sapasağlam teslim edilir.</p>';
-      s += '<h3 class="yh">' + ico('i-workshop', 18) + ' Ptah\'ın ustaları: gemi cihazları</h3><div class="devs">';
+      panel += '</div><p class="muted" style="margin:0">Takasta eski teknen ve yükseltmeleri değerinden sayılır; cihazlar yeni teknene taşınır. Yeni tekne sapasağlam teslim edilir.</p>';
+    } else if (shipTab === 'dev' && yard) {
+      panel += '<div class="devs">';
       Object.keys(DEVS).forEach(k => {
         const d = DEVS[k], have = !!S.dev[k], miss = devMissing(S, k);
         const need = Object.keys(d.need).map(g => '<span class="need' + (S.inv[g].n >= d.need[g] ? ' ok' : '') + '">' + gIco(g, 16) + d.need[g] + '</span>').join('') + '<span class="need' + (S.cash >= d.cost ? ' ok' : '') + '">' + ico('i-coin', 16) + d.cost + '</span>';
-        s += '<div class="dev' + (have ? ' mine' : '') + '"><span class="dpic">' + ico('i-' + k, 30) + '</span><div><b>' + esc(d.name) + '</b><p>' + esc(d.desc) + '</p><div class="needs">' + need + '</div>' +
+        panel += '<div class="dev' + (have ? ' mine' : '') + '"><span class="dpic">' + ico('i-' + k, 30) + '</span><div><b>' + esc(d.name) + '</b><p>' + esc(d.desc) + '</p><div class="needs">' + need + '</div>' +
           (have ? '<span class="chip own">Takılı</span>' : '<button class="btn sm gold" type="button" data-dev="' + k + '"' + (canDev(S, k) ? '' : ' disabled') + '>' + (miss.length ? 'Eksik: ' + miss.map(gName).join(', ') : 'Yaptır') + '</button>') + '</div></div>';
       });
-      s += '</div>';
+      panel += '</div>';
+    } else {
+      panel += '<div class="ups ship-ups">';
+      Object.keys(UPS).forEach(k => {
+        const u = UPS[k], lv = S.up[k], c = upCost(S, k);
+        panel += '<div class="up"><b>' + esc(u.name) + '</b><div class="pips">' + Array.from({ length:u.max }, (_, i) => '<i class="' + (i < lv ? 'on' : '') + '"></i>').join('') + '</div><p>' + esc(lv < u.max ? u.desc[lv] : 'En üst seviyede.') + '</p>' +
+          (c == null ? '<button class="btn sm" type="button" disabled>Tamam</button>' : '<button class="btn sm gold" type="button" data-up="' + k + '"' + (S.cash >= c && phase === 'port' && !S.over ? '' : ' disabled') + '>' + fmt(c) + ' deben</button>') + '</div>';
+      });
+      panel += '</div>';
+      if (!yard) panel += '<p class="muted" style="margin:0">' + ico('i-boat', 14) + ' Yeni tekne ve Ptah\'ın gemi cihazları yalnızca Mennefer\'in kraliyet tersanesinde.</p>';
     }
-    openSheet(s, false, 'ship');
+    s += '<div class="ship-lay"><div class="ship-side"><div class="shipview" id="shipV">' + shipPic(st) + '</div>' + hullHtml() + '</div><div class="ship-main">' + tabs + panel + '</div></div>';
+    openSheet(s, false, 'ship', true);
     if (typeof V3 !== 'undefined' && V3.pref() && V3.available()) { try { shipV = V3.shipViewer($('#shipV'), { boat:S.boat, up:S.up, dev:S.dev, cargo:load(S), dmg:st }); } catch (e) { shipV = null; } }
   }
   const showShip = () => showYard();

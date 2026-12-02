@@ -60,8 +60,9 @@
   function faceRender(lineTxt, first) {
     const ci = FG.ci, m = MERCHANTS[ci], known = (meta.tells || {})[ci] || {}, lv = FG.k >= 2 ? 0 : trustLv(S);
     const mood = FG.k >= 2 ? 'annoyed' : FG.k === 1 ? 'curious' : 'neutral';
+    const fbFace = (typeof CH40 !== 'undefined' && CH40.icon && CH40.icon(ci, mood)) || portrait(ci, lv);
     let s = '<div class="sh-h"><h2 id="shTitle">Pazarlık · ' + esc(m.name) + '<small>Sıkıştır ya da kabul et. Yüzüne bak: ipucu verir, bazen de blöf yapar.</small></h2></div>';
-    s += '<div class="face' + (first ? '' : ' shake') + '"><span class="pt huge" id="faceSt">' + portrait(ci, lv) + tellBadge(FG.tell) + '</span><div class="fb"><div class="bub"><b>' + esc(m.name) + '</b>' + esc(lineTxt) + '</div><p class="tellt">' + esc(m.name) + ' <b>' + esc(TELLS[FG.tell]) + '</b>' + (known[FG.tell] ? ' · <em>' + (known[FG.tell] === 'give' ? 'daha verir' : 'çekip gider') + '</em>' : ' · <em>bu ne demek, öğreneceksin</em>') + '</p></div></div>';
+    s += '<div class="face' + (first ? '' : ' shake') + '"><span class="pt huge" id="faceSt">' + fbFace + tellBadge(FG.tell) + '</span><div class="fb"><div class="bub"><b>' + esc(m.name) + '</b>' + esc(lineTxt) + '</div><p class="tellt">' + esc(m.name) + ' <b>' + esc(TELLS[FG.tell]) + '</b>' + (known[FG.tell] ? ' · <em>' + (known[FG.tell] === 'give' ? 'daha verir' : 'çekip gider') + '</em>' : ' · <em>bu ne demek, öğreneceksin</em>') + '</p></div></div>';
     s += '<div class="omt"><small>Teklif</small><i><em style="width:' + Math.round(FG.o / 17 * 100) + '%"></em></i><b>%' + FG.o + '</b></div>';
     s += '<div class="row"><button class="btn red" type="button" data-act="facePush"' + (FG.k >= 4 ? ' disabled' : '') + '>Sıkıştır</button><button class="btn go1" type="button" data-act="faceOk" data-first>Kabul et: %' + FG.o + '</button></div>';
     const kn = Object.keys(known); if (kn.length) s += '<p class="muted" style="margin:0">' + esc(m.name) + ' hakkında bildiklerin: ' + kn.map(t => TELLS[t] + ' → ' + (known[t] === 'give' ? 'daha verir' : 'gider')).join(' · ') + '</p>';
@@ -70,7 +71,7 @@
     if (host && typeof CH40 !== 'undefined' && CH40.stage) {
       host.innerHTML = tellBadge(FG.tell);
       const h = CH40.stage(host, ci, { mood, tell:FG.tell, talk:true, greet:false });
-      if (h) H3.push(h); else host.innerHTML = portrait(ci, lv) + tellBadge(FG.tell);
+      if (h) H3.push(h); else host.innerHTML = fbFace + tellBadge(FG.tell);
     }
   }
   function faceLearn(tell, meaning) {
@@ -110,12 +111,13 @@
     line = hagStyle === 'face' && FACE_LINES[S.city] ? (q === 'miss' ? FACE_LINES[S.city].walk : FACE_LINES[S.city].ok) : q === 'perfect' ? rpick(['Peki peki! Sen kazandın, ama kimseye söyleme.', 'Bu pazarlığı torunlarıma anlatacağım.', 'Firavun bile bu kadar sıkı pazarlık etmez!']) : q === 'good' ? rpick(['Hmm, makul. Anlaştık.', 'Tamam, biraz indiririm. Biraz.']) : rpick(['Bu teklifle mi geldin? Hakaret bu!', 'Git başka kapıya! Şaka şaka… ama fiyat aynı.']);
     play(q === 'miss' ? 'bad' : q === 'perfect' ? 'good' : 'haggle'); buzz(q === 'miss' ? [60] : [15, 20, 30]);
     save(); renderAll();
-    openSheet('<div class="who big"><span class="pt big' + (q === 'miss' ? ' sour' : ' glad') + '" id="hagResSt">' + portrait(S.city, q === 'perfect' ? 3 : q === 'good' ? 1 : 0) + '</span><div class="bub"><b>' + esc(m.name) + '</b>' + esc(line) + '</div></div><div class="out"><div class="oi ' + (q === 'miss' ? 'bad' : 'good') + '"><span class="dot"></span><div><b>' + (q === 'perfect' ? 'Mükemmel pazarlık!' : q === 'good' ? 'İyi pazarlık' : 'Pazarlığı kaybettin') + '</b><p>' + (b ? 'Bugün ' + esc(m.name) + ' ile bütün alış ve satışların %' + Math.round(b * 100) + ' daha iyi.' + (fav ? ' En sevdiği pazarlık yolunu seçtin: güveni arttı.' : '') : esc(m.name) + ' biraz kırıldı, güveni azaldı. Fiyatlar aynı.') + '</p></div></div></div><button class="btn go1" type="button" data-close data-first>Pazara dön</button>', false, 'hagres');
+    const fbRes = (typeof CH40 !== 'undefined' && CH40.icon && CH40.icon(S.city, q === 'miss' ? 'angry' : q === 'perfect' ? 'happy' : 'curious')) || portrait(S.city, q === 'perfect' ? 3 : q === 'good' ? 1 : 0);
+    openSheet('<div class="who big"><span class="pt big' + (q === 'miss' ? ' sour' : ' glad') + '" id="hagResSt">' + fbRes + '</span><div class="bub"><b>' + esc(m.name) + '</b>' + esc(line) + '</div></div><div class="out"><div class="oi ' + (q === 'miss' ? 'bad' : 'good') + '"><span class="dot"></span><div><b>' + (q === 'perfect' ? 'Mükemmel pazarlık!' : q === 'good' ? 'İyi pazarlık' : 'Pazarlığı kaybettin') + '</b><p>' + (b ? 'Bugün ' + esc(m.name) + ' ile bütün alış ve satışların %' + Math.round(b * 100) + ' daha iyi.' + (fav ? ' En sevdiği pazarlık yolunu seçtin: güveni arttı.' : '') : esc(m.name) + ' biraz kırıldı, güveni azaldı. Fiyatlar aynı.') + '</p></div></div></div><button class="btn go1" type="button" data-close data-first>Pazara dön</button>', false, 'hagres');
     const hr = $('#hagResSt');
     if (hr && typeof CH40 !== 'undefined' && CH40.stage) {
       hr.innerHTML = '';
       const h = CH40.stage(hr, S.city, { mood:q === 'miss' ? 'angry' : q === 'perfect' ? 'happy' : 'curious', talk:true, greet:false });
-      if (h) H3.push(h); else hr.innerHTML = portrait(S.city, q === 'perfect' ? 3 : q === 'good' ? 1 : 0);
+      if (h) H3.push(h); else hr.innerHTML = fbRes;
     }
     if (lv) trustToast(lv, S.city);
   }

@@ -18,7 +18,7 @@
         '<span class="hbust" data-hb="' + k + '">' + (big || heroPic(k, 96)) + '</span><b>' + esc(h.name) + '</b><small>' + esc(h.title) + '</small>' +
         '<span class="hlife" aria-label="' + (h.hearts || 3) + ' can">' + heartsHtml(h.hearts || 3, h.hearts || 3) + '</span><span class="hp1">' + ico('i-bolt', 14) + esc(h.passive) + '</span><span class="hp2"><em>' + ico('i-sun', 13) + ' ' + esc(h.power) + '</em>' + esc(h.pdesc) + '</span></button>';
     });
-    s += '</div><div class="row"><button class="btn go1 wide" type="button" data-act="heroGo" data-first>' + esc(HEROES[heroSel].name) + ' ile başla</button></div>';
+    s += '</div><div class="row hero-go-row"><button class="btn go1 wide" type="button" data-act="heroGo" data-first>' + esc(HEROES[heroSel].name) + ' ile başla</button></div>';
     openSheet(s, true, 'hero', true);
     /* the chosen hero breathes and blinks */
     const el = document.querySelector('#sheet .hbust[data-hb="' + heroSel + '"]'), h = el && CH40.stage(el, 'h_' + heroSel, { mood:'happy', frame:'card', greet:false });

@@ -11,20 +11,7 @@
   color-scheme:light;
 }
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --night:#0E1A2F; --night2:#16264A; } }
-:root[data-theme="dark"]{
-  --night:#0A1222; --night2:#111D36; --night3:#1C2E52;
-  --pap:#272018; --pap2:#1F1913; --pap3:#3A3024; --papl:#31281E;
-  color-scheme:dark;
-}
-:root[data-theme="dark"] .panel,:root[data-theme="dark"] .sheet,:root[data-theme="dark"] .route,:root[data-theme="dark"] .hold,:root[data-theme="dark"] .st:not(.debt.hot):not(.hp.hurt),:root[data-theme="dark"] .mhd,:root[data-theme="dark"] .oi,:root[data-theme="dark"] .kv,:root[data-theme="dark"] .box,:root[data-theme="dark"] .slot,:root[data-theme="dark"] .up,:root[data-theme="dark"] .ach,:root[data-theme="dark"] .hcard,:root[data-theme="dark"] .help,:root[data-theme="dark"] .trk,:root[data-theme="dark"] .mvol,:root[data-theme="dark"] .cart{
-  background:#272018;color:#F2E1BC;border-color:#090E1A;
-}
-:root[data-theme="dark"] .mhd:hover,:root[data-theme="dark"] .who .bub{background:#31281E;color:#F2E1BC;border-color:#090E1A}
-:root[data-theme="dark"] .st small,:root[data-theme="dark"] .sheet .muted,:root[data-theme="dark"] .mhn small,:root[data-theme="dark"] .kv small,:root[data-theme="dark"] .slot small,:root[data-theme="dark"] .ach small,:root[data-theme="dark"] .recs small,:root[data-theme="dark"] .sum span small,:root[data-theme="dark"] .cart small{color:#CBB58A}
-:root[data-theme="dark"] .who .bub b,:root[data-theme="dark"] .mhn b,:root[data-theme="dark"] .cart h1{color:#F2C65A}
-:root[data-theme="dark"] .btn:not(.go1):not(.red):not(.blue):not(.gold){background:#342A20;color:#F2E1BC;border-color:#090E1A}
-:root[data-theme="dark"] .btn.gold,:root[data-theme="dark"] .mhk,:root[data-theme="dark"] .cty.here .disc,:root[data-theme="dark"] .risk,:root[data-theme="dark"] .st.debt.hot,:root[data-theme="dark"] .st.hp.hurt,:root[data-theme="dark"] .cart em{color:#2B1D14}
-:root[data-theme="dark"] .sheet .help-tab.on{background:#D9A43A;color:#2B1D14}
+:root[data-theme="dark"]{ --night:#0A1222; --night2:#111D36; --night3:#1C2E52; --pap:#272018; --pap2:#1F1913; --pap3:#3A3024; --papl:#31281E; color-scheme:dark; }
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
 body{background:var(--night);color:var(--ink);font:600 15px/1.35 Nunito,"Segoe UI",Roboto,system-ui,-apple-system,sans-serif;
