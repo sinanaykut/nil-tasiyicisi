@@ -31,7 +31,7 @@ void main() {
         try {
           const c = document.createElement('canvas'); c.className = 'v3-amb'; c.setAttribute('aria-hidden', 'true'); el.appendChild(c);
           const r = new T.WebGLRenderer({ canvas:c, alpha:true, antialias:false, premultipliedAlpha:true, powerPreference:'low-power' });
-          const pr = Math.min(1, (window.devicePixelRatio || 1) * 0.6); r.setPixelRatio(pr); r.setClearColor(0, 0);
+          const pr = Math.min(weak() ? 1 : 1.5, (window.devicePixelRatio || 1) * 0.75); r.setPixelRatio(pr); r.setClearColor(0, 0);
           const u = { uRes:{ value:new T.Vector2() }, uSun:{ value:new T.Vector2() }, uT:{ value:0 }, uA:{ value:0.2 }, uDust:{ value:0.8 }, uCol:{ value:new T.Color('#FFE7B0') } };
           const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
           const m = new T.ShaderMaterial({ uniforms:u, vertexShader:'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader:AMB_F, transparent:true, premultipliedAlpha:true, depthTest:false, depthWrite:false });
@@ -197,6 +197,6 @@ void main() {
       };
     }
     /* internals for town29.txt (same IIFE family): the kit, the shared renderer and the little model builders */
-    const _x = { riverInfo:() => ren ? { calls:ren.info.render.calls, tris:ren.info.render.triangles, geos:ren.info.memory.geometries } : null, snap, zoomPan, VIS, visOK, T:() => T, tpl, Kit, mtx, col3, mkU, mats, boatKit, BT, palm, papyrus, reeds, person, donkey, house, obelisk, pylon, elephant, rockKit, acacia, shaduf, CITYK, camel, available, pref, load, rng, radTex, RED, glsClaim, glsRelease, glsSnap, glsGet, GLS, lineMat, LINE_V, K };
+    const _x = { riverInfo:() => ren ? { calls:ren.info.render.calls, tris:ren.info.render.triangles, geos:ren.info.memory.geometries } : null, snap, zoomPan, VIS, visOK, weak, T:() => T, tpl, Kit, mtx, col3, mkU, mats, boatKit, BT, palm, papyrus, reeds, person, donkey, house, obelisk, pylon, elephant, rockKit, acacia, shaduf, CITYK, camel, available, pref, load, rng, radTex, RED, glsClaim, glsRelease, glsSnap, glsGet, GLS, lineMat, LINE_V, K };
     return { available, pref, setPref, load, enable, disable, river, shipViewer, mapTable, ambience, snap, _x };
   })();

@@ -112,7 +112,9 @@
     const h = CH40.svg(who, { mood:o.mood, tell:o.tell }); if (h) return h;
     const idx = typeof who === 'number' ? who : FACE[who];
     if (who === 'ba') return '<div class="bustfb">' + baFace() + '</div>';
-    return '<div class="bustfb' + (o.mood === 'angry' || o.mood === 'sad' ? ' sour' : o.mood === 'happy' ? ' glad' : '') + '">' + portrait(idx == null ? FACE.paneb : idx, o.lv != null ? o.lv : o.mood === 'happy' ? 3 : o.mood === 'angry' ? 0 : 1) + '</div>';
+    const ml = o.lv != null ? o.lv : o.mood === 'happy' ? 3 : o.mood === 'angry' ? 0 : 1;
+    const p = (typeof CH40 !== 'undefined' && CH40.icon && CH40.icon(idx == null ? FACE.paneb : idx, o.mood || 'neutral')) || portrait(idx == null ? FACE.paneb : idx, ml);
+    return '<div class="bustfb' + (o.mood === 'angry' || o.mood === 'sad' ? ' sour' : o.mood === 'happy' ? ' glad' : '') + '">' + p + '</div>';
   }
   let DLG = null;
   /* say(who, lines, opts): opts = { choices:[{label, sub, ico, off, run(), keep}], mood, tell, lv, html, lock, onDone, sub } */

@@ -20,7 +20,19 @@
 @keyframes ac-thrust{50%{transform:translateX(15px) rotate(4deg)}}@keyframes ac-dodge{50%{transform:translateX(-16px) rotate(-5deg)}}@keyframes ac-block{50%{transform:translateX(-4px) scale(.97)}}
 .a-strike .ac-enemy svg{animation:ac-ehit .3s ease-out}
 @keyframes ac-ehit{40%{transform:scaleX(-1) translateX(-10px) rotate(-6deg)}}
+.e-hit .ac-enemy svg{animation:ac-elunge .28s ease-out}
+.e-hit .ac-you svg{animation:ac-yhit .32s ease-out}
+.e-hit{box-shadow:inset 0 0 0 3px rgba(183,65,46,.75),inset 0 0 36px rgba(183,65,46,.28),0 4px 12px #49331B18}
+@keyframes ac-elunge{45%{transform:scaleX(-1) translateX(14px) rotate(4deg)}}
+@keyframes ac-yhit{35%{transform:translateX(-10px) rotate(-5deg)}}
 .ac-fx{transform-box:fill-box;transform-origin:center;animation:ac-fx .38s ease-out forwards}
 @keyframes ac-fx{from{transform:scale(.5);opacity:1}to{transform:scale(1.35);opacity:0}}
 @media(max-height:500px) and (min-width:600px){.ambush49{display:grid;grid-template-columns:1fr 1fr;align-content:center;gap:7px 14px}.ambush49 header{grid-column:1/-1}.ambush49 h2{font-size:19px}.ac-arena{grid-column:1;grid-row:2/7;height:220px;min-height:170px}.ac-info,.ac-response,.ac-strength,.ac-actions,.ac-retreat,.ambush49>.btn{grid-column:2}.ac-response{min-height:0}.ac-actions{gap:5px}.ac-actions small{display:none}.ac-actions button{min-height:42px}.ambush49{padding:8px 12px}}
 @media(prefers-reduced-motion:reduce){.ambush49 *{animation:none!important;transition:none!important}}
+:root[data-theme="dark"] .ac49-overlay{background:#1B1510}
+:root[data-theme="dark"] .ambush49{--ac-ink:#F2E1BC;background:radial-gradient(ellipse at 50% 10%,#352B20,transparent 70%),#1E1711}
+:root[data-theme="dark"] .ac-kicker{color:#E2BA64}
+:root[data-theme="dark"] .ambush49 header p,:root[data-theme="dark"] .ac-response,:root[data-theme="dark"] .ac-retreat{color:#CBB58A}
+:root[data-theme="dark"] .ac-info{background:#2D241BB3;color:#F2E1BC}
+:root[data-theme="dark"] .ac-actions button{background:#33291F;color:#F2E1BC;border-color:#6B573C;box-shadow:0 3px 0 #120D09}
+:root[data-theme="dark"] .ac-actions button.rec:not(:disabled){background:#193A32;border-color:#34A58C;color:#E8FFF8}

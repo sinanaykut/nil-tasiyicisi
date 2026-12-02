@@ -108,6 +108,7 @@
     else if (act === 'mOn') { Snd.unlock(); Snd.setMusic(!Snd.pref.music); paintAudio(); updateMusic(); }
     else if (act === 'mSfx') { Snd.setSfx(!Snd.pref.sfx); play('click'); paintAudio(); updateMusic(); }
     else if (act === 'mLang') { setLang(G_LANG === 'en' ? 'tr' : 'en'); showMusic(musicBack); }
+    else if (act === 'mTheme') { setTheme(G_THEME === 'dark' ? 'light' : 'dark'); play('click'); }
     else if (act === 'exportSave') {
       try {
         const blob = new Blob([exportSaves()], { type:'application/json' });

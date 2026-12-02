@@ -66,18 +66,21 @@
     const width = it => it.k === 'g' ? 50 : it.k === 's' ? 24 : ({ 1:18, 3:24, 9:30, 27:38 }[it.v]) + 3;
     const pan = ([x, y], items) => {
       const py = y + 92;
-      let s = pth('M' + x + ' ' + y + 'L' + (x - 56) + ' ' + py + 'M' + x + ' ' + y + 'L' + (x + 56) + ' ' + py + 'M' + x + ' ' + y + 'L' + x + ' ' + (py - 2), 'none', 'stroke="#6B5236" stroke-width="1.6" stroke-dasharray="3 2"');
+      const chainD = 'M' + x + ' ' + y + 'L' + (x - 56) + ' ' + py + 'M' + x + ' ' + y + 'L' + (x + 56) + ' ' + py + 'M' + x + ' ' + y + 'L' + x + ' ' + (py - 2);
+      let s = pth(chainD, 'none', 'stroke="#4A341E" stroke-width="2" stroke-linecap="round"') + pth(chainD, 'none', 'stroke="#D4A44E" stroke-width="1" stroke-dasharray="3 2.5" opacity=".8"');
       const rows = [[]]; let wsum = 0;
       items.forEach(it => { const w = width(it); if (wsum + w > 104 && rows[rows.length - 1].length) { rows.push([]); wsum = 0; } rows[rows.length - 1].push(it); wsum += w; });
       rows.forEach((r, ri) => { const tw = r.reduce((q, it) => q + width(it), 0); let cx = x - tw / 2; r.forEach(it => { const w = width(it); s += item(it, cx + w / 2, py + 2 - ri * 26); cx += w; }); });
-      s += pth('M' + (x - 62) + ' ' + py + 'Q' + x + ' ' + (py + 34) + ' ' + (x + 62) + ' ' + py + 'Z', 'url(#bzP)', ink(2.2)) + pth('M' + (x - 62) + ' ' + py + 'H' + (x + 62), 'none', 'stroke="#F7DE9A" stroke-width="2"');
+      s += pth('M' + (x - 62) + ' ' + py + 'Q' + x + ' ' + (py + 34) + ' ' + (x + 62) + ' ' + py + 'Z', 'url(#bzP)', ink(2.2)) + pth('M' + (x - 61) + ' ' + (py + 2) + 'Q' + x + ' ' + (py + 12) + ' ' + (x + 61) + ' ' + (py + 2), 'none', 'stroke="#F9E3A6" stroke-width="1.8" opacity=".8"') + pth('M' + (x - 62) + ' ' + py + 'H' + (x + 62), 'none', 'stroke="#FFF3C4" stroke-width="2"');
       return s;
     };
-    let s = '<svg viewBox="0 0 400 210" class="balsvg" role="img" aria-label="Terazi"><defs>' + grad('bzP', [[0, '#F2C65A'], [1, '#A8742A']], true) + grad('bzB', [[0, '#E9C46A'], [1, '#9C6A2E']], true) + '</defs>';
-    s += '<circle cx="200" cy="94" r="82" fill="#D9A43A" opacity=".08"/><path d="M36 190H364" stroke="#9D7750" stroke-width="1" opacity=".2"/>' + '<ellipse cx="200" cy="200" rx="70" ry="7" fill="#2B1D14" opacity=".15"/>' + pth('M168 200h64l-8 -14h-48z', '#8E5A33', ink(2)) + '<rect x="194" y="52" width="12" height="136" fill="url(#bzB)" stroke="' + INK + '" stroke-width="2"/>';
-    s += pth('M' + ends[0][0] + ' ' + ends[0][1] + 'L' + ends[1][0] + ' ' + ends[1][1], 'none', 'stroke="' + INK + '" stroke-width="9" stroke-linecap="round"') + pth('M' + ends[0][0] + ' ' + ends[0][1] + 'L' + ends[1][0] + ' ' + ends[1][1], 'none', 'stroke="#D9A43A" stroke-width="5" stroke-linecap="round"');
+    let s = '<svg viewBox="0 0 400 210" class="balsvg" role="img" aria-label="Terazi"><defs>' + grad('bzP', [[0, '#F5CE6B'], [.5, '#C88D32'], [1, '#8D5A1D']], true) + grad('bzB', [[0, '#F0CB6E'], [.45, '#C99238'], [1, '#7D4F1B']], true) + grad('bzBeam', [[0, '#FFE496'], [.45, '#D9A43A'], [1, '#946222']], true) + grad('bzSt', [[0, '#B08558'], [1, '#6E4827']], true) + '</defs>';
+    s += '<circle cx="200" cy="94" r="82" fill="#D9A43A" opacity=".08"/><path d="M36 190H364" stroke="#9D7750" stroke-width="1" opacity=".2"/><ellipse cx="200" cy="201" rx="74" ry="7" fill="#2B1D14" opacity=".18"/>' + pth('M164 202h72l-7 -15h-58z', 'url(#bzSt)', ink(2)) + pth('M172 189h56', 'none', 'stroke="#E9C89B" stroke-width="1.4" opacity=".65"') + '<rect x="194" y="52" width="12" height="136" fill="url(#bzB)" stroke="' + INK + '" stroke-width="2"/><line x1="197" y1="54" x2="197" y2="182" stroke="#FFE9A3" stroke-width="1.6" opacity=".55"/><rect x="189" y="179" width="22" height="7" rx="2.5" fill="#D9A43A" stroke="' + INK + '" stroke-width="1.6"/>';
+    const bm = 'M' + ends[0][0] + ' ' + ends[0][1] + 'L' + ends[1][0] + ' ' + ends[1][1];
+    s += pth(bm, 'none', 'stroke="' + INK + '" stroke-width="9.5" stroke-linecap="round"') + pth(bm, 'none', 'stroke="url(#bzBeam)" stroke-width="5.5" stroke-linecap="round"') + pth('M' + ends[0][0] + ' ' + (ends[0][1] - 1.5) + 'L' + ends[1][0] + ' ' + (ends[1][1] - 1.5), 'none', 'stroke="#FFF3C4" stroke-width="1.2" stroke-linecap="round" opacity=".65"');
     s += pan(ends[0], left) + pan(ends[1], right);
-    s += '<circle cx="200" cy="46" r="8" fill="#F2C65A" stroke="' + INK + '" stroke-width="2"/>' + pth('M200 38V20M193 26h14', 'none', 'stroke="' + INK + '" stroke-width="3" stroke-linecap="round"') + '<ellipse cx="200" cy="15" rx="5" ry="6" fill="none" stroke="' + INK + '" stroke-width="3"/>';
+    s += ends.map(([ex, ey]) => '<circle cx="' + ex + '" cy="' + ey + '" r="4.5" fill="#F5CE6B" stroke="' + INK + '" stroke-width="1.6"/>').join('');
+    s += '<circle cx="200" cy="46" r="8.5" fill="url(#bzP)" stroke="' + INK + '" stroke-width="2"/><circle cx="198" cy="43.5" r="2.2" fill="#FFF6DC" opacity=".8"/>' + pth('M200 38c-6 -4 -6 -11 0 -15c6 4 6 11 0 15z', '#2BA59A', ink(1.6)) + pth('M192 26h16', 'none', 'stroke="' + INK + '" stroke-width="2.8" stroke-linecap="round"') + '<ellipse cx="200" cy="14" rx="5" ry="6" fill="none" stroke="' + INK + '" stroke-width="2.8"/>';
     return s + '</svg>';
   }
   /* animate the beam toward a new tilt, redrawing the balance a few times */
@@ -211,7 +214,9 @@
     if (!PZ || PZ.kind !== 'duel') return;
     const D = PZ.pool, k = PZ.order[PZ.r], wrong = shuffle(D.map((_, i) => i).filter(i => i !== k)).slice(0, 2), opts = shuffle([k].concat(wrong));
     PZ.opts = opts; PZ.k = k;
-    const face = typeof portrait === 'function' && PZ.city != null && typeof S !== 'undefined' && S ? portrait(PZ.city, typeof trustLv === 'function' ? trustLv(S, PZ.city) : 1) : (typeof faceOf === 'function' ? faceOf('sethi', 'sly') : '');
+    const cid = PZ.city, hasS = cid != null && typeof S !== 'undefined' && S;
+    const lv = hasS && typeof trustLv === 'function' ? trustLv(S, cid) : 1;
+    const face = (hasS && typeof CH40 !== 'undefined' && CH40.icon && CH40.icon(cid, 'sly')) || (typeof portrait === 'function' && hasS ? portrait(cid, lv) : (typeof faceOf === 'function' ? faceOf('sethi', 'sly') : ''));
     let s = '<div class="sh-h"><h2 id="shTitle">' + esc(PZ.title) + '<small>' + esc(PZ.sub) + ' · ' + (PZ.r + 1) + '/' + PZ.order.length + ' · doğru: ' + PZ.score + '</small></h2></div>';
     s += '<div class="duel"><div class="jab" id="duelJab">' + (face ? '<span class="pt duel-pt">' + face + '</span>' : '') + '<div class="duel-bub"><b>' + esc(PZ.who) + ':</b> "' + esc(D[k][0]) + '"</div></div><div class="choices one neutral">' + opts.map((i, n) => '<button type="button" class="choice" data-pzduel="' + n + '"' + (n ? '' : ' data-first') + '><b>"' + esc(D[i][1]) + '"</b></button>').join('') + '</div></div>';
     s += '<p class="muted" style="margin:0">Her lafa ancak bir cevap tam oturur.</p>';
