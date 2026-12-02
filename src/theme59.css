@@ -1,0 +1,138 @@
+/* ===== v59: zero-scroll responsive menu layouts & full Dark Papyrus theme ===== */
+
+/* ---------- 1. Title screen (fit 1 screen desktop + mobile) ---------- */
+.sheet.wide:has(.mm-modes){width:min(740px,100%)}
+.sheet.title31 .sh-in{gap:9px;padding:12px 16px 14px}
+.title-art.t31{min-height:0;padding-top:0}
+.title-art.t31 .logo-wrap .logo-img{width:clamp(88px,22vw,126px)}
+.title-art.t31 .logo-name{margin:-12px 0 0;padding:6px 24px 7px 20px;font-size:clamp(20px,5.4vw,30px)}
+.title-art.t31 .logo-sub{margin-top:4px;font-size:12.5px}
+.mm-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.mm-modes .mm-b.main{grid-column:1/-1;min-height:48px;padding:7px 12px}
+.mm-modes .mm-b{min-height:48px;padding:6px 10px}
+.mm-sec{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.mm-sec .mm-b{min-height:44px;padding:5px 9px}
+.mm-sec .mm-b b{font-size:14.5px}
+.mm-sec .mm-b small{font-size:11.5px;line-height:1.15}
+@media (max-width:620px){
+  .mm-modes{grid-template-columns:1fr 1fr}
+  .mm-modes .mm-b:not(.main){grid-column:auto}
+  .mm-sec{grid-template-columns:1fr 1fr}
+}
+
+/* ---------- 2. Music & settings (3-col desktop, 2-col mobile) ---------- */
+.sheet.wide:has(.tracks){width:min(760px,100%)}
+.sheet:has(.tracks) .sh-in{gap:9px;padding:12px 16px 14px}
+.tracks{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.mtogs{display:flex;flex-wrap:wrap;gap:6px}
+.mtogs .btn.sm{flex:1 1 auto;min-height:36px}
+@media (max-width:620px){
+  .tracks{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+  .trk{padding:6px 8px}
+  .trk b{font-size:13.5px}
+  .trk small{font-size:11px;line-height:1.15}
+}
+
+/* ---------- 3. In-game menu & debt compact spacing ---------- */
+.sheet:has(.mgo) .sh-in{gap:9px;padding:12px 16px 14px}
+.sheet:has(.mgo) .slot{min-height:44px;padding:4px 8px}
+.sheet:has(.mgo) .slots{gap:5px}
+.hapu-art svg{max-height:54px}
+.sheet:has(.hapu-art) .sh-in{gap:9px;padding:12px 16px 14px}
+.sheet:has(.hapu-art) .dg{margin:10px 0 18px}
+
+/* ---------- 4. Shipyard (wide 2-col with tabs) ---------- */
+.sheet.wide:has(.ship-lay){width:min(960px,100%)}
+.ship-lay{display:grid;grid-template-columns:270px minmax(0,1fr);gap:14px;align-items:start}
+.ship-side{display:flex;flex-direction:column;gap:8px}
+.ship-side .shipview{height:152px}
+.ship-main{display:flex;flex-direction:column;gap:9px;min-width:0}
+.ship-tabs{margin-bottom:0}
+.ship-main .boats,.ship-main .devs,.ship-main .ups{gap:7px}
+.ship-main .boat,.ship-main .dev,.ship-main .up{padding:7px 9px}
+@media (max-width:780px){
+  .ship-lay{grid-template-columns:minmax(0,1fr);gap:9px}
+  .ship-side .shipview{height:126px}
+}
+
+/* ---------- 5. Journal (2-col merchants) & Guild (balanced 5 perks) ---------- */
+.mlist2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+@media (max-width:620px){
+  .mlist2{grid-template-columns:minmax(0,1fr);gap:5px}
+}
+.lonca-ups{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.lonca-ups .up{flex:1 1 215px;max-width:270px}
+
+/* ---------- 6. End summary & Scale puzzle (wide 2-col desktop) ---------- */
+.sheet.wide:has(.end-grid){width:min(920px,100%)}
+.end-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:14px;align-items:start}
+.end-left,.end-right{display:flex;flex-direction:column;gap:9px;min-width:0}
+.sheet.wide:has(.scale49-grid){width:min(940px,100%)}
+.scale49-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:14px;align-items:start;margin-top:8px}
+.scale49-left,.scale49-right{display:flex;flex-direction:column;gap:8px;min-width:0}
+.scale49-left .balwrap svg{max-height:190px}
+@media (max-width:760px){
+  .end-grid,.scale49-grid{grid-template-columns:minmax(0,1fr);gap:9px}
+}
+
+/* ---------- 7. Hero pick compact height + mobile sticky CTA ---------- */
+@media (min-width:761px) and (max-height:790px){
+  .hero{padding:6px 7px 8px;gap:2px}
+  .hero .hbust{aspect-ratio:320/230}
+  .hero b{font-size:16.5px}
+  .hero .hp1,.hero .hp2{font-size:11.5px;padding:3px 5px}
+}
+@media (max-width:760px){
+  .hero-go-row{position:sticky;bottom:-2px;z-index:3;padding:6px 0 2px;background:linear-gradient(180deg,rgba(239,221,180,0),var(--pap) 14px)}
+}
+
+/* ---------- 8. Complete Dark Mode (Gece Papirüsü) override layer ---------- */
+:root[data-theme="dark"]{
+  --night:#09111F; --night2:#101C33; --night3:#192B4D;
+  --pap:#272018; --pap2:#1F1913; --pap3:#3A3024; --papl:#31281E;
+  --ink:#120D09;
+  --ink2:#D0BA90; --ink3:#A38B62;
+  --dk-txt:#F4E6C8; --dk-sub:#CBB58A; --dk-bdr:#4B3D2C;
+  --pap-weave:
+    repeating-linear-gradient(90deg, rgba(242,198,90,.025) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(0deg, rgba(242,198,90,.02) 0 1px, transparent 1px 5px),
+    radial-gradient(ellipse at 50% 0%, rgba(255,244,214,.04), rgba(0,0,0,.18) 76%);
+  color-scheme:dark;
+}
+:root[data-theme="dark"] body{color:var(--dk-txt)}
+:root[data-theme="dark"] .panel,:root[data-theme="dark"] .sheet,:root[data-theme="dark"] .sheet.title31,:root[data-theme="dark"] .sheet.talk28,:root[data-theme="dark"] .route,:root[data-theme="dark"] .hold,:root[data-theme="dark"] .hold.corner{
+  background-color:#261F17;background-image:var(--pap-weave);color:var(--dk-txt);border-color:#090E18;
+  box-shadow:inset 0 1px 0 rgba(255,240,200,.08),inset 0 -12px 24px rgba(0,0,0,.35),0 6px 0 #070B14;
+}
+:root[data-theme="dark"] .st:not(.debt.hot):not(.hp.hurt):not(.season),:root[data-theme="dark"] .mhd,:root[data-theme="dark"] .oi,:root[data-theme="dark"] .kv:not(.season),:root[data-theme="dark"] .box,:root[data-theme="dark"] .slot,:root[data-theme="dark"] .up,:root[data-theme="dark"] .ach:not(.ok),:root[data-theme="dark"] .hcard,:root[data-theme="dark"] .help,:root[data-theme="dark"] .mr,:root[data-theme="dark"] .trk:not([aria-pressed="true"]),:root[data-theme="dark"] .mvol,:root[data-theme="dark"] .cart,:root[data-theme="dark"] .hplate:not(.hurt),:root[data-theme="dark"] .hstats span,:root[data-theme="dark"] .hlist li,:root[data-theme="dark"] .tile:not(.sel),:root[data-theme="dark"] .mm-b:not(.main),:root[data-theme="dark"] .choice:not(:first-child):not(.hs[data-first]):not(.right):not(.wrong),:root[data-theme="dark"] .dch:not(:first-child),:root[data-theme="dark"] .hero:not(.on),:root[data-theme="dark"] .boat:not(.mine),:root[data-theme="dark"] .dev:not(.mine),:root[data-theme="dark"] .rq:not(.ok):not(.out),:root[data-theme="dark"] .wjob:not(.ready),:root[data-theme="dark"] .note:not(.hapu):not(.sethi):not(.cri),:root[data-theme="dark"] .dlg-box,:root[data-theme="dark"] .hgdeal,:root[data-theme="dark"] .hgbub,:root[data-theme="dark"] .hgset,:root[data-theme="dark"] .hgtell,:root[data-theme="dark"] .payc,:root[data-theme="dark"] .paylock,:root[data-theme="dark"] .hapuNote:not(.pay),:root[data-theme="dark"] .a42-plq,:root[data-theme="dark"] .a42-sum > span:not(.net),:root[data-theme="dark"] .a42-ev,:root[data-theme="dark"] .a42-route,:root[data-theme="dark"] .sncoach,:root[data-theme="dark"] .snpl:not(.on),:root[data-theme="dark"] .snrules,:root[data-theme="dark"] .snrc,:root[data-theme="dark"] .tvq,:root[data-theme="dark"] .glk,:root[data-theme="dark"] .tl-d:not(.ok),:root[data-theme="dark"] .m48-card,:root[data-theme="dark"] .t48-item,:root[data-theme="dark"] .sus,:root[data-theme="dark"] .zoomctl button,:root[data-theme="dark"] .carprep,:root[data-theme="dark"] .ptab td:not(.hi):not(.lo):not(.cur),:root[data-theme="dark"] .ptab th.own{
+  background:#2E251C;color:var(--dk-txt);border-color:#0C111E;
+}
+:root[data-theme="dark"] .mhd:hover,:root[data-theme="dark"] .tile:not(.sel):hover,:root[data-theme="dark"] .who .bub,:root[data-theme="dark"] .hgbook span,:root[data-theme="dark"] .hold .hc:not(.contra):not(.quest),:root[data-theme="dark"] .help-tab:not(.on),:root[data-theme="dark"] .chip:not(.hag):not(.sellall):not(.on):not(.ok):not(.bad):not(.hi):not(.lo){
+  background:#372C21;color:var(--dk-txt);border-color:var(--dk-bdr);
+}
+:root[data-theme="dark"] .hero:not(.on) .hp1,:root[data-theme="dark"] .hero:not(.on) .hp2{background:rgba(12,17,30,.45);color:var(--dk-sub)}
+:root[data-theme="dark"] .hero:not(.on) .hp2 em{color:var(--dk-txt)}
+:root[data-theme="dark"] .st small,:root[data-theme="dark"] .sheet .muted,:root[data-theme="dark"] .mhn small,:root[data-theme="dark"] .kv small,:root[data-theme="dark"] .slot small,:root[data-theme="dark"] .ach:not(.ok) small,:root[data-theme="dark"] .recs small,:root[data-theme="dark"] .sum span small,:root[data-theme="dark"] .cart small,:root[data-theme="dark"] .sh-h small,:root[data-theme="dark"] .mm-b:not(.main) small,:root[data-theme="dark"] .hero:not(.on) small,:root[data-theme="dark"] .dch:not(:first-child) small,:root[data-theme="dark"] .choice:not(:first-child) small,:root[data-theme="dark"] .boat:not(.mine) p,:root[data-theme="dark"] .dev:not(.mine) p,:root[data-theme="dark"] .hpt small,:root[data-theme="dark"] .a42-plq small,:root[data-theme="dark"] .a42-sum small,:root[data-theme="dark"] .a42-ev .ae p,:root[data-theme="dark"] .hln small,:root[data-theme="dark"] .hlv small,:root[data-theme="dark"] .qstep .tradeqty{
+  color:var(--dk-sub);
+}
+:root[data-theme="dark"] .qstep .tradeqty{background:#1F1913;color:var(--dk-txt);border-color:var(--dk-bdr)}
+:root[data-theme="dark"] .who .bub b,:root[data-theme="dark"] .mhn b,:root[data-theme="dark"] .cart h1,:root[data-theme="dark"] .sh-sec,:root[data-theme="dark"] .hghd h2 small b,:root[data-theme="dark"] .score .rk{
+  color:#F2C65A;
+}
+/* Inverted dark bars (previously background:var(--ink);color:var(--pap)) stay dark navy with crisp cream ink */
+:root[data-theme="dark"] .mplay,:root[data-theme="dark"] .duel .jab,:root[data-theme="dark"] .hint,:root[data-theme="dark"] .coach,:root[data-theme="dark"] .tut,:root[data-theme="dark"] .vfoot,:root[data-theme="dark"] .toast,:root[data-theme="dark"] .a42-sum .net,:root[data-theme="dark"] .ab2.hg .btn.sm.on,:root[data-theme="dark"] .hgss .btn.sm.on{
+  background:#111D36;color:var(--dk-txt);border-color:#4B3D2C;
+}
+:root[data-theme="dark"] .mplay small,:root[data-theme="dark"] .duel .jab b,:root[data-theme="dark"] .hint b{color:#F2C65A}
+:root[data-theme="dark"] .btn:not(.go1):not(.red):not(.blue):not(.gold):not(.sell):not(.hag),:root[data-theme="dark"] .x{
+  background:#362C22;color:var(--dk-txt);border-color:#0B101B;
+}
+:root[data-theme="dark"] .btn.gold,:root[data-theme="dark"] .ab2 .btn.sell,:root[data-theme="dark"] .ab2 .btn.hag,:root[data-theme="dark"] .mhk,:root[data-theme="dark"] .choice:first-child,:root[data-theme="dark"] .choice:first-child small,:root[data-theme="dark"] .choice.hs[data-first],:root[data-theme="dark"] .dch:first-child,:root[data-theme="dark"] .dch:first-child small,:root[data-theme="dark"] .hero.on,:root[data-theme="dark"] .hero.on b,:root[data-theme="dark"] .hero.on small,:root[data-theme="dark"] .hero.on .hp1,:root[data-theme="dark"] .hero.on .hp2,:root[data-theme="dark"] .hero.on .hp2 em,:root[data-theme="dark"] .trk[aria-pressed="true"],:root[data-theme="dark"] .trk[aria-pressed="true"] small,:root[data-theme="dark"] .help-tab.on,:root[data-theme="dark"] .ach.ok,:root[data-theme="dark"] .ach.ok small,:root[data-theme="dark"] .recs tr.me td,:root[data-theme="dark"] .cty.here .disc,:root[data-theme="dark"] .risk,:root[data-theme="dark"] .st.debt.hot,:root[data-theme="dark"] .st.hp.hurt,:root[data-theme="dark"] .st.season,:root[data-theme="dark"] .st.season small,:root[data-theme="dark"] .kv.season,:root[data-theme="dark"] .kv.season small,:root[data-theme="dark"] .kv.season .muted,:root[data-theme="dark"] .cart em,:root[data-theme="dark"] .tile.sel,:root[data-theme="dark"] .tile .tp:not(.no):not(.steal):not(.boom),:root[data-theme="dark"] .tw:not(.steal):not(.boom),:root[data-theme="dark"] .ptab td.hi,:root[data-theme="dark"] .ptab td.lo,:root[data-theme="dark"] .boat.mine,:root[data-theme="dark"] .boat.mine p,:root[data-theme="dark"] .dev.mine,:root[data-theme="dark"] .dev.mine p,:root[data-theme="dark"] .note.hapu,:root[data-theme="dark"] .note.sethi,:root[data-theme="dark"] .note.cri,:root[data-theme="dark"] .snpl.on,:root[data-theme="dark"] .place.hot,:root[data-theme="dark"] .dk.on,:root[data-theme="dark"] .vnode .vm,:root[data-theme="dark"] .snend,:root[data-theme="dark"] .bbend,:root[data-theme="dark"] .v3m-you{
+  color:#2B1D14;
+}
+:root[data-theme="dark"] .btn.go1,:root[data-theme="dark"] .mm-b.main,:root[data-theme="dark"] .btn.red,:root[data-theme="dark"] .btn.blue{color:#fff}
+:root[data-theme="dark"] .hold .hbody{color:var(--dk-txt)}
+:root[data-theme="dark"] .hold .hn small,:root[data-theme="dark"] .hold .hmore{color:var(--dk-sub)}
+:root[data-theme="dark"] .olist .olbtn{background:rgba(49,40,30,.88);border-color:var(--dk-bdr);color:var(--dk-txt)}
+:root[data-theme="dark"] .hero-go-row{background:linear-gradient(180deg,rgba(39,32,24,0),#261F17 14px)}
+:root[data-theme="dark"] .a42-go{background:linear-gradient(180deg,rgba(39,32,24,0),#261F17 14px)}

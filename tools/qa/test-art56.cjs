@@ -92,7 +92,11 @@ const khSvg = artCtx.api.CH40.svg('h_khepri', { mood: 'happy', frame: 'card' });
 assertCleanSvg(khSvg, 'CH40(h_khepri)');
 assert.ok(khSvg.includes('stroke="#2BA59A" stroke-width="12.5"') && !khSvg.includes('stroke-width="18"'), 'h_khepri draws single diagonal turquoise sash without duplicate overlap');
 assertCleanSvg(artCtx.api.CH40.icon(0, 'happy'), 'CH40.icon merchant 0');
-assertCleanSvg(artCtx.api.balanceSVG([{ k:'s', n:1 }], [{ k:'w', v:3 }], 0.25), 'balanceSVG tilted');
+const bsvg1 = artCtx.api.balanceSVG([{ k:'s', n:1 }], [{ k:'w', v:3 }], 0.25);
+const bsvg2 = artCtx.api.balanceSVG([{ k:'s', n:1 }], [{ k:'w', v:3 }], -0.25);
+assertCleanSvg(bsvg1, 'balanceSVG tilted');
+assert.notEqual(bsvg1.match(/id="(bzP\d+)"/)[1], bsvg2.match(/id="(bzP\d+)"/)[1], 'balanceSVG uses unique gradient ids per render');
+assert.ok(!/faceRender[\s\S]*openSheet[\s\S]*portrait\(ci/.test(read('src/ui/09-haggle-story-board.txt')), 'faceRender prefers CH40.icon before portrait fallback');
 assert.ok(/heroKey[\s\S]*\|khepri\)\$\//.test(read('src/town29.txt')), 'town29 heroKey supports khepri -> h_khepri');
 assertCleanSvg('<svg viewBox="0 0 100 100">' + artCtx.api.fig48(40, 80, { mood: 'happy' }) + '</svg>', 'fig48 happy');
 console.log('  ok   all procedural scenes, tiles, quests, towns & khepri ambush render cleanly');
@@ -119,7 +123,8 @@ const gameCtx = vm.createContext({
   matchMedia: () => ({ matches: false }),
   toast() {}, play() {}, fmt: n => String(n), mkOn: false, market() {},
   document: { documentElement: { lang: 'tr', dataset: {} }, querySelector: getEl, querySelectorAll: () => [], body: { classList: { add() {}, remove() {}, toggle() {} }, contains: () => true } },
-  Snd: { pref: { music: true, sfx: true, mVol: 1, sVol: 0.7 }, info: () => ({ music: true, started: false, ac: 'suspended', auto: true, cur: 'port1', playing: 'menu', mode: 'menu', err: '', tracks: [] }), mode() {}, clearSpot() {}, setMusicVol() {}, setSfxVol() {} },
+  Snd: { pref: { music: true, sfx: true, mVol: 1, sVol: 0.7 }, info: () => ({ music: true, started: false, ac: 'suspended', auto: true, cur: 'port1', playing: 'menu', mode: 'menu', err: '', tracks: [{ id:'menu', name:'Nil Melodisi', desc:'Ana menü', ready:true, prog:100 }] }), mode() {}, clearSpot() {}, setMusicVol() {}, setSfxVol() {} },
+  phase: 'port', renderStage() {},
   Sea: { stop() {}, pause() {} },
   V3: { available: () => false, pref: () => false },
   haptic: { can: false, on: false },
@@ -136,7 +141,7 @@ const gameCtx = vm.createContext({
 vm.runInContext(
   pre + '\n' + read('src/core.txt') + '\n' + read('src/v8-merchants.txt') + '\n' + state + '\n' +
   sheetsTop + '\n' +
-  'this.api = { HEROES, HERO_IDS, newGame, startCaravan, valid, restoreSave, exportSaves, importSaves, save, doSaveSlot, HELP_TABS, showHelp, setLang, setTheme, uiT, KEY, METAK, THEMEK, setS:s => { S = s; } };',
+  'this.api = { HEROES, HERO_IDS, newGame, startCaravan, valid, restoreSave, exportSaves, importSaves, save, doSaveSlot, HELP_TABS, showHelp, showTitle, showMusic, showLonca, setLang, setTheme, uiT, KEY, METAK, THEMEK, setS:s => { S = s; } };',
   gameCtx
 );
 
@@ -178,6 +183,16 @@ assert.equal(gameCtx.document.documentElement.dataset.theme, 'dark', 'dark theme
 assert.equal(store.get(gapi.THEMEK), 'dark', 'dark theme persisted in localStorage');
 gapi.setTheme('light');
 assert.equal(gameCtx.document.documentElement.dataset.theme, 'light', 'light theme restored cleanly');
+gapi.showTitle();
+assert.ok(getEl('#sheet').innerHTML.includes('mm-modes') && getEl('#sheet').innerHTML.includes('mm-sec'), 'title splits primary modes and compact secondary grid');
+gapi.showMusic('toTitle');
+assert.ok(getEl('#sheet').className.includes('wide') && getEl('#sheet').innerHTML.includes('mtogs'), 'music sheet opens wide with compact toggles');
+gapi.showLonca('toTitle');
+assert.ok(getEl('#sheet').innerHTML.includes('data-loncatab="perks"') && getEl('#sheet').innerHTML.includes('data-loncatab="achs"'), 'guild renders perks/achievements tabs');
+const hubSrc = read('src/ui/13-hub-sheets.txt');
+assert.ok(hubSrc.includes('data-shiptab') && /openSheet\(s,\s*false,\s*'ship',\s*true\)/.test(hubSrc), 'shipyard opens wide with section tabs');
+const fbSrc = read('src/ui/04-feedback-sheets.txt');
+assert.ok(fbSrc.includes('data-deftab') && /openSheet\(s,\s*true,\s*'end',\s*true\)/.test(fbSrc), 'defter uses tabs and end summary opens wide');
 
 // 4. Audio volume prefs & clamps in snd.txt
 const sndStore = new Map();
