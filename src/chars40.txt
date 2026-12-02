@@ -26,11 +26,12 @@
     priest:{ name:'Rahip', title:'tapınak rahibi', color:'#C9A24A' },
     scribe:{ name:'Kâtip', title:'liman kâtibi', color:'#2C6BA6' },
     folk:{ name:'Köylü', title:'Nil kıyısından', color:'#8E6A4A' },
-    /* the four player heroes (hero pick at the start of a run); color = ring, color2 = second accent */
+    /* the player heroes (hero pick at the start of a run); color = ring, color2 = second accent */
     h_ahmose:{ name:'Ahmose', title:'Eski Medjay', color:'#C9862E', color2:'#1F5FA8', hero:1 },
     h_neferet:{ name:'Neferet', title:'Tüccar kızı', color:'#B7412E', color2:'#D9A43A', hero:1 },
     h_sitre:{ name:'Sitre', title:'Kâtip', color:'#2BA59A', color2:'#3E8E5A', hero:1 },
-    h_bakenre:{ name:'Bakenre', title:'Nil çocuğu', color:'#2C6BA6', color2:'#E2C88E', hero:1 }
+    h_bakenre:{ name:'Bakenre', title:'Nil çocuğu', color:'#2C6BA6', color2:'#E2C88E', hero:1 },
+    h_khepri:{ name:'Khepri', title:'Çöl rehberi', color:'#D48332', color2:'#2BA59A', hero:1 }
   };
   const CH40 = (() => {
     const C = 200, INK = '#35251F', HAIR = '#1D1720', GOLD = '#E2AE3C', LIN = '#F5EEDC';
@@ -73,7 +74,7 @@
       h_neferet:{ sex:'f', age:0, shadow:'#C0862E', kohl:1.15, sk:'#D29C68', fwk:1.02, jwk:0.96, cwk:1, cyd:-3, jyd:-2, ck:0.5, jsq:0, es:1.1, ew:1.02, eh:1.12, etl:0.6, barch:1.35, lipf:1.3, mwk:1.08, hair:{ s:'braids', c:'#1A1420', c2:'#6A5A80', rings:7, band:{ k:'gold' } }, iris:'#6A3E1C', nose:'small', lip:'#B8473A', col:U(ROWS.carnelian), cl:{ k:'dress', c:'#B8352A', c2:GOLD }, x:['armband', 'mole'], base:{ m:'smile' }, bg:'#F2D2BC' },
       h_sitre:{ sex:'f', age:0.12, shadow:'#2C6BA6', sk:'#A0683F', fwk:0.9, jwk:0.84, cwk:0.72, cyd:11, jyd:6, ck:0.75, ckyd:-5, jsq:0.1, es:0.96, ew:1.08, eh:0.8, etl:1.8, hood:0.25, barch:0.3, bthk:1.2, blen:1.06, lipf:0.78, mwk:0.9, nwk:0.92, nl:3, hair:{ s:'shoulder', c:'#1B1A2C', band:{ k:'ribbon', c:'#2C6BA6' } }, iris:'#3A2616', nose:'pointed', lip:'#8A4034', ear:{ k:'stud', c:'#2BA59A' }, col:{ k:'beads', c:'#2BA59A', c2:'#F2ECDD' }, cl:{ k:'dress', c:'#F6F1E4', c2:'#2C6BA6' }, x:['pen', 'sash'], sashc:'#2C6BA6', bg:'#CFE6DD', base:{ m:'flat', br:[2, 0, 2, 0], sq:0.12 } },
       h_bakenre:{ sex:'m', age:-0.2, sk:'#9C5A30', hair:{ s:'curly', c:'#1A1418' }, iris:'#4A2C16', nose:'button', col:{ k:'cord', amulet:'fish' }, cl:{ k:'bare' }, base:{ m:'smile' }, bg:'#CFE2EE', fwk:0.95, jwk:0.92, swk:0.95, nwk:0.92, es:1.04 },
-      h_khepri:{ sex:'m', age:0.25, sk:'#A5693C', hair:{ s:'wrap', c:'#EEDBB6', c2:'#C98B32' }, brow:'#2A1E18', iris:'#2F6F5E', nose:'long', beard:{ s:'stub', c:'#2A1E18' }, ear:{ k:'stud', c:GOLD }, col:{ k:'cord', amulet:'oracle' }, cl:{ k:'robe', c:'#D48332', c2:'#2BA59A' }, x:['weather', 'sash'], sashc:'#2BA59A', base:{ m:'smile', br:[1, -1, 1, -1] }, bg:'#EFE0B8', fwk:0.98, jwk:1.02, cyd:2 },
+      h_khepri:{ sex:'m', age:0.25, sk:'#A5693C', hair:{ s:'wrap', c:'#EEDBB6', c2:'#C98B32' }, brow:'#2A1E18', iris:'#2F6F5E', nose:'long', beard:{ s:'stub', c:'#2A1E18' }, ear:{ k:'stud', c:GOLD }, col:{ k:'cord', amulet:'oracle' }, cl:{ k:'robe', c:'#D48332', c2:'#2BA59A' }, x:['weather'], base:{ m:'smile', br:[1, -1, 1, -1] }, bg:'#EFE0B8', fwk:0.98, jwk:1.02, cyd:2 },
       hapu:{ sex:'m', age:0.75, fat:1, fwk:1.12, jwk:1.12, top:76, es:0.9, sk:'#B47A52', hair:{ s:'bald' }, brow:'#3A2E2A', iris:'#3A2414', nose:'hook', col:{ k:'gold' }, cl:{ k:'robe', c:'#F2EADA', c2:'#6E3F86' }, x:['dchin'], ear:{ k:'hoop', c:GOLD }, base:{ o:-0.3, m:'smirk', br:[2, -3, -3, -5], sq:0.3 }, bg:'#EBCDB9' },
       sethi:{ sex:'m', age:0.1, sk:'#C08458', hair:{ s:'longbob', c:'#16121C', band:{ k:'flat', c:'#2E7D4F' } }, iris:'#3A2A18', nose:'long', beard:{ s:'mustache', c:'#16121C' }, ear:{ k:'stud', c:GOLD }, col:U(ROWS.green), cl:{ k:'robe', c:'#F6F0E2', c2:'#2E7D4F' }, base:{ o:-0.12, m:'smirk', br:[0, -2, -3, -3] }, bg:'#D2E6D2', fwk:0.96 },
       0:{ sex:'f', age:0.45, sk:'#C38955', hair:{ s:'bob', c:'#201A28', band:{ k:'flat', c:'#B7352A' } }, iris:'#5A3418', nose:'std', lip:'#9C4A3C', ear:{ k:'stud', c:GOLD }, col:U(ROWS.red), cl:{ k:'dress', c:'#F4ECDC' }, x:['catAmulet'], bg:'#D3E4F2', fwk:1.07, jwk:1.14, cwk:1.2, nwk:1.08, base:{ m:'smile', br:[1, -1, 1, -1] } },

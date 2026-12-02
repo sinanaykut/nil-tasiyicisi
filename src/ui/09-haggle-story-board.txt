@@ -33,7 +33,7 @@
     const m = MERCHANTS[S.city], fav = FAV_STYLE[S.city], lv = trustLv(S), special = lv >= 1 && !(S.hagSpecial || {})[S.city + ':' + S.day];
     if (!special) { startHaggle('face'); return; }
     const h = HAG_STYLES[fav];
-    let s = '<div class="sh-h"><span class="pt big">' + portrait(S.city, lv) + '</span><h2 id="shTitle">Pazarlık · ' + esc(m.name) + '<small>Seni tanıyor: bugün kendi oyununu da teklif ediyor</small></h2>' + xBtn + '</div>';
+    let s = '<div class="sh-h"><span class="pt big">' + ((typeof CH40 !== 'undefined' && CH40.icon && CH40.icon(S.city, lv >= 2 ? 'happy' : 'curious')) || portrait(S.city, lv)) + '</span><h2 id="shTitle">Pazarlık · ' + esc(m.name) + '<small>Seni tanıyor: bugün kendi oyununu da teklif ediyor</small></h2>' + xBtn + '</div>';
     s += '<div class="choices">' + choiceHtml({ ico:'i-c-' + CITIES[S.city].id, label:'Yüz okuma', sub:'Sıkıştır ya da kabul et: yüzü ne diyor?', gain:2 }, 'data-hag="face"', true) + choiceHtml({ ico:h.ico, label:m.name.split(' ')[0] + '\'in oyunu: ' + h.name, sub:h.sub + ' · kazanırsan güveni de artar', gain:3, risk:1 }, 'data-hag="' + fav + '"') + '</div>';
     openSheet(s, false, 'hagpick');
   }

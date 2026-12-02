@@ -59,9 +59,10 @@ vm.runInContext(
   slice(facesSrc, '  const EV_TILE =', '  function vstrip(') + '\n' +
   slice(voySrc, '  const VT = (() => {', '  /* Sethi\'s green-and-gold boat') + '\n' +
   slice(questSrc, '  function questSceneSVG(', '  function qStory(') + '\n' +
-  slice(combatSrc, '  function ambushFigure(', '  function ambushBgSVG(') + '\n' +
+  slice(combatSrc, '  function ambushFigure(', '  let activeAmbushCombat = null;') + '\n' +
+  slice(read('src/ui/08-puzzles.txt'), '  function balanceSVG(', '  /* animate the beam') + '\n' +
   read('src/chars40.txt') + '\n' +
-  'this.api = { baFace, diceHtml, evSceneSVG, EV_SCENES, VT, questSceneSVG, fig48, townScene, ambushFigure, CH40 };',
+  'this.api = { baFace, diceHtml, evSceneSVG, EV_SCENES, VT, questSceneSVG, fig48, townScene, ambushFigure, ambushFxSVG, balanceSVG, CH40 };',
   artCtx
 );
 
@@ -82,8 +83,17 @@ for (const qId of ['kedi', 'ba', 'lapis', 'punt', 'obelisk']) {
   for (const step of [1, 2, 3]) assertCleanSvg(artCtx.api.questSceneSVG(qId, step, qId === 'kedi' && step === 2 ? 'Djedi' : '', step === 3 && qId === 'kedi'), 'questSceneSVG(' + qId + ',' + step + ')');
 }
 for (let ci = 0; ci < 8; ci++) assertCleanSvg(artCtx.api.townScene(ci, 0, 2), 'townScene(' + ci + ')');
-assertCleanSvg(artCtx.api.ambushFigure('khepri', false), 'ambushFigure(khepri)');
-assertCleanSvg(artCtx.api.CH40.svg('h_khepri', { mood: 'happy', frame: 'card' }), 'CH40(h_khepri)');
+for (const h of ['paneb', 'neferet', 'horemheb', 'sitre', 'khepri']) assertCleanSvg(artCtx.api.ambushFigure(h, false), 'ambushFigure(' + h + ')');
+assert.ok(artCtx.api.ambushFigure('neferet', false) !== artCtx.api.ambushFigure('paneb', false), 'female ambush silhouette differs from male silhouette');
+assert.ok(artCtx.api.ambushFigure('khepri', false).includes('#EEDBB6'), 'khepri ambush figure includes desert turban');
+const hurtFx = artCtx.api.ambushFxSVG('strike', 1);
+assert.ok(hurtFx.includes('#C8352A') && !/(?:NaN|Infinity|undefined)/.test(hurtFx), 'ambushFxSVG renders enemy strike hurt slash');
+const khSvg = artCtx.api.CH40.svg('h_khepri', { mood: 'happy', frame: 'card' });
+assertCleanSvg(khSvg, 'CH40(h_khepri)');
+assert.ok(khSvg.includes('stroke="#2BA59A" stroke-width="12.5"') && !khSvg.includes('stroke-width="18"'), 'h_khepri draws single diagonal turquoise sash without duplicate overlap');
+assertCleanSvg(artCtx.api.CH40.icon(0, 'happy'), 'CH40.icon merchant 0');
+assertCleanSvg(artCtx.api.balanceSVG([{ k:'s', n:1 }], [{ k:'w', v:3 }], 0.25), 'balanceSVG tilted');
+assert.ok(/heroKey[\s\S]*\|khepri\)\$\//.test(read('src/town29.txt')), 'town29 heroKey supports khepri -> h_khepri');
 assertCleanSvg('<svg viewBox="0 0 100 100">' + artCtx.api.fig48(40, 80, { mood: 'happy' }) + '</svg>', 'fig48 happy');
 console.log('  ok   all procedural scenes, tiles, quests, towns & khepri ambush render cleanly');
 
@@ -108,7 +118,7 @@ const gameCtx = vm.createContext({
   window: { matchMedia: () => ({ matches: false }) },
   matchMedia: () => ({ matches: false }),
   toast() {}, play() {}, fmt: n => String(n), mkOn: false, market() {},
-  document: { documentElement: { lang: 'tr' }, querySelector: getEl, querySelectorAll: () => [], body: { classList: { add() {}, remove() {}, toggle() {} }, contains: () => true } },
+  document: { documentElement: { lang: 'tr', dataset: {} }, querySelector: getEl, querySelectorAll: () => [], body: { classList: { add() {}, remove() {}, toggle() {} }, contains: () => true } },
   Snd: { pref: { music: true, sfx: true, mVol: 1, sVol: 0.7 }, info: () => ({ music: true, started: false, ac: 'suspended', auto: true, cur: 'port1', playing: 'menu', mode: 'menu', err: '', tracks: [] }), mode() {}, clearSpot() {}, setMusicVol() {}, setSfxVol() {} },
   Sea: { stop() {}, pause() {} },
   V3: { available: () => false, pref: () => false },
@@ -126,7 +136,7 @@ const gameCtx = vm.createContext({
 vm.runInContext(
   pre + '\n' + read('src/core.txt') + '\n' + read('src/v8-merchants.txt') + '\n' + state + '\n' +
   sheetsTop + '\n' +
-  'this.api = { HEROES, HERO_IDS, newGame, startCaravan, valid, restoreSave, exportSaves, importSaves, save, doSaveSlot, HELP_TABS, showHelp, setLang, uiT, KEY, METAK, setS:s => { S = s; } };',
+  'this.api = { HEROES, HERO_IDS, newGame, startCaravan, valid, restoreSave, exportSaves, importSaves, save, doSaveSlot, HELP_TABS, showHelp, setLang, setTheme, uiT, KEY, METAK, THEMEK, setS:s => { S = s; } };',
   gameCtx
 );
 
@@ -163,6 +173,11 @@ gapi.setLang('en');
 assert.equal(gapi.uiT('brand', 'Nil Kervancısı'), 'Caravan of the Nile', 'EN chrome dictionary active');
 gapi.setLang('tr');
 assert.equal(gapi.uiT('brand', 'Nil Kervancısı'), 'Nil Kervancısı', 'TR chrome default restored');
+gapi.setTheme('dark');
+assert.equal(gameCtx.document.documentElement.dataset.theme, 'dark', 'dark theme sets data-theme="dark"');
+assert.equal(store.get(gapi.THEMEK), 'dark', 'dark theme persisted in localStorage');
+gapi.setTheme('light');
+assert.equal(gameCtx.document.documentElement.dataset.theme, 'light', 'light theme restored cleanly');
 
 // 4. Audio volume prefs & clamps in snd.txt
 const sndStore = new Map();

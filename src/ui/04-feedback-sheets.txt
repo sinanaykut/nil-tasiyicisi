@@ -1,24 +1,49 @@
-  /* ================= language (TR / EN chrome scaffold) ================= */
-  const LANGK = 'nil-kervanci-lang';
+  /* ================= language & theme (TR / EN chrome + dark papyrus) ================= */
+  const LANGK = 'nil-kervanci-lang', THEMEK = 'nil-kervanci-theme';
   let G_LANG = lsGet(LANGK) === 'en' ? 'en' : 'tr';
+  let G_THEME = lsGet(THEMEK) === 'dark' ? 'dark' : 'light';
   const I18N = {
-    en:{ brand:'Caravan of the Nile', music:'Music', sound:'Sound', menu:'Menu', travel:'Map', help:'How to Play',
+    en:{ brand:'Caravan of the Nile', day:'Day', season:'Season', debt:'Debt', hold:'Hold',
+      music:'Music', sound:'Sound', menu:'Menu', travel:'Map', journal:'Journal', prices:'Prices', shipyard:'Shipyard',
+      help:'How to Play', skip:'Skip ⏭',
       titleSub:'A short, brisk, salt-air trading voyage', cont:'Continue', newRun:'New Voyage',
       blitzRun:'Quick Voyage (15d)', blitzSub:'15 days · brisk half-seasons',
       dailyRun:'Daily Voyage', dailySub:'Same river & seed for all, no perks',
       saves:'Saved Games', guild:'Merchants Guild', recs:'High Scores',
       backToGame:'Back to Game', exportSave:'Export Backup (JSON)', importSave:'Restore Backup',
-      mVol:'Music volume', sVol:'Effects volume', langBtn:'Language: English (UI)' },
-    tr:{ langBtn:'Dil: Türkçe' }
+      mVol:'Music volume', sVol:'Effects volume', langBtn:'Language: English (UI)',
+      musicSub:'Tracks are synthesized in-game from live notation', nowPlaying:'Now playing', nextTrack:'Next track ⏭',
+      musicOff:'Music off', autoQ:'Auto queue', on:'on', off:'off', effects:'Effects', haptics:'Haptics', view3d:'3D view',
+      themeDark:'Theme: Dark Papyrus', themeLight:'Theme: Daylight Papyrus',
+      guide:'Guide', restart:'Start Over', mainMenu:'Main Menu', saveBtn:'Save', loadBtn:'Load', emptySlot:'Empty slot', playPaused:'Voyage paused',
+      help_temel:'Basics & Trade', help_yolculuk:'Voyage & Desert', help_pazarlik:'Haggle & News', help_sefer:'Debt, Story & Guild' },
+    tr:{ langBtn:'Dil: Türkçe', themeDark:'Tema: Gece Papirüsü', themeLight:'Tema: Gündüz Papirüsü' }
   };
   const uiT = (k, d) => (I18N[G_LANG] && I18N[G_LANG][k]) || d;
+  function applyTheme() { try { document.documentElement.dataset.theme = G_THEME; } catch (e) {} }
+  function setTheme(t) { G_THEME = t === 'dark' ? 'dark' : 'light'; lsSet(THEMEK, G_THEME); applyTheme(); updateMusic(); }
   function applyLangDom() {
     try { document.documentElement.lang = G_LANG; } catch (e) {}
-    const br = $('.brand'); if (br) br.textContent = uiT('brand', 'Nil Kervancısı');
-    const bm = $('#btnMusic .lab'); if (bm) bm.textContent = uiT('music', 'Müzik');
-    const mn = $('[data-open="menu"] .lab'); if (mn) mn.textContent = uiT('menu', 'Menü');
+    const tx = (q, k, d) => { const el = $(q); if (el) el.textContent = uiT(k, d); };
+    tx('.brand', 'brand', 'Nil Kervancısı');
+    tx('#stSeason small', 'season', 'Mevsim');
+    tx('#btnBoard .lab', 'travel', 'Harita');
+    tx('[data-open="defter"] .lab', 'journal', 'Defter');
+    tx('[data-open="prices"] .lab', 'prices', 'Fiyatlar');
+    tx('[data-open="ship"] .lab', 'shipyard', 'Tersane');
+    tx('#btnMusic .lab', 'music', 'Müzik');
+    tx('[data-open="menu"] .lab', 'menu', 'Menü');
+    tx('.skipBtn', 'skip', 'Atla ⏭');
+    tx('.st.load small', 'hold', 'Ambar');
+    const st = $('.stats');
+    if (st && st.children && st.children.length >= 4) {
+      const s0 = st.children[0].querySelector && st.children[0].querySelector('small'); if (s0) s0.textContent = uiT('day', 'Gün');
+      const s2 = st.children[2].querySelector && st.children[2].querySelector('small'); if (s2) s2.textContent = 'Deben';
+    }
+    const db = $('#stDebt small'); if (db) db.innerHTML = esc(uiT('debt', 'Borç')) + ' <span class="car">▾</span>';
   }
   function setLang(l) { G_LANG = l === 'en' ? 'en' : 'tr'; lsSet(LANGK, G_LANG); applyLangDom(); paintAudio(); updateMusic(); }
+  applyTheme();
   applyLangDom();
 
   /* ================= audio buttons ================= */
@@ -123,13 +148,13 @@
   function showMusic(back) {
     musicBack = back || null;
     const inf = Snd.info();
-    let s = '<div class="sh-h"><h2 id="shTitle">' + esc(uiT('music', 'Müzik')) + '<small>Parçalar oyunun içinde, notadan sese çevrilerek hazırlanır</small></h2>' + (back ? backBtn(back) : xBtn) + '</div>';
-    s += '<div class="mplay"><svg class="mplay-harp" viewBox="0 0 28 32" width="24" height="28" aria-hidden="true"><path d="M8 27h14M10 27c-3-9 0-20 11-22 3 0 5 2 3 5-5 4-4 11-4 17Z" fill="#D9A43A" stroke="#2B1D14" stroke-width="1.8"/><path d="M13 11v14M16 9v16M19 8v17" stroke="#FFF3C4" stroke-width="1.2"/></svg><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><div><small>Şimdi çalıyor</small><b id="mNow"></b></div><button class="btn sm gold" type="button" data-act="mNext">Sonraki parça ⏭</button></div>';
+    let s = '<div class="sh-h"><h2 id="shTitle">' + esc(uiT('music', 'Müzik')) + '<small>' + esc(uiT('musicSub', 'Parçalar oyunun içinde, notadan sese çevrilerek hazırlanır')) + '</small></h2>' + (back ? backBtn(back) : xBtn) + '</div>';
+    s += '<div class="mplay"><svg class="mplay-harp" viewBox="0 0 28 32" width="24" height="28" aria-hidden="true"><path d="M8 27h14M10 27c-3-9 0-20 11-22 3 0 5 2 3 5-5 4-4 11-4 17Z" fill="#D9A43A" stroke="#2B1D14" stroke-width="1.8"/><path d="M13 11v14M16 9v16M19 8v17" stroke="#FFF3C4" stroke-width="1.2"/></svg><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><div><small>' + esc(uiT('nowPlaying', 'Şimdi çalıyor')) + '</small><b id="mNow"></b></div><button class="btn sm gold" type="button" data-act="mNext">' + esc(uiT('nextTrack', 'Sonraki parça ⏭')) + '</button></div>';
     s += '<div class="tracks">' + inf.tracks.filter(t => !t.scene && t.id !== 'sail').map(t => '<button class="trk" type="button" data-track="' + t.id + '"><b>' + esc(t.name) + '</b><small>' + esc(t.desc) + '</small><span class="ts"></span></button>').join('') + '</div>';
     s += '<div class="mvols"><label class="mvol"><span>' + esc(uiT('mVol', 'Müzik seviyesi')) + ' <b id="mVolP"></b></span><input id="mVolR" type="range" min="0" max="100" step="5" value="' + Math.round((Snd.pref.mVol != null ? Snd.pref.mVol : 1) * 100) + '"></label>' +
       '<label class="mvol"><span>' + esc(uiT('sVol', 'Efekt seviyesi')) + ' <b id="sVolP"></b></span><input id="sVolR" type="range" min="0" max="100" step="5" value="' + Math.round((Snd.pref.sVol != null ? Snd.pref.sVol : 0.7) * 100) + '"></label></div>';
     s += '<p class="muted" style="margin:0">Seçtiğin parça limanda çalar. Yolda "Yelkenler Açık" çalar; dalgalı suda, pusuda, Sethi ile yarışta ve batıkta her sahnenin kendi müziği vardır.</p>';
-    s += '<p class="muted" id="mDiag" style="margin:0;font-size:11.5px"></p><div class="row"><button class="btn sm" type="button" data-act="mAuto"></button><button class="btn sm" type="button" data-act="mOn"></button><button class="btn sm" type="button" data-act="mSfx"></button><button class="btn sm" type="button" data-act="mLang"></button>' + (haptic.can ? '<button class="btn sm" type="button" data-act="mHap"></button>' : '') + (V3.available() ? '<button class="btn sm" type="button" data-act="m3d"></button>' : '') + '</div><div id="installSlot">' + installHtml() + '</div>';
+    s += '<p class="muted" id="mDiag" style="margin:0;font-size:11.5px"></p><div class="row"><button class="btn sm" type="button" data-act="mAuto"></button><button class="btn sm" type="button" data-act="mOn"></button><button class="btn sm" type="button" data-act="mSfx"></button><button class="btn sm" type="button" data-act="mTheme"></button><button class="btn sm" type="button" data-act="mLang"></button>' + (haptic.can ? '<button class="btn sm" type="button" data-act="mHap"></button>' : '') + (V3.available() ? '<button class="btn sm" type="button" data-act="m3d"></button>' : '') + '</div><div id="installSlot">' + installHtml() + '</div>';
     openSheet(s, !!back, 'music');
     updateMusic();
   }
@@ -137,7 +162,7 @@
     if (sheetName !== 'music') return;
     const inf = Snd.info(), now = inf.tracks.find(t => t.id === inf.playing) || { name:'Yelkenler Açık', ready:true };
     const nowEl = $('#mNow'); if (!nowEl) return;
-    nowEl.textContent = !inf.music ? 'Müzik kapalı' : !inf.started || inf.ac === 'suspended' ? 'Tarayıcı sesi bekletiyor: ekrana bir kez dokun' : now.name + (now.ready ? '' : ' (hazırlanıyor… %' + now.prog + ')');
+    nowEl.textContent = !inf.music ? uiT('musicOff', 'Müzik kapalı') : !inf.started || inf.ac === 'suspended' ? 'Tarayıcı sesi bekletiyor: ekrana bir kez dokun' : now.name + (now.ready ? '' : ' (hazırlanıyor… %' + now.prog + ')');
     $('#sheet .mplay').classList.toggle('on', inf.music && inf.started && now.ready);
     document.querySelectorAll('[data-track]').forEach(b => {
       const t = inf.tracks.find(x => x.id === b.dataset.track), sel = (inf.mode === 'menu' ? inf.playing : inf.cur) === t.id;
@@ -148,12 +173,14 @@
     const mvp = $('#mVolP'), svp = $('#sVolP'), mvr = $('#mVolR'), svr = $('#sVolR');
     if (mvp) mvp.textContent = '%' + mv; if (svp) svp.textContent = '%' + sv;
     if (mvr && +mvr.value !== mv) mvr.value = mv; if (svr && +svr.value !== sv) svr.value = sv;
-    const a = document.querySelector('[data-act="mAuto"]'); if (a) a.textContent = 'Otomatik sıra: ' + (inf.auto ? 'açık' : 'kapalı');
-    const m = document.querySelector('[data-act="mOn"]'); if (m) m.textContent = 'Müzik: ' + (inf.music ? 'açık' : 'kapalı');
-    const f = document.querySelector('[data-act="mSfx"]'); if (f) f.textContent = 'Efektler: ' + (Snd.pref.sfx ? 'açık' : 'kapalı');
+    const onOff = b => b ? uiT('on', 'açık') : uiT('off', 'kapalı');
+    const a = document.querySelector('[data-act="mAuto"]'); if (a) a.textContent = uiT('autoQ', 'Otomatik sıra') + ': ' + onOff(inf.auto);
+    const m = document.querySelector('[data-act="mOn"]'); if (m) m.textContent = uiT('music', 'Müzik') + ': ' + onOff(inf.music);
+    const f = document.querySelector('[data-act="mSfx"]'); if (f) f.textContent = uiT('effects', 'Efektler') + ': ' + onOff(Snd.pref.sfx);
+    const mt = document.querySelector('[data-act="mTheme"]'); if (mt) mt.textContent = G_THEME === 'dark' ? uiT('themeLight', 'Tema: Gündüz Papirüsü') : uiT('themeDark', 'Tema: Gece Papirüsü');
     const ml = document.querySelector('[data-act="mLang"]'); if (ml) ml.textContent = uiT('langBtn', 'Dil: Türkçe');
-    const hp = document.querySelector('[data-act="mHap"]'); if (hp) hp.textContent = 'Titreşim: ' + (haptic.on ? 'açık' : 'kapalı');
-    const g3 = document.querySelector('[data-act="m3d"]'); if (g3) g3.textContent = '3B görünüm: ' + (V3.pref() ? 'açık' : 'kapalı');
+    const hp = document.querySelector('[data-act="mHap"]'); if (hp) hp.textContent = uiT('haptics', 'Titreşim') + ': ' + onOff(haptic.on);
+    const g3 = document.querySelector('[data-act="m3d"]'); if (g3) g3.textContent = uiT('view3d', '3B görünüm') + ': ' + onOff(V3.pref());
     const dg = $('#mDiag'); if (dg) dg.textContent = 'Ses motoru: ' + ({ none:'başlamadı', suspended:'bekliyor', running:'çalışıyor', closed:'kapalı' }[inf.ac] || inf.ac) + ' · hazır parça: ' + inf.tracks.filter(t => t.ready).length + '/' + inf.tracks.length + (inf.err ? ' · hata: ' + inf.err : '');
   }
   Snd.onChange = () => { updateMusic(); titleMusicNote(); };
@@ -162,13 +189,13 @@
   const saveBackupHtml = () => '<div class="row save-io"><button class="btn sm" type="button" data-act="exportSave">' + esc(uiT('exportSave', 'Yedeği indir (JSON)')) + '</button><button class="btn sm" type="button" data-act="importSave">' + esc(uiT('importSave', 'Yedek yükle')) + '</button><input id="saveFile" type="file" accept=".json,application/json" hidden></div>';
   function showMenu() {
     if (phase === 'sea') Sea.pause(true);
-    let s = '<div class="sh-h"><h2 id="shTitle">' + esc(uiT('menu', 'Menü')) + (phase === 'sea' ? '<small>Yolculuk duraklatıldı</small>' : '') + '</h2>' + xBtn + '</div>';
+    let s = '<div class="sh-h"><h2 id="shTitle">' + esc(uiT('menu', 'Menü')) + (phase === 'sea' ? '<small>' + esc(uiT('playPaused', 'Yolculuk duraklatıldı')) + '</small>' : '') + '</h2>' + xBtn + '</div>';
     s += '<button class="btn go1 wide" type="button" data-close data-first>' + esc(uiT('backToGame', 'Oyuna dön')) + '</button>';
     s += slotsHtml(phase === 'port' && !S.over);
     s += saveBackupHtml();
     s += '<p class="muted" style="margin:0">Oyun her adımda kendiliğinden de kaydedilir; bu yuvalar ve JSON yedekleme ayrıca saklamak istediğin anlar için.</p>';
-    s += '<div class="mgo">' + [['travel', 'i-map', 'Harita'], ['o:defter', 'i-book', 'Defter'], ['o:prices', 'i-stall', 'Fiyatlar'], ['o:ship', 'i-anchor', 'Tersane'], ['o:music', 'i-music', 'Müzik'], ['guide', 'i-whisper', 'Rehber']].map(([a, ic, l]) => '<button class="ib dark" type="button" ' + (a.startsWith('o:') ? 'data-open="' + a.slice(2) + '"' : 'data-act="' + a + '"') + (phase !== 'port' && (a === 'guide' || a === 'travel') ? ' disabled' : '') + '>' + ico(ic, 22) + '<span class="lab">' + l + '</span></button>').join('') + '</div>';
-    s += '<div class="row mrow"><button class="btn" type="button" data-act="newAsk">Baştan başlat</button><button class="btn" type="button" data-act="toTitle">Ana menü</button><button class="btn" type="button" data-act="helpM">' + esc(uiT('help', 'Nasıl oynanır')) + '</button></div>';
+    s += '<div class="mgo">' + [['travel', 'i-map', uiT('travel', 'Harita')], ['o:defter', 'i-book', uiT('journal', 'Defter')], ['o:prices', 'i-stall', uiT('prices', 'Fiyatlar')], ['o:ship', 'i-anchor', uiT('shipyard', 'Tersane')], ['o:music', 'i-music', uiT('music', 'Müzik')], ['guide', 'i-whisper', uiT('guide', 'Rehber')]].map(([a, ic, l]) => '<button class="ib dark" type="button" ' + (a.startsWith('o:') ? 'data-open="' + a.slice(2) + '"' : 'data-act="' + a + '"') + (phase !== 'port' && (a === 'guide' || a === 'travel') ? ' disabled' : '') + '>' + ico(ic, 22) + '<span class="lab">' + esc(l) + '</span></button>').join('') + '</div>';
+    s += '<div class="row mrow"><button class="btn" type="button" data-act="newAsk">' + esc(uiT('restart', 'Baştan başlat')) + '</button><button class="btn" type="button" data-act="toTitle">' + esc(uiT('mainMenu', 'Ana menü')) + '</button><button class="btn" type="button" data-act="helpM">' + esc(uiT('help', 'Nasıl oynanır')) + '</button></div>';
     s += '<div id="installSlot">' + installHtml() + '</div>';
     openSheet(s, false, 'menu');
   }
@@ -176,9 +203,9 @@
     let s = '<div class="slots">';
     for (let n = 1; n <= 3; n++) {
       const v = readSlot(n);
-      s += '<div class="slot"><span class="sn">' + n + '</span><div class="sl">' + (v ? '<b>' + esc(slotLabel(v.S)) + '</b><small>' + esc(v.at) + '</small>' : '<b class="muted">Boş yuva</b>') + '</div>' +
-        (canSave ? '<button class="btn sm gold" type="button" data-save="' + n + '">Kaydet</button>' : '') +
-        '<button class="btn sm" type="button" data-load="' + n + '"' + (v ? '' : ' disabled') + '>Yükle</button></div>';
+      s += '<div class="slot"><span class="sn">' + n + '</span><div class="sl">' + (v ? '<b>' + esc(slotLabel(v.S)) + '</b><small>' + esc(v.at) + '</small>' : '<b class="muted">' + esc(uiT('emptySlot', 'Boş yuva')) + '</b>') + '</div>' +
+        (canSave ? '<button class="btn sm gold" type="button" data-save="' + n + '">' + esc(uiT('saveBtn', 'Kaydet')) + '</button>' : '') +
+        '<button class="btn sm" type="button" data-load="' + n + '"' + (v ? '' : ' disabled') + '>' + esc(uiT('loadBtn', 'Yükle')) + '</button></div>';
     }
     return s + '</div>';
   }
@@ -231,8 +258,8 @@
     if (q && (q.st === 'active' || q.st === 'done' || q.st === 'fail')) { const g = qGoal(q); s += '<h3 class="sh-sec">Hikâye · ' + esc(QUESTS[q.id].name) + '</h3>' + (g ? '<div class="oi info"><span class="dot"></span><div><b>' + esc(g.t) + '</b><p>' + (g.by ? 'En geç ' + g.by + '. gün' : '') + '</p></div></div>' : '') + '<div class="log">' + q.log.slice().reverse().map(l => '<p><b>' + l.d + '. gün</b> ' + esc(l.t) + '</p>').join('') + '</div>'; }
     s += '<h3 class="sh-sec">Tüccarlar</h3><div class="mlist">';
     CITIES.forEach((c, i) => {
-      const lv = trustLv(S, i), nxt = TRUST[lv + 1], f = giftOf(i);
-      s += '<div class="mr"><span class="pt">' + portrait(i, lv) + '</span><div><b>' + MERCHANT_NAMES[i] + ' · ' + esc(c.name) + '</b><small>' + hearts(lv) + ' ' + TRUST[lv].name + (nxt ? ' · sonraki seviyeye ' + fmt(Math.max(0, nxt.min - S.trust[i])) + ' puan' : '') + '</small><small>' + (S.gifted[i] ? 'Hediyeni aldı.' : 'Sever: ' + f.q + ' ' + gName(f.g) + ' · ' + esc(f.from)) + '</small></div></div>';
+      const lv = trustLv(S, i), nxt = TRUST[lv + 1], f = giftOf(i), pt = (typeof CH40 !== 'undefined' && CH40.icon && CH40.icon(i, lv >= 2 ? 'happy' : 'neutral')) || portrait(i, lv);
+      s += '<div class="mr"><span class="pt">' + pt + '</span><div><b>' + MERCHANT_NAMES[i] + ' · ' + esc(c.name) + '</b><small>' + hearts(lv) + ' ' + TRUST[lv].name + (nxt ? ' · sonraki seviyeye ' + fmt(Math.max(0, nxt.min - S.trust[i])) + ' puan' : '') + '</small><small>' + (S.gifted[i] ? 'Hediyeni aldı.' : 'Sever: ' + f.q + ' ' + gName(f.g) + ' · ' + esc(f.from)) + '</small></div></div>';
     });
     s += '</div><h3 class="sh-sec">Son olaylar</h3><div class="log">' + S.log.slice(-8).reverse().map(l => '<p><b>' + l.d + '. gün</b> ' + esc(l.t) + '</p>').join('') + '</div>';
     openSheet(s, false, 'defter', true);
@@ -271,8 +298,8 @@
     if (back !== undefined) helpBack = back;
     if (tab && HELP_TABS[tab]) helpTab = tab;
     const t = HELP_TABS[helpTab] || HELP_TABS.temel;
-    let s = '<div class="sh-h"><h2 id="shTitle">' + esc(uiT('help', 'Nasıl oynanır')) + '<small>' + esc(t.name) + '</small></h2>' + (helpBack ? backBtn(helpBack) : xBtn) + '</div>';
-    s += '<div class="help-tabs" role="tablist">' + Object.keys(HELP_TABS).map(k => '<button type="button" class="help-tab' + (k === helpTab ? ' on' : '') + '" data-helptab="' + k + '" role="tab" aria-selected="' + (k === helpTab) + '">' + esc(HELP_TABS[k].name) + '</button>').join('') + '</div>';
+    let s = '<div class="sh-h"><h2 id="shTitle">' + esc(uiT('help', 'Nasıl oynanır')) + '<small>' + esc(uiT('help_' + helpTab, t.name)) + '</small></h2>' + (helpBack ? backBtn(helpBack) : xBtn) + '</div>';
+    s += '<div class="help-tabs" role="tablist">' + Object.keys(HELP_TABS).map(k => '<button type="button" class="help-tab' + (k === helpTab ? ' on' : '') + '" data-helptab="' + k + '" role="tab" aria-selected="' + (k === helpTab) + '">' + esc(uiT('help_' + k, HELP_TABS[k].name)) + '</button>').join('') + '</div>';
     s += '<div class="help"><ul>' + t.items.map(([b, txt]) => '<li><b>' + esc(b) + ':</b> ' + esc(txt) + '</li>').join('') + '</ul></div>';
     openSheet(s, !!helpBack, 'help');
   }

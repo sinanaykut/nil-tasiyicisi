@@ -560,7 +560,7 @@ void main() {` + SK_BODY + `  vec4 p = projectionMatrix * modelViewMatrix * vec4
       return PR.domElement.toDataURL('image/png');
     }
     /* soft painted backdrop: warm wash, a low sun disc, loose brush clouds, paper grain, vignette */
-    const BGC = { h_ahmose:'#E6CFA2', h_neferet:'#F2C9B4', h_sitre:'#BFE0D4', h_bakenre:'#BFD9EC', paneb:'#F2D2B0', sethi:'#C9E2C2', hapu:'#E2C2C8', 0:'#C8DDF0', 1:'#EFD9AE', 2:'#CFE6D3', 3:'#F2CDBE', 4:'#D8D0EE', 5:'#BFD6E4', 6:'#F0D2B0', 7:'#BFE3E0' };
+    const BGC = { h_ahmose:'#E6CFA2', h_neferet:'#F2C9B4', h_sitre:'#BFE0D4', h_bakenre:'#BFD9EC', h_khepri:'#EFE0B8', paneb:'#F2D2B0', sethi:'#C9E2C2', hapu:'#E2C2C8', 0:'#C8DDF0', 1:'#EFD9AE', 2:'#CFE6D3', 3:'#F2CDBE', 4:'#D8D0EE', 5:'#BFD6E4', 6:'#F0D2B0', 7:'#BFE3E0' };
     function paintBg(x, n, col, key) {
       const c = new T.Color(col), hsl = {}; c.getHSL(hsl);
       const tone = (l, a) => 'hsla(' + Math.round(hsl.h * 360) + ',' + Math.round(hsl.s * 100) + '%,' + Math.round(l * 100) + '%,' + a + ')';

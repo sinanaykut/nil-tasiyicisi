@@ -38,3 +38,10 @@
 @media(max-width:600px){.scale49{padding:10px;border-radius:13px}.scale49 .stones{grid-template-columns:repeat(4,minmax(0,1fr))}.scale49 .balwrap svg{max-height:155px}.scale49 .pick8{grid-template-columns:repeat(4,minmax(0,1fr))}.scale49-top>span{font-size:9px;letter-spacing:.07em}}
 @media(max-height:500px) and (min-width:600px){.scale49 .balwrap svg{max-height:130px}.scale49 .stones .stone{min-height:42px}.scale49-pans{margin-bottom:6px}}
 @media(prefers-reduced-motion:reduce){.scale49 .stones .stone{transition:none}}
+:root[data-theme="dark"] .scale49{--scale-line:rgba(217,164,58,.24);background:linear-gradient(155deg,#2D241B,#1E1711);border-color:#4A3B2B;color:#F2E1BC}
+:root[data-theme="dark"] .scale49-top>span,:root[data-theme="dark"] .scale49-pans>span,:root[data-theme="dark"] .scale49-instruction,:root[data-theme="dark"] .scale49-answer>p{color:#CBB58A}
+:root[data-theme="dark"] .scale49-answer>h3,:root[data-theme="dark"] .scale49-history strong{color:#F2E1BC}
+:root[data-theme="dark"] .scale49 .balwrap{background:radial-gradient(ellipse at 50% 40%,rgba(255,244,216,.14) 0,transparent 72%)}
+:root[data-theme="dark"] .scale49 .stones .stone:not(.p1):not(.p2),:root[data-theme="dark"] .scale49-history>li,:root[data-theme="dark"] .scale49 .pick8>.btn:not(.cleared){background:#342A20;color:#F2E1BC;border-color:#594734;box-shadow:0 2px 0 #120D09}
+:root[data-theme="dark"] .scale49-notes{background:#1F3142;color:#D8E8F5;border-left-color:#5B95C4}
+:root[data-theme="dark"] .scale49-hint{background:#33291C;color:#E8D4A6;border-color:#695432}

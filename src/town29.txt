@@ -828,7 +828,7 @@ void main() {
       return k.bake({ em:true });
     }
     /* the player's hero: o.hero may be 'neferet' or 'h_neferet' */
-    const heroKey = h => { if (!h) return null; const k = String(h).replace(/^h_/, ''); return /^(ahmose|neferet|sitre|bakenre)$/.test(k) ? 'h_' + k : null; };
+    const heroKey = h => { if (!h) return null; const k = String(h).replace(/^h_/, ''); return /^(ahmose|neferet|sitre|bakenre|khepri)$/.test(k) ? 'h_' + k : null; };
     const heroName = h => { const k = String(h || '').replace(/^h_/, ''); try { if (typeof HEROES !== 'undefined' && HEROES[k]) return HEROES[k].name; } catch (e) {} return k ? k[0].toUpperCase() + k.slice(1) : ''; };
     const FIGON = () => typeof FIG !== 'undefined' && FIG && typeof FIG.build === 'function';
     const FS = 20;   /* an adult is 20 units tall: a little larger than life so people read from the iso camera */
@@ -1166,7 +1166,7 @@ void main() {
           s2.add(new T.Mesh(g1, mats.toon)); s2.add(new T.Mesh(g1, mats.ink)); dyn.add(g); const d = { g, s2, geos:[g1], x, y, z }; dynParts.push(d); return d;
         };
         const hk = heroKey(o2.hero);
-        if (hk && !FIGON()) { const hs = p.water ? HERO_W : HERO_D, hc = { h_ahmose:'#B7412E', h_neferet:'#F4E7C6', h_sitre:'#2BA59A', h_bakenre:'#D9A43A' }[hk]; mkPart(k => X.person(k, 0, 0, hc, { wave:true, s:1 }), hs[0], 0, hs[1], Math.PI / 4, 1); }
+        if (hk && !FIGON()) { const hs = p.water ? HERO_W : HERO_D, hc = { h_ahmose:'#B7412E', h_neferet:'#F4E7C6', h_sitre:'#2BA59A', h_bakenre:'#D9A43A', h_khepri:'#D48332' }[hk]; mkPart(k => X.person(k, 0, 0, hc, { wave:true, s:1 }), hs[0], 0, hs[1], Math.PI / 4, 1); }
         if (p.water && !o2.caravan) {
           const me = mkPart(k => X.boatKit(k, boatSpecOf(o2)), 124, -2, 16, Math.PI, 0.95);
           me.boat = true; me.dmg = boatSpecOf(o2).dmg; me.list = me.dmg >= 3 ? 0.11 : me.dmg >= 2 ? 0.04 : 0;

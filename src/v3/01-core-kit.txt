@@ -383,7 +383,7 @@ void main() {
     function glsGet() {
       if (GLS.r) return GLS.r;
       const cv = document.createElement('canvas'); cv.className = 'v3-cv v3-gl'; cv.setAttribute('aria-hidden', 'true');
-      const r = new T.WebGLRenderer({ canvas:cv, antialias:(window.devicePixelRatio || 1) < 1.6 && mapTable.opt.aa !== false, alpha:true, premultipliedAlpha:true, powerPreference:'high-performance' });
+      const r = new T.WebGLRenderer({ canvas:cv, antialias:!weak() && mapTable.opt.aa !== false, alpha:true, premultipliedAlpha:true, powerPreference:'high-performance' });
       r.setClearColor(0, 0);
       cv.addEventListener('webglcontextlost', e => { e.preventDefault(); GLS.dead = true; const o = GLS.owner; GLS.owner = null; GLS.subs.forEach(f => { try { f(); } catch (e2) {} }); if (o && o.onLost) try { o.onLost(); } catch (e3) {} }, false);
       GLS.r = r; GLS.cv = cv; return r;

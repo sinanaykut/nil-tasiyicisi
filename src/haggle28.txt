@@ -289,8 +289,8 @@
     fig = CH40.svg(who, { mood:st.mood, tell:st.tell });
     if (fig) return '<div class="hgbust real m-' + st.mood + '">' + fig + '</div>';
     /* fallback: the round portrait, big, with the tell as a badge */
-    const ci = typeof who === 'number' ? who : st.ci;
-    return '<div class="hgbust fb m-' + st.mood + '"><span class="hgpt">' + portrait(ci, HG_MLV[st.mood] != null ? HG_MLV[st.mood] : 1) + '</span>' + hgGlyph(st.tell, 'hgtb') + (st.mood === 'angry' ? '<svg class="hgsteam" viewBox="0 0 60 40" aria-hidden="true">' + pth('M8 34q-6 -10 2 -16t2 -16M28 34q-6 -10 2 -16t2 -16M48 34q-6 -10 2 -16t2 -16', 'none', 'stroke="#B7412E" stroke-width="5" stroke-linecap="round"') + '</svg>' : '') + '</div>';
+    const ci = typeof who === 'number' ? who : st.ci, p = (typeof CH40 !== 'undefined' && CH40.icon && CH40.icon(ci, st.mood)) || portrait(ci, HG_MLV[st.mood] != null ? HG_MLV[st.mood] : 1);
+    return '<div class="hgbust fb m-' + st.mood + '"><span class="hgpt">' + p + '</span>' + hgGlyph(st.tell, 'hgtb') + (st.mood === 'angry' ? '<svg class="hgsteam" viewBox="0 0 60 40" aria-hidden="true">' + pth('M8 34q-6 -10 2 -16t2 -16M28 34q-6 -10 2 -16t2 -16M48 34q-6 -10 2 -16t2 -16', 'none', 'stroke="#B7412E" stroke-width="5" stroke-linecap="round"') + '</svg>' : '') + '</div>';
   }
 
   /* ---------- the sheet ---------- */

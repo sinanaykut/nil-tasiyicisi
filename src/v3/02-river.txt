@@ -221,11 +221,11 @@
         cv = document.createElement('canvas'); cv.className = 'v3-river'; cv.setAttribute('aria-hidden', 'true');
         cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:none;pointer-events:none;background:#E2BF7E';
         sea.parentNode.insertBefore(cv, sea);
-        ren = new T.WebGLRenderer({ canvas:cv, antialias:(window.devicePixelRatio || 1) < 1.6, alpha:false, powerPreference:'high-performance', preserveDrawingBuffer:false });
+        ren = new T.WebGLRenderer({ canvas:cv, antialias:!weak(), alpha:false, powerPreference:'high-performance', preserveDrawingBuffer:false });
         ren.setClearColor(0xE2BF7E, 1); ren.sortObjects = true;
         cv.addEventListener('webglcontextlost', e => { e.preventDefault(); dead = true; }, false);
         cv.addEventListener('webglcontextrestored', () => { freeRen(); dead = false; }, false);
-        prR = Math.min(1.5, window.devicePixelRatio || 1);
+        prR = Math.min(weak() ? 1.5 : 2, window.devicePixelRatio || 1);
         return true;
       } catch (e) { freeRen(); dead = true; return false; }
     }
