@@ -9,7 +9,8 @@
   function showHeroPick(mode) {
     heroMode = mode; heroSel = heroSel || (meta.hero && HEROES[meta.hero] ? meta.hero : 'neferet');
     disposeHero3();
-    let s = '<div class="sh-h"><h2 id="shTitle">Kahramanını seç<small>' + (mode === 'daily' ? 'Günün seferi' : 'Yeni sefer') + ' · ' + DAYS + ' gün</small></h2>' + (ongoing() ? xBtn : backBtn('toTitle')) + '</div><div class="heroes">';
+    const dCount = mode === 'blitz' ? 15 : DAYS, mLabel = mode === 'daily' ? 'Günün seferi' : mode === 'blitz' ? 'Hızlı sefer' : 'Yeni sefer';
+    let s = '<div class="sh-h"><h2 id="shTitle">Kahramanını seç<small>' + mLabel + ' · ' + dCount + ' gün</small></h2>' + (ongoing() ? xBtn : backBtn('toTitle')) + '</div><div class="heroes">';
     HERO_IDS.forEach(k => {
       const h = HEROES[k], on = k === heroSel, col = typeof CAST !== 'undefined' && CAST['h_' + k] ? CAST['h_' + k].color : '#D9A43A';
       const big = CH40.svg('h_' + k, { mood:on ? 'happy' : 'neutral', frame:'card' });
@@ -25,8 +26,8 @@
   }
   function heroGo() {
     if (CU.busy) return;
-    const k = heroSel || 'neferet', mode = heroMode; meta.hero = k; saveMeta(); play('fanfare');
-    curtain({ kick:mode === 'daily' ? 'Günün seferi' : 'Yeni sefer', title:CITIES[1].name, sub:HEROES[k].name + ' · ' + DAYS + ' gün' }, () => fresh(mode, k), { hold:200, inMs:220 });
+    const k = heroSel || 'neferet', mode = heroMode, dCount = mode === 'blitz' ? 15 : DAYS, mLabel = mode === 'daily' ? 'Günün seferi' : mode === 'blitz' ? 'Hızlı sefer' : 'Yeni sefer'; meta.hero = k; saveMeta(); play('fanfare');
+    curtain({ kick:mLabel, title:CITIES[1].name, sub:HEROES[k].name + ' · ' + dCount + ' gün' }, () => fresh(mode, k), { hold:200, inMs:220 });
   }
   /* the plate: avatar, name, title, hull hearts (water skins in the desert) and the power state. where = 'hud' | 'voy' | 'scene' */
   function heroPlate(where) {
@@ -62,7 +63,8 @@
     ahmose:'Medjay\'dayken nehirde haydut kovaladım. Şimdi bu teknenin ve senin bekçin benim.',
     neferet:'Pazarda doğdum, pazarda büyüdüm. Her tüccarın bir zayıf noktası vardır; ben onu bulurum.',
     sitre:'Kamışım ve papirüsüm yanımda oldukça hiçbir fiyat benden saklanamaz.',
-    bakenre:'Nil benim evim. Her akıntıyı, her kum adasını adıyla bilirim.'
+    bakenre:'Nil benim evim. Her akıntıyı, her kum adasını adıyla bilirim.',
+    khepri:'Çölün her rüzgârı bir vaha saklar; suyunu tanıyan kumdan korkmaz.'
   };
   function heroStats() {
     const st = S.stats || {}, b = st.best;
@@ -71,9 +73,6 @@
   function heroInfo() {
     const h = HEROES[S.hero]; if (!h) return;
     return heroCard();
-    const ok = heroCan(VG ? 'voy' : 'port'), used = heroUsedNow();
-    const hp = 'Can ' + lifeNow().h + '/' + lifeNow().m;
-    say('h_' + S.hero, [h.name + ', ' + h.title.toLowerCase() + '. ' + h.passive, h.power + ': ' + h.pdesc + (ok ? ' Şimdi hazır.' : used ? (h.when === 'port' ? ' Bugün kullandın.' : ' Bu yolculukta kullandın.') : h.when === 'voy' && !VG ? ' Yolculukta kullanılır.' : '')], { mood:ok ? 'happy' : 'neutral', sub:h.title + ' · ' + hp, choices: ok ? [{ label:h.power + ' kullan', ico:'i-bolt', run:heroPow }, { label:'Tamam', ico:'i-close' }] : null });
   }
   /* the full card: voice, trait, power and the run so far */
   function heroCard() {
@@ -87,8 +86,8 @@
   }
   /* short lines from the hero at the moments that matter: a bubble under the HUD portrait, no blocking */
   const QUIPS = {
-    arrive:{ ahmose:['{c}. Etraf temiz, iskeleye çıkabiliriz.', 'Gözüm limanda, sen pazara bak.'], neferet:['{c} pazarı bizi bekliyor.', 'Bu tezgâhları severim. Pazarlık bende.'], sitre:['{c}. Komşu fiyatları deftere yazdım.', 'Not aldım: burada neyin eksik olduğunu göreceğiz.'], bakenre:['Akıntı bizi tam {c} iskelesine getirdi.', 'Nil bugün cömertti. {c}!'] },
-    sale:{ ahmose:['İşte buna zafer derim!'], neferet:['Gördün mü? Kimse bizden iyi satamaz.'], sitre:['Bu satışı altın mürekkeple yazıyorum.'], bakenre:['Bu parayla bir tekne daha alırız!'] }
+    arrive:{ ahmose:['{c}. Etraf temiz, iskeleye çıkabiliriz.', 'Gözüm limanda, sen pazara bak.'], neferet:['{c} pazarı bizi bekliyor.', 'Bu tezgâhları severim. Pazarlık bende.'], sitre:['{c}. Komşu fiyatları deftere yazdım.', 'Not aldım: burada neyin eksik olduğunu göreceğiz.'], bakenre:['Akıntı bizi tam {c} iskelesine getirdi.', 'Nil bugün cömertti. {c}!'], khepri:['{c}. Yükler sağlam, ufuk açık.', 'Güneş yukarıda, kervan {c} iskelesinde.'] },
+    sale:{ ahmose:['İşte buna zafer derim!'], neferet:['Gördün mü? Kimse bizden iyi satamaz.'], sitre:['Bu satışı altın mürekkeple yazıyorum.'], bakenre:['Bu parayla bir tekne daha alırız!'], khepri:['Kumdan altın çıkardın yine!'] }
   };
   let quipT = 0;
   function heroQuip(kind, vars) {
@@ -105,7 +104,7 @@
   function heroDesert() {
     if (!S || !S.hero || isRiver(S.city) || (S.hq || {}).dz) return false;
     S.hq = S.hq || {}; S.hq.dz = true; save();
-    const L = { ahmose:['Kum fırtınası, akıncılar, susuzluk… Medjay\'dayken bunlara alışmıştım.', 'Suyu say, eşekleri say. Gerisini ben hallederim.'], neferet:['Çöl pazarları başka türlü kokar: tuz, hurma, tütsü.', 'Burada nadir olan her şey değerlidir. Gözünü dört aç.'], sitre:['Çölün haritasını kimse tam çizmedi. Ben çizeceğim.', 'Vahanın fiyatları Nil\'inkine hiç benzemez; not alıyorum.'], bakenre:['Nehirsiz bir yer… Ayaklarım kumda tuhaf hissediyor.', 'Ama eşekler de bir çeşit tekne, değil mi?'] }[S.hero];
+    const L = { ahmose:['Kum fırtınası, akıncılar, susuzluk… Medjay\'dayken bunlara alışmıştım.', 'Suyu say, eşekleri say. Gerisini ben hallederim.'], neferet:['Çöl pazarları başka türlü kokar: tuz, hurma, tütsü.', 'Burada nadir olan her şey değerlidir. Gözünü dört aç.'], sitre:['Çölün haritasını kimse tam çizmedi. Ben çizeceğim.', 'Vahanın fiyatları Nil\'inkine hiç benzemez; not alıyorum.'], bakenre:['Nehirsiz bir yer… Ayaklarım kumda tuhaf hissediyor.', 'Ama eşekler de bir çeşit tekne, değil mi?'], khepri:['Benim büyüdüğüm kumlar bunlar. Kervanıma iki fazla tulum koydum bile.', 'Güneş tepeye çıkmadan yol alalım; her tepenin ardında bir vaha bilirim.'] }[S.hero];
     say('h_' + S.hero, L, { mood:'surprised', choices:[{ label:'Hadi', ico:'i-donkey' }] });
     return true;
   }
@@ -118,6 +117,7 @@
     if (S.hero === 'ahmose') return !!VG.plan.chaser && !VG.chaseDone;
     if (S.hero === 'sitre') return !VG.revealAll;
     if (S.hero === 'bakenre') return !VG.shortcut && !!VG.layers[VG.layer + 1];
+    if (S.hero === 'khepri') return VG.dz ? !!S.caravan : (VG.hh < VG.hhMax || VG.hp < VG.maxhp);
     return false;
   }
   function heroPow() {
@@ -129,6 +129,11 @@
       if (S.hero === 'ahmose') { VG.chaseDone = true; VG.acc.escaped = true; VG.acc.caught = false; VG.layers.forEach(L => L.forEach(nd => { nd.amb = false; })); t = 'Ahmose kalkanını kaldırdı: takipçiler bu yolculukta peşini bıraktı.'; }
       else if (S.hero === 'sitre') { VG.revealAll = true; VG.scout = true; t = 'Sitre papirüsü açtı: bütün duraklar ve pusular haritada.'; }
       else if (S.hero === 'bakenre') { if (shortcut()) { VG.heroUsed = true; t = 'Bakenre gizli bir akıntı buldu: yolculuk 1 gün kısaldı!'; } else { toast('Akıntı bulunamadı: liman o gün kapalı. Güç sende kaldı.'); play('no'); renderVoy(); return; } }
+      else if (S.hero === 'khepri') {
+        if (VG.dz && S.caravan) { S.caravan.water += 2; const rst = dkRest(S.caravan, false); if (VG.hh < VG.hhMax) VG.hh++; if (typeof dzSync === 'function') dzSync(); t = 'Khepri serin bir vaha kaynağı buldu: +2 tulum su' + (rst ? ', en yorgun eşek dinlendi' : '') + '.'; }
+        else { const didH = VG.hh < VG.hhMax, didP = VG.hp < VG.maxhp; if (didH) VG.hh++; else if (didP) VG.hp++; t = didH ? 'Khepri güneş duası okudu: +1 can.' : 'Khepri gövdeyi sıkıca bağladı: tekneye +1 tahta.'; }
+        save(); renderPlate();
+      }
       vnote(t, 'good'); renderVoy();
     }
     play('good'); buzz('boost'); toast(t);

@@ -22,8 +22,18 @@ jobs:
         uses: actions/setup-python@v7.1.0
         with:
           python-version: "3.x"
+      - name: Node.js kur
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
       - name: Oyunu derle
         run: bash build.sh
+      - name: Otomatik QA testlerini çalıştır
+        run: |
+          for t in tools/qa/test-storage.js tools/qa/test-run-status.js tools/qa/test-trade-ux.js tools/qa/test-haggle49.cjs tools/qa/test-scale49.cjs tools/qa/test-chars49.cjs tools/qa/test-city49.cjs tools/qa/test-combat49.cjs tools/qa/test-desert49.cjs tools/qa/test-sea49.cjs tools/qa/test-art56.cjs; do
+            echo ">>> Running $t"
+            node "$t"
+          done
       - name: Pages dosyalarını yükle
         uses: actions/upload-pages-artifact@v5.0.0
         with:

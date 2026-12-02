@@ -7,7 +7,7 @@
     const next = scope && scope.querySelector('[' + name + '="' + value + '"]:not(:disabled)');
     if (next) next.focus({ preventScroll:true });
   }
-  const NAVSND = new Set(['wait', 'oiMore', 'goMennefer', 'unlockOk', 'share', 'qScene', 'qDecline', 'pzCancel', 'pzEmpty', 'new', 'daily', 'cont', 'loadMenu', 'lonca', 'lonca2', 'recsT', 'helpT', 'helpM', 'toTitle', 'musicT', 'endBack', 'recs', 'event', 'land', 'finish', 'tutDone', 'noHints', 'rapid', 'mAuto', 'mOn', 'newAsk', 'finishAsk']);
+  const NAVSND = new Set(['wait', 'oiMore', 'goMennefer', 'unlockOk', 'share', 'qScene', 'qDecline', 'pzCancel', 'pzEmpty', 'new', 'blitz', 'daily', 'cont', 'loadMenu', 'lonca', 'lonca2', 'recsT', 'helpT', 'helpM', 'toTitle', 'musicT', 'endBack', 'recs', 'event', 'land', 'finish', 'tutDone', 'noHints', 'rapid', 'mAuto', 'mOn', 'mLang', 'exportSave', 'importSave', 'newAsk', 'finishAsk']);
   ['pointerdown', 'pointerup', 'click', 'touchend', 'keydown'].forEach(ev => document.addEventListener(ev, () => Snd.unlock(), true));
   document.addEventListener('mousedown', e => { if (e.detail > 1 && !(e.target && e.target.closest && e.target.closest('input,textarea'))) e.preventDefault(); });
   document.addEventListener('selectstart', e => { if (!(e.target && e.target.closest && e.target.closest('input,textarea'))) e.preventDefault(); });
@@ -26,6 +26,7 @@
     if (t.dataset.tradeq) { if (msel) { const mx = Math.max(hgMax(msel, 'buy'), hgMax(msel, 'sell')); qty = t.dataset.tradeq === 'all' ? Infinity : tradeAmount(tradeAmount(qty, mx) + +t.dataset.tradeq, mx); play('tick'); renderPanel(); focusAmountControl('data-tradeq', t.dataset.tradeq); } return; }
     if (t.dataset.pad) return;
     if (t.dataset.audio) { Snd.unlock(); if (t.dataset.audio === 'music') Snd.setMusic(!Snd.pref.music); else { Snd.setSfx(!Snd.pref.sfx); play('click'); } paintAudio(); return; }
+    if (t.dataset.helptab) { play('tick'); showHelp(undefined, t.dataset.helptab); return; }
     if (t.dataset.hero) { heroSel = t.dataset.hero; play('tick'); showHeroPick(heroMode); return; }
     if (t.dataset.city) { selectCity(+t.dataset.city); return; }
     if (t.dataset.vnode) { const [i, j] = t.dataset.vnode.split(':').map(Number); chooseNode(i, j); return; }
@@ -91,6 +92,7 @@
     }
     else if (act === 'cont') { closeSheet(); if (S.voyage) resumeVoyage(); else if (S.pendingEvent && eventDef(S, S.pendingEvent)) showEvent(); else if (!showUnlocks()) qPort(true); }
     else if (act === 'new') { Snd.unlock(); showHeroPick('free'); }
+    else if (act === 'blitz') { Snd.unlock(); showHeroPick('blitz'); }
     else if (act === 'daily') { Snd.unlock(); showHeroPick('daily'); }
     else if (act === 'toTitle') { stopAmbushCombat(); departing = false; $('#port').classList.remove('depart'); if (phase === 'sea') { Sea.stop(); plan = null; VG = null; phase = 'port'; document.body.classList.remove('at-sea', 'on-map'); $('#sea').hidden = true; $('#voy').hidden = true; $('#port').hidden = false; Snd.mode('port'); lastScene = ''; renderAll(); } showTitle(); }
     else if (act === 'loadMenu') showLoad();
@@ -105,6 +107,18 @@
     else if (act === 'mAuto') { Snd.setAuto(!Snd.info().auto); updateMusic(); }
     else if (act === 'mOn') { Snd.unlock(); Snd.setMusic(!Snd.pref.music); paintAudio(); updateMusic(); }
     else if (act === 'mSfx') { Snd.setSfx(!Snd.pref.sfx); play('click'); paintAudio(); updateMusic(); }
+    else if (act === 'mLang') { setLang(G_LANG === 'en' ? 'tr' : 'en'); showMusic(musicBack); }
+    else if (act === 'exportSave') {
+      try {
+        const blob = new Blob([exportSaves()], { type:'application/json' });
+        const url = URL.createObjectURL(blob), a = document.createElement('a');
+        a.href = url; a.download = 'nil-kervanci-yedek-' + todayKey() + '.json';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => { try { URL.revokeObjectURL(url); } catch (e) {} }, 3000);
+        play('coin'); toast('Kayıt yedeği indirildi.');
+      } catch (e) { play('no'); toast('Yedek indirilemedi.'); }
+    }
+    else if (act === 'importSave') { const fi = $('#saveFile'); if (fi) { fi.value = ''; fi.click(); } }
     else if (act === 'mHap') { setHaptic(!haptic.on); play('click'); updateMusic(); }
     else if (act === 'm3d') { const on = !V3.pref(); T3fail = 0; const p3 = V3.setPref(on); if (!on) town3Off(); lastScene = ''; Promise.resolve(p3).then(() => { if (S && phase === 'port') { lastScene = ''; renderAll(); } }); play('click'); updateMusic(); toast(on ? '3B görünüm açık: nehir ve çöl sahneleri üç boyutlu.' : '3B görünüm kapalı.'); }
     else if (act === 'workGet') { const k = collectWork(S); if (k) { play('coin'); save(); renderAll(); const w2 = workAt(S, S.city), rest = w2 && w2.g === WORKS[S.city].out ? w2.n : 0; toast(k + ' ' + gName(WORKS[S.city].out) + ' ambara alındı.' + (rest > 0 ? ' Ambar doldu: ' + rest + ' tanesi atölyede seni bekliyor.' : '')); if (rest > 0) holdWarn(); showWork(); } else play('no'); }
@@ -190,13 +204,32 @@
     }
   });
   document.addEventListener('change', e => {
-    const t = e.target; if (!t || !t.hasAttribute) return;
+    const t = e.target; if (!t) return;
+    if (t.id === 'saveFile' && t.files && t.files[0]) {
+      const f = t.files[0]; const rd = new FileReader();
+      rd.onload = () => {
+        const res = importSaves(String(rd.result || ''));
+        if (!res.ok) { play('no'); toast('Geçersiz veya bozuk yedek dosyası.'); return; }
+        if (res.nextAuto) {
+          stopAmbushCombat(); departing = false; $('#port').classList.remove('depart'); Sea.stop(); plan = null; VG = null; phase = 'port';
+          document.body.classList.remove('at-sea', 'on-map'); $('#sea').hidden = true; $('#voy').hidden = true; $('#port').hidden = false; Snd.mode('port');
+          S = res.nextAuto; RS = S.rs == null ? null : S.rs; S.voyage = null; sel = null; line = pickLine(); lastScene = '';
+          renderAll();
+        }
+        play('good'); toast('Yedek yüklendi (' + res.count + ' bölüm).');
+        if (sheetName === 'load') showLoad(); else if (sheetName === 'menu') showMenu();
+      };
+      rd.readAsText(f); return;
+    }
+    if (!t.hasAttribute) return;
     if (t.hasAttribute('data-hgqty') && hgSide) { hgSide.n = tradeAmount(t.value === '' ? hgSide.n : t.value, hgMax(hgSide.g, hgSide.side)); qty = hgSide.n; paintTradeAmount(t, hgSide.g, hgSide.side, hgSide.n, hgMax(hgSide.g, hgSide.side), 'hg'); }
     else if (t.hasAttribute('data-tradeqty') && msel) { const mx = Math.max(hgMax(msel, 'buy'), hgMax(msel, 'sell')); qty = tradeAmount(t.value === '' ? qty : t.value, mx); paintTradeAmount(t, msel, null, qty, mx, 'trade'); }
   });
   document.addEventListener('input', e => {
     const t = e.target; if (!t) return;
     if (t.id === 'payR') { payUpdate(); return; }
+    if (t.id === 'mVolR') { Snd.unlock(); Snd.setMusicVol(+t.value / 100); updateMusic(); return; }
+    if (t.id === 'sVolR') { Snd.unlock(); Snd.setSfxVol(+t.value / 100); updateMusic(); return; }
     if (!t.hasAttribute || t.value === '' || !Number.isFinite(+t.value)) return;
     if (t.hasAttribute('data-hgqty') && hgSide) { const mx = hgMax(hgSide.g, hgSide.side); hgSide.n = tradeAmount(t.value, mx); qty = hgSide.n; paintTradeAmount({ value:t.value, closest:s => t.closest ? t.closest(s) : null }, hgSide.g, hgSide.side, hgSide.n, mx, 'hg'); }
     else if (t.hasAttribute('data-tradeqty') && msel) { const mx = Math.max(hgMax(msel, 'buy'), hgMax(msel, 'sell')); qty = tradeAmount(t.value, mx); paintTradeAmount({ value:t.value, closest:s => t.closest ? t.closest(s) : null }, msel, null, qty, mx, 'trade'); }

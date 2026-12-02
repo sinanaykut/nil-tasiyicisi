@@ -40,8 +40,8 @@
     return true;
   }
   function ambushFigure(who, enemy) {
-    const cloth = enemy ? '#9B4D37' : who === 'neferet' ? '#2B777C' : who === 'sitre' ? '#426895' : who === 'ahmose' ? '#B95432' : '#E7DBC0';
-    const trim = enemy ? '#D9A43A' : who === 'neferet' ? '#D9A43A' : who === 'sitre' ? '#F2C65A' : '#1F5FA8';
+    const cloth = enemy ? '#9B4D37' : who === 'neferet' ? '#2B777C' : who === 'sitre' ? '#426895' : who === 'ahmose' ? '#B95432' : who === 'khepri' ? '#C97A2E' : '#E7DBC0';
+    const trim = enemy ? '#D9A43A' : who === 'neferet' ? '#D9A43A' : who === 'sitre' ? '#F2C65A' : who === 'khepri' ? '#2BA59A' : '#1F5FA8';
     const skin = enemy ? '#A86E47' : '#C48A5E', shade = enemy ? '#875434' : '#A66D45';
     return '<svg viewBox="0 0 170 230" aria-hidden="true"><ellipse cx="84" cy="216" rx="52" ry="9" fill="#221C1D" opacity=".22"/>' +
       '<g stroke="#46342C" stroke-width="2" stroke-linejoin="round">' +
@@ -150,7 +150,7 @@
       }
       if (!ambushTurn(s, action)) return;
       if (o.onChange) o.onChange({ hp:s.hp, hits:s.hits });
-      play(s.done ? s.won ? 'good' : 'bad' : s.last === 'strike' ? 'hit' : 'tick'); render();
+      play(s.done ? (s.won ? 'good' : 'bad') : s.last === 'guard' ? 'guard' : s.last === 'dodge' ? 'lash' : s.hits ? 'hit' : 'clash'); render();
       const f = root.querySelector(s.done ? '[data-ac="finish"]' : '[data-ac="' + action + '"]:not(:disabled)');
       if (f) f.focus({ preventScroll:true });
     }

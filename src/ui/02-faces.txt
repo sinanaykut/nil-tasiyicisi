@@ -301,15 +301,6 @@
     if (L.rival) s += '<i class="vl"></i>' + node('rapids', 'Sethi', '<i class="vci s">S</i>');
     return s + '<i class="vl"></i>' + node('city', CITIES[S.city].name, '<i class="vci">' + cIco(S.city, 16) + '</i>') + '</div>';
   }
-  function vstripOld(L) {
-    const node = (t, cls, title) => '<span class="vs ' + cls + '" title="' + esc(title || '') + '">' + t + '</span>';
-    let s = '<div class="vstrip">' + node(cIco(L.from, 22), 'city', CITIES[L.from].name);
-    if (L.quick) s += '<i class="vl"></i>' + node('🎲', 'dice', 'Yolculuk zarla geçildi');
-    else (L.path || []).forEach(t => { const d = NODES[t]; if (d) s += '<i class="vl"></i>' + node(ico(d.ico, 18), 't-' + t, d.name); });
-    if (L.chaser) s += '<i class="vl"></i>' + node('⚔', 'amb', 'Pusu');
-    if (L.rival) s += '<i class="vl"></i>' + node('S', 'race', 'Sethi ile yarış');
-    return s + '<i class="vl"></i>' + node(cIco(S.city, 22), 'city dest', CITIES[S.city].name) + '</div>';
-  }
   function ledgerHtml(lg) {
     if (!lg) return '';
     const tile = (lab, v, sign, cls) => '<div class="lt ' + cls + '"><small>' + lab + '</small><b data-count="' + v + '" data-pre="' + sign + '">' + sign + '0</b></div>';

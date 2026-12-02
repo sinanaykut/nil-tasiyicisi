@@ -1,10 +1,33 @@
+  /* ================= language (TR / EN chrome scaffold) ================= */
+  const LANGK = 'nil-kervanci-lang';
+  let G_LANG = lsGet(LANGK) === 'en' ? 'en' : 'tr';
+  const I18N = {
+    en:{ brand:'Caravan of the Nile', music:'Music', sound:'Sound', menu:'Menu', travel:'Map', help:'How to Play',
+      titleSub:'A short, brisk, salt-air trading voyage', cont:'Continue', newRun:'New Voyage',
+      blitzRun:'Quick Voyage (15d)', blitzSub:'15 days · brisk half-seasons',
+      dailyRun:'Daily Voyage', dailySub:'Same river & seed for all, no perks',
+      saves:'Saved Games', guild:'Merchants Guild', recs:'High Scores',
+      backToGame:'Back to Game', exportSave:'Export Backup (JSON)', importSave:'Restore Backup',
+      mVol:'Music volume', sVol:'Effects volume', langBtn:'Language: English (UI)' },
+    tr:{ langBtn:'Dil: Türkçe' }
+  };
+  const uiT = (k, d) => (I18N[G_LANG] && I18N[G_LANG][k]) || d;
+  function applyLangDom() {
+    try { document.documentElement.lang = G_LANG; } catch (e) {}
+    const br = $('.brand'); if (br) br.textContent = uiT('brand', 'Nil Kervancısı');
+    const bm = $('#btnMusic .lab'); if (bm) bm.textContent = uiT('music', 'Müzik');
+    const mn = $('[data-open="menu"] .lab'); if (mn) mn.textContent = uiT('menu', 'Menü');
+  }
+  function setLang(l) { G_LANG = l === 'en' ? 'en' : 'tr'; lsSet(LANGK, G_LANG); applyLangDom(); paintAudio(); updateMusic(); }
+  applyLangDom();
+
   /* ================= audio buttons ================= */
   function paintAudio() {
     const mb = $('#btnMusic');
-    if (mb) { const on = Snd.pref.music; mb.innerHTML = '<svg class="ico" width="22" height="22" aria-hidden="true"><use href="#i-music"/>' + (on ? '' : '<use href="#i-slash"/>') + '</svg><span class="lab">Müzik</span>'; mb.setAttribute('aria-label', 'Müzik menüsü' + (on ? '' : ' (kapalı)')); }
+    if (mb) { const on = Snd.pref.music; mb.innerHTML = '<svg class="ico" width="22" height="22" aria-hidden="true"><use href="#i-music"/>' + (on ? '' : '<use href="#i-slash"/>') + '</svg><span class="lab">' + esc(uiT('music', 'Müzik')) + '</span>'; mb.setAttribute('aria-label', 'Müzik menüsü' + (on ? '' : ' (kapalı)')); }
     document.querySelectorAll('[data-audio]').forEach(b => {
       const k = b.dataset.audio, on = Snd.pref[k], id = k === 'music' ? 'music' : 'speaker';
-      b.innerHTML = '<svg class="ico" width="22" height="22" aria-hidden="true"><use href="#i-' + id + '"/>' + (on ? '' : '<use href="#i-slash"/>') + '</svg><span class="lab">' + (k === 'music' ? 'Müzik' : 'Ses') + '</span>';
+      b.innerHTML = '<svg class="ico" width="22" height="22" aria-hidden="true"><use href="#i-' + id + '"/>' + (on ? '' : '<use href="#i-slash"/>') + '</svg><span class="lab">' + esc(k === 'music' ? uiT('music', 'Müzik') : uiT('sound', 'Ses')) + '</span>';
       b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.setAttribute('aria-label', (k === 'music' ? 'Müziği ' : 'Sesleri ') + (on ? 'kapat' : 'aç'));
     });
   }
@@ -33,6 +56,7 @@
   function clearSel() { try { const s = window.getSelection && window.getSelection(); if (s && s.removeAllRanges) s.removeAllRanges(); } catch (e) {} }
   function openSheet(html, lock, name, wide) {
     clearSel();
+    if (typeof disposeHero3 === 'function') disposeHero3();
     const wasOpen = !$('#veil').hidden, prevName = sheetName;
     if (!wasOpen) opener = document.activeElement;
     if ($('#tut')) $('#tut').hidden = true;
@@ -79,16 +103,17 @@
     const logo = typeof TITLE_LOGO === 'string' && TITLE_LOGO ? TITLE_LOGO : null;
     /* the market panel and any guide bubble leave the scene behind the title */
     if (mkOn) market(false);
-    openSheet('<div class="title-art t31">' + (logo ? '<div class="logo-wrap"><img class="logo-img" src="' + logo + '" alt=""><h2 class="logo-name" id="shTitle">Nil Kervancısı</h2></div><small class="logo-sub">Kısa, sert, tuzlu bir ticaret seferi</small>' : '<div class="logo-plate"><h2 id="shTitle">Nil Kervancısı</h2><small>Kısa, sert, tuzlu bir ticaret seferi</small></div>') + '</div>' +
+    openSheet('<div class="title-art t31">' + (logo ? '<div class="logo-wrap"><img class="logo-img" src="' + logo + '" alt=""><h2 class="logo-name" id="shTitle">' + esc(uiT('brand', 'Nil Kervancısı')) + '</h2></div><small class="logo-sub">' + esc(uiT('titleSub', 'Kısa, sert, tuzlu bir ticaret seferi')) + '</small>' : '<div class="logo-plate"><h2 id="shTitle">' + esc(uiT('brand', 'Nil Kervancısı')) + '</h2><small>' + esc(uiT('titleSub', 'Kısa, sert, tuzlu bir ticaret seferi')) + '</small></div>') + '</div>' +
       '<div class="mm">' +
-      (has ? btn('cont', 'Devam et', slotLabel(S), 'main') : '') +
-      btn('new', 'Yeni sefer', meta.rep || Object.keys(meta.lv).length ? 'Lonca avantajlarınla başlar' : DAYS + ' gün, 1.500 deben borç', has ? '' : 'main') +
-      btn('daily', 'Günün seferi', 'Bugün herkes aynı nehirde, avantajsız') +
-      btn('loadMenu', 'Kayıtlı oyunlar', 'Kayıt yuvaların') +
-      btn('lonca', 'Kervancılar Loncası', 'İtibar: ' + meta.rep + ' · avantajlar ve başarımlar') +
-      btn('recsT', 'Rekorlar', '') +
-      btn('helpT', 'Nasıl oynanır', '') +
-      '</div><div class="row center"><button class="ib dark" type="button" data-act="musicT"><svg class="ico" width="22" height="22" aria-hidden="true"><use href="#i-music"/></svg><span class="lab">Müzik</span></button><button class="ib dark" type="button" data-audio="sfx"></button></div><p class="muted tmnote" id="tmNote"></p>', true, 'title', true);
+      (has ? btn('cont', uiT('cont', 'Devam et'), slotLabel(S), 'main') : '') +
+      btn('new', uiT('newRun', 'Yeni sefer'), meta.rep || Object.keys(meta.lv).length ? 'Lonca avantajlarınla başlar' : DAYS + ' gün, 1.500 deben borç', has ? '' : 'main') +
+      btn('blitz', uiT('blitzRun', 'Hızlı sefer (15 gün)'), uiT('blitzSub', '15 gün, yarım mevsim · kısa oyun')) +
+      btn('daily', uiT('dailyRun', 'Günün seferi'), uiT('dailySub', 'Bugün herkes aynı nehirde, avantajsız')) +
+      btn('loadMenu', uiT('saves', 'Kayıtlı oyunlar'), 'Kayıt yuvaları ve yedekleme') +
+      btn('lonca', uiT('guild', 'Kervancılar Loncası'), 'İtibar: ' + meta.rep + ' · avantajlar ve başarımlar') +
+      btn('recsT', uiT('recs', 'Rekorlar'), '') +
+      btn('helpT', uiT('help', 'Nasıl oynanır'), '') +
+      '</div><div class="row center"><button class="ib dark" type="button" data-act="musicT"><svg class="ico" width="22" height="22" aria-hidden="true"><use href="#i-music"/></svg><span class="lab">' + esc(uiT('music', 'Müzik')) + '</span></button><button class="ib dark" type="button" data-audio="sfx"></button></div><p class="muted tmnote" id="tmNote"></p>', true, 'title', true);
     titleMusicNote();
     Snd.mode('menu');
     paintAudio();
@@ -98,11 +123,13 @@
   function showMusic(back) {
     musicBack = back || null;
     const inf = Snd.info();
-    let s = '<div class="sh-h"><h2 id="shTitle">Müzik<small>Parçalar oyunun içinde, notadan sese çevrilerek hazırlanır</small></h2>' + (back ? backBtn(back) : xBtn) + '</div>';
+    let s = '<div class="sh-h"><h2 id="shTitle">' + esc(uiT('music', 'Müzik')) + '<small>Parçalar oyunun içinde, notadan sese çevrilerek hazırlanır</small></h2>' + (back ? backBtn(back) : xBtn) + '</div>';
     s += '<div class="mplay"><svg class="mplay-harp" viewBox="0 0 28 32" width="24" height="28" aria-hidden="true"><path d="M8 27h14M10 27c-3-9 0-20 11-22 3 0 5 2 3 5-5 4-4 11-4 17Z" fill="#D9A43A" stroke="#2B1D14" stroke-width="1.8"/><path d="M13 11v14M16 9v16M19 8v17" stroke="#FFF3C4" stroke-width="1.2"/></svg><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><div><small>Şimdi çalıyor</small><b id="mNow"></b></div><button class="btn sm gold" type="button" data-act="mNext">Sonraki parça ⏭</button></div>';
     s += '<div class="tracks">' + inf.tracks.filter(t => !t.scene && t.id !== 'sail').map(t => '<button class="trk" type="button" data-track="' + t.id + '"><b>' + esc(t.name) + '</b><small>' + esc(t.desc) + '</small><span class="ts"></span></button>').join('') + '</div>';
+    s += '<div class="mvols"><label class="mvol"><span>' + esc(uiT('mVol', 'Müzik seviyesi')) + ' <b id="mVolP"></b></span><input id="mVolR" type="range" min="0" max="100" step="5" value="' + Math.round((Snd.pref.mVol != null ? Snd.pref.mVol : 1) * 100) + '"></label>' +
+      '<label class="mvol"><span>' + esc(uiT('sVol', 'Efekt seviyesi')) + ' <b id="sVolP"></b></span><input id="sVolR" type="range" min="0" max="100" step="5" value="' + Math.round((Snd.pref.sVol != null ? Snd.pref.sVol : 0.7) * 100) + '"></label></div>';
     s += '<p class="muted" style="margin:0">Seçtiğin parça limanda çalar. Yolda "Yelkenler Açık" çalar; dalgalı suda, pusuda, Sethi ile yarışta ve batıkta her sahnenin kendi müziği vardır.</p>';
-    s += '<p class="muted" id="mDiag" style="margin:0;font-size:11.5px"></p><div class="row"><button class="btn sm" type="button" data-act="mAuto"></button><button class="btn sm" type="button" data-act="mOn"></button><button class="btn sm" type="button" data-act="mSfx"></button>' + (haptic.can ? '<button class="btn sm" type="button" data-act="mHap"></button>' : '') + (V3.available() ? '<button class="btn sm" type="button" data-act="m3d"></button>' : '') + '</div><div id="installSlot">' + installHtml() + '</div>';
+    s += '<p class="muted" id="mDiag" style="margin:0;font-size:11.5px"></p><div class="row"><button class="btn sm" type="button" data-act="mAuto"></button><button class="btn sm" type="button" data-act="mOn"></button><button class="btn sm" type="button" data-act="mSfx"></button><button class="btn sm" type="button" data-act="mLang"></button>' + (haptic.can ? '<button class="btn sm" type="button" data-act="mHap"></button>' : '') + (V3.available() ? '<button class="btn sm" type="button" data-act="m3d"></button>' : '') + '</div><div id="installSlot">' + installHtml() + '</div>';
     openSheet(s, !!back, 'music');
     updateMusic();
   }
@@ -117,9 +144,14 @@
       b.setAttribute('aria-pressed', sel ? 'true' : 'false');
       b.querySelector('.ts').textContent = !t.ready ? 'hazırlanıyor… %' + t.prog : sel ? (inf.playing === t.id && inf.music && inf.started ? '♪ çalıyor' : 'seçili') : '';
     });
+    const mv = Math.round((Snd.pref.mVol != null ? Snd.pref.mVol : 1) * 100), sv = Math.round((Snd.pref.sVol != null ? Snd.pref.sVol : 0.7) * 100);
+    const mvp = $('#mVolP'), svp = $('#sVolP'), mvr = $('#mVolR'), svr = $('#sVolR');
+    if (mvp) mvp.textContent = '%' + mv; if (svp) svp.textContent = '%' + sv;
+    if (mvr && +mvr.value !== mv) mvr.value = mv; if (svr && +svr.value !== sv) svr.value = sv;
     const a = document.querySelector('[data-act="mAuto"]'); if (a) a.textContent = 'Otomatik sıra: ' + (inf.auto ? 'açık' : 'kapalı');
     const m = document.querySelector('[data-act="mOn"]'); if (m) m.textContent = 'Müzik: ' + (inf.music ? 'açık' : 'kapalı');
     const f = document.querySelector('[data-act="mSfx"]'); if (f) f.textContent = 'Efektler: ' + (Snd.pref.sfx ? 'açık' : 'kapalı');
+    const ml = document.querySelector('[data-act="mLang"]'); if (ml) ml.textContent = uiT('langBtn', 'Dil: Türkçe');
     const hp = document.querySelector('[data-act="mHap"]'); if (hp) hp.textContent = 'Titreşim: ' + (haptic.on ? 'açık' : 'kapalı');
     const g3 = document.querySelector('[data-act="m3d"]'); if (g3) g3.textContent = '3B görünüm: ' + (V3.pref() ? 'açık' : 'kapalı');
     const dg = $('#mDiag'); if (dg) dg.textContent = 'Ses motoru: ' + ({ none:'başlamadı', suspended:'bekliyor', running:'çalışıyor', closed:'kapalı' }[inf.ac] || inf.ac) + ' · hazır parça: ' + inf.tracks.filter(t => t.ready).length + '/' + inf.tracks.length + (inf.err ? ' · hata: ' + inf.err : '');
@@ -127,14 +159,16 @@
   Snd.onChange = () => { updateMusic(); titleMusicNote(); };
   function titleMusicNote() { const el = $('#tmNote'); if (!el) return; const i = Snd.info(), m = i.tracks.find(t => t.id === 'menu'); el.textContent = !i.music ? 'Müzik kapalı' : !m.ready ? 'Müzik hazırlanıyor… %' + m.prog : !i.started ? 'Müzik ilk dokunuşta başlar' : '♪ ' + (i.tracks.find(t => t.id === i.playing) || m).name; }
   /* ---------- in-game menu ---------- */
+  const saveBackupHtml = () => '<div class="row save-io"><button class="btn sm" type="button" data-act="exportSave">' + esc(uiT('exportSave', 'Yedeği indir (JSON)')) + '</button><button class="btn sm" type="button" data-act="importSave">' + esc(uiT('importSave', 'Yedek yükle')) + '</button><input id="saveFile" type="file" accept=".json,application/json" hidden></div>';
   function showMenu() {
     if (phase === 'sea') Sea.pause(true);
-    let s = '<div class="sh-h"><h2 id="shTitle">Menü' + (phase === 'sea' ? '<small>Yolculuk duraklatıldı</small>' : '') + '</h2>' + xBtn + '</div>';
-    s += '<button class="btn go1 wide" type="button" data-close data-first>Oyuna dön</button>';
+    let s = '<div class="sh-h"><h2 id="shTitle">' + esc(uiT('menu', 'Menü')) + (phase === 'sea' ? '<small>Yolculuk duraklatıldı</small>' : '') + '</h2>' + xBtn + '</div>';
+    s += '<button class="btn go1 wide" type="button" data-close data-first>' + esc(uiT('backToGame', 'Oyuna dön')) + '</button>';
     s += slotsHtml(phase === 'port' && !S.over);
-    s += '<p class="muted" style="margin:0">Oyun her adımda kendiliğinden de kaydedilir; bu yuvalar ayrıca saklamak istediğin anlar için.</p>';
+    s += saveBackupHtml();
+    s += '<p class="muted" style="margin:0">Oyun her adımda kendiliğinden de kaydedilir; bu yuvalar ve JSON yedekleme ayrıca saklamak istediğin anlar için.</p>';
     s += '<div class="mgo">' + [['travel', 'i-map', 'Harita'], ['o:defter', 'i-book', 'Defter'], ['o:prices', 'i-stall', 'Fiyatlar'], ['o:ship', 'i-anchor', 'Tersane'], ['o:music', 'i-music', 'Müzik'], ['guide', 'i-whisper', 'Rehber']].map(([a, ic, l]) => '<button class="ib dark" type="button" ' + (a.startsWith('o:') ? 'data-open="' + a.slice(2) + '"' : 'data-act="' + a + '"') + (phase !== 'port' && (a === 'guide' || a === 'travel') ? ' disabled' : '') + '>' + ico(ic, 22) + '<span class="lab">' + l + '</span></button>').join('') + '</div>';
-    s += '<div class="row mrow"><button class="btn" type="button" data-act="newAsk">Baştan başlat</button><button class="btn" type="button" data-act="toTitle">Ana menü</button><button class="btn" type="button" data-act="helpM">Nasıl oynanır</button></div>';
+    s += '<div class="row mrow"><button class="btn" type="button" data-act="newAsk">Baştan başlat</button><button class="btn" type="button" data-act="toTitle">Ana menü</button><button class="btn" type="button" data-act="helpM">' + esc(uiT('help', 'Nasıl oynanır')) + '</button></div>';
     s += '<div id="installSlot">' + installHtml() + '</div>';
     openSheet(s, false, 'menu');
   }
@@ -149,8 +183,8 @@
     return s + '</div>';
   }
   function showLoad() {
-    openSheet('<div class="sh-h"><h2 id="shTitle">Kayıtlı oyunlar</h2>' + backBtn('toTitle') + '</div>' + slotsHtml(false) +
-      (ongoing() ? '<p class="muted" style="margin:0">Otomatik kayıt: ' + esc(slotLabel(S)) + ' (ana menüde "Devam et").</p>' : ''), true, 'load');
+    openSheet('<div class="sh-h"><h2 id="shTitle">' + esc(uiT('saves', 'Kayıtlı oyunlar')) + '</h2>' + backBtn('toTitle') + '</div>' + slotsHtml(false) + saveBackupHtml() +
+      (ongoing() ? '<p class="muted" style="margin:0">Otomatik kayıt: ' + esc(slotLabel(S)) + ' (ana menüde "Devam et").</p>' : '<p class="muted" style="margin:0">İlerlemeyi JSON dosyası olarak indirip başka cihazda yükleyebilirsin.</p>'), true, 'load');
   }
   function doSaveSlot(n) {
     const d = new Date(), at = d.toLocaleDateString('tr-TR') + ' ' + d.toLocaleTimeString('tr-TR', { hour:'2-digit', minute:'2-digit' });
@@ -203,35 +237,49 @@
     s += '</div><h3 class="sh-sec">Son olaylar</h3><div class="log">' + S.log.slice(-8).reverse().map(l => '<p><b>' + l.d + '. gün</b> ' + esc(l.t) + '</p>').join('') + '</div>';
     openSheet(s, false, 'defter', true);
   }
-  function showHelp(back) {
-    openSheet('<div class="sh-h"><h2 id="shTitle">Nasıl oynanır</h2>' + (back ? backBtn(back) : xBtn) + '</div><div class="help"><ul>' +
-      '<li><b>Amaç:</b> ' + DAYS + ' gün sonunda borcu kapatıp elinde en çok deben kalsın. Rakibin Sethi\'den zengin bitir.</li>' +
-      '<li><b>Şehir resmi:</b> Gitmek istediğin yere resimde dokun: pazar (tüccar), tekne (harita ve yolculuk), tapınak, meyhane, atölye, tersane, sipariş panosu ve Mennefer\'de Hapu\'nun evi. Ambar teknenin yanında durur.</li>' +
-      '<li><b>Pazar:</b> Mallar türlerine göre dizilidir. Bir mala dokun, aşağıdaki çubuktan miktarı seç, Al ya da Sat. Yeşil fiyat ucuz, turuncu ve kırmızı pahalı demek; noktalar tezgâhta kalanı gösterir.</li>' +
-      '<li><b>Tersane:</b> Nehirde aldığın darbeler teknede kalır. Her nehir limanında yara başına 90, Mennefer\'de 60 deben onarım.</li>' +
-      '<li><b>Hediyeler:</b> Her tüccar kendi pazarında bulamadığı nadir ya da atölye malını sever. Hediye büyük güven ve bir karşılık getirir.</li>' +
-      '<li><b>Tekneler ve çöl:</b> Mennefer tersanesinde yeni tekne alırsın. Mennefer, Abidos ve Vaset\'ten eşek kervanıyla çöl şehirlerine gidersin; su biterse eşek kaybedersin.</li>' +
-      '<li><b>Atölye:</b> Per-Bastet, Abidos ve Vaset ustalarına hammadde bırak; iki gün sonra gelip ürünü al.</li>' +
-      '<li><b>Pazar:</b> Etiketler bir malın olağan fiyatına göre ucuz mu pahalı mı olduğunu söyler. Çok alırsan fiyat yükselir, çok satarsan düşer. "↗" o malı en iyi bildiğin fiyattan nerede satabileceğini gösterir.</li>' +
-      '<li><b>Mevsimler:</b> Taşkın (1-10. gün), Ekim (11-20) ve Hasat (21-30). Her mevsim fiyatları ve nehri değiştirir.</li>' +
-      '<li><b>Tüccarlar:</b> Bir şehirde alışveriş yaptıkça tüccar sana ısınır; Tanıdık, Dost ve Can dostu olunca alış ve satışta avantaj verir. Sevdiği malı hediye edersen hem güvenini hem bir karşılık kazanırsın.</li>' +
-      '<li><b>Siparişler:</b> Tüccarlar bir malı başka şehre götürmeni ister. Zamanında teslim edersen ödül ve güven, geç kalırsan güven kaybı.</li>' +
-      '<li><b>Yolculuk:</b> Her yolculuk günlere bölünür; her gün haritadan bir durak seçersin. Sahneler: sakin su, çağlayan (kıl payı bahşişleri), fırtına (tayfayı rüzgâra yığ, sandıkları bağla), batık (dalgıçla yüz, nefesini idare et), gece geçişi (fenerlerden kaç). Molalar: köy pazarı, tapınak, kayıkçı. Takipçiler yolda pusu kurar, Sethi varıştan önce yarışa çağırır. Esc oyunu duraklatır.</li>' +
-      '<li><b>Takip:</b> Değerli kervan ve büyük borç haydutları, Medjay\'ı ve tefecinin adamlarını çeker.</li>' +
-      '<li><b>Sethi:</b> Rakibin planını açıkça yürütür: bir şehirde bir malı toplar (orada o mal birkaç gün kıt ve pahalı olur), başka bir şehre götürüp boşaltır (orada fiyat düşer) ve oradaki açık siparişi kapar. Sipariş panosu planını gösterir. Ondan önce varıp sat, aynı gün varırsan yarış ya da liman memuruna rüşvet verip onu bir gün oyala.</li>' +
-      '<li><b>Pazar krizleri:</b> Kıtlık, bayram, bolluk ya da kapanan bir liman birkaç gün sürer ve bir gün önceden duyulur. O şehirdeyken avanslı teslimat sözü gibi seçenekler çıkar.</li>' +
-      '<li><b>Puan avcılığı:</b> Engellerin yanından kıl payı geçmek bahşiş getirir, art arda geçişler komboyu büyütür. Oklu akıntı şeritleri hızlandırır. Uzun yollarda "Kestirme" bir gün kazandırır ama nehri zorlaştırır.</li>' +
-      '<li><b>Stok:</b> Her pazarda her maldan sınırlı miktar var; değerli mallar az bulunur. Ambarı karışık mallarla doldurmak çoğu zaman en iyisidir.</li>' +
-      '<li><b>Kaçakçılık:</b> Hapu\'ya borcunu kapatınca sana yüksek ödüllü ama tehlikeli bir iş teklif eder.</li>' +
-      '<li><b>Pazarlık:</b> Tüccarla konuşurken "Pazarlık"a bas, tezgâhından malı seç (yeşil etiket ucuz, kırmızı pahalı) ya da pazarda bir mala dokunup "Pazarlık"a bas: o mal için tek bir anlaşma. Tüccarın bir günlük hâli olur (acelesi var, blöfçü, övgü bekliyor, uykulu); bazen bir sürpriz çıkar: rakip alıcı, birkaç saniyelik son teklif ya da "yüzümü oku" sorusu. Art arda anlaşırsan seri yaparsın, sonraki tüccar biraz daha yumuşak olur. Tezgâh doluysa ya da şehir o malı çok arıyorsa pazarlık payı geniştir. Tüccarın yüzüne ve duruşuna bak; fazla sıkıştırırsan küser ve o gün başka pazarlık yapmaz. Her mal için günde bir kez. Seni tanıyan tüccar kendi oyununu da teklif eder: kazanırsan bütün gün indirim.</li>' +
-      '<li><b>Hikâye görevleri:</b> Her seferde bir hikâye açılır: bir soygun, kayıp bir ruhun şarkısı ya da bir kalpazan çetesi. Adımları seni belli şehirlere ve haritadaki ★ duraklara götürür; bulmacalar ve sahnelerle ilerler. Üstteki görev çipi sıradaki adımı gösterir.</li>' +
-      '<li><b>Tefeci:</b> Üstteki Borç rakamına dokununca Hapu\'nun defteri açılır. Borç yalnızca Mennefer\'de ödenir. 3.500 debeni geçen borç Hapu\'nun adamlarını peşine takar.</li>' +
-      '<li><b>Lonca:</b> Sefer sonunda itibar kazanır, ana menüdeki Lonca\'dan kalıcı avantajlar alırsın.</li></ul></div>', !!back, 'help');
+  let helpBack = null, helpTab = 'temel';
+  const HELP_TABS = {
+    temel: { name:'Temel & Ticaret', items:[
+      ['Amaç', DAYS + ' gün (Hızlı seferde 15 gün) sonunda borcu kapatıp elinde en çok deben kalsın. Rakibin Sethi\'den zengin bitir.'],
+      ['Şehir resmi', 'Gitmek istediğin yere resimde dokun: pazar (tüccar), tekne (harita ve yolculuk), tapınak, meyhane, atölye, tersane, sipariş panosu ve Mennefer\'de Hapu\'nun evi. Ambar teknenin yanında durur.'],
+      ['Pazar ve fiyatlar', 'Mallar türlerine göre dizilidir. Etiketler olağan fiyata göre ucuzu (yeşil) ve pahalıyı (turuncu/kırmızı) gösterir; noktalar tezgâhta kalan stoku belirtir. Çok alınca fiyat artar, çok satınca düşer. "↗" en kârlı bilinen şehri işaretler.'],
+      ['Stok ve depo', 'Her pazarda mallar sınırlıdır ve tüccar deposunun doluluk sınırı vardır. Ambarı çeşitlendirerek doldurmak çoğu zaman en kârlısıdır.'],
+      ['Hediyeler', 'Her tüccar kendi pazarında bulamadığı nadir ya da atölye malını sever. Hediye büyük güven ve değerli bir karşılık getirir.'],
+      ['Atölyeler', 'Per-Bastet, Abidos ve Vaset ustalarına hammadde bırak; iki gün sonra kyphi, muska ya da Ölüler Kitabı olarak geri al.']
+    ] },
+    yolculuk: { name:'Yolculuk & Çöl', items:[
+      ['Yolculuk sahneleri', 'Rotalar günlere bölünür; haritadan durak seçersin: sakin su, çağlayan, fırtına, batık ve gece geçişi. Molalar: köy pazarı, tapınak, kayıkçı. Esc oyunu duraklatır.'],
+      ['Tekneler ve tersane', 'Mennefer tersanesinde yeni tekne ve gemi cihazı alırsın. Nehirde alınan gövde darbeleri her nehir limanında yara başına 90, Mennefer\'de 60 debene onarılır.'],
+      ['Çöl kervanları', 'Mennefer, Abidos ve Vaset\'ten eşek kervanıyla Siwa, Harga ve Saww\'a geçersin. Su biterse eşek kaybedersin; vahalarda ücretsiz tulum doldurulur.'],
+      ['Puan avcılığı', 'Engellerin yanından kıl payı geçmek bahşiş ve kombo getirir. Oklu akıntılar hızlandırır. Kestirme rotalar 1 gün kazandırır ama nehri sertleştirir.']
+    ] },
+    pazarlik: { name:'Pazarlık & Haberler', items:[
+      ['Pazarlık', 'Pazarda bir mala dokunup "Pazarlık"a bas ya da tüccarla konuşurken şansını dene: yüz okuma, laf düellosu, göz kararı veya terazi. Fazla sıkıştırırsan tüccar kırılır. Seni tanıyan tüccar kendi özel oyununu da açar.'],
+      ['Tüccar güveni', 'Alışveriş, sipariş ve hediye ile tüccar sana ısınır: Tanıdık, Dost ve Can dostu seviyeleri tüm alış satışlarda kalıcı avantaj sağlar.'],
+      ['Siparişler ve krizler', 'Tüccarlar süreli sipariş asar. Kıtlık, bayram, bolluk gibi krizler bir gün önceden duyulur; o şehirde avanslı teslimat seçenekleri çıkar.'],
+      ['Sethi', 'Rakibin planını panoda görebilirsin: bir şehirde mal toplayıp diğerinde boşaltır ve açık siparişi kapar. Ondan önce var, yarış ya da liman memurunu tutup 1 gün oyala.']
+    ] },
+    sefer: { name:'Borç, Hikâye & Lonca', items:[
+      ['Tefeci ve kaçakçılık', 'Üstteki Borç kutusundan Hapu\'nun defterini açarsın. Borç sadece Mennefer\'de ödenir; 3.500 üstü takipçileri çeker. Borcu sıfırlayınca yüksek riskli kaçak işler açılır.'],
+      ['Hikâye görevleri', 'Her seferde Bastet\'in Altın Kedisi, Ba\'nın Şarkısı, Kalpazanlar, Punt\'un Günlüğü veya Dikilitaşın Gölgesi açılır. Görev çipini izle.'],
+      ['Mevsimler', 'Taşkın, Ekim ve Hasat dönemleri (15 günlük hızlı seferde 5\'er gün) nehir koşullarını ve pazar fiyatlarını değiştirir.'],
+      ['Kervancılar Loncası', 'Serbest ve hızlı seferlerin sonunda itibar kazanır, ana menüdeki Lonca\'dan kalıcı avantajlar açarsın.'],
+      ['Yedekleme ve çevrimdışı', 'Kayıtlı oyunlar menüsünden tüm ilerlemeni JSON olarak indirip geri yükleyebilirsin.']
+    ] }
+  };
+  function showHelp(back, tab) {
+    if (back !== undefined) helpBack = back;
+    if (tab && HELP_TABS[tab]) helpTab = tab;
+    const t = HELP_TABS[helpTab] || HELP_TABS.temel;
+    let s = '<div class="sh-h"><h2 id="shTitle">' + esc(uiT('help', 'Nasıl oynanır')) + '<small>' + esc(t.name) + '</small></h2>' + (helpBack ? backBtn(helpBack) : xBtn) + '</div>';
+    s += '<div class="help-tabs" role="tablist">' + Object.keys(HELP_TABS).map(k => '<button type="button" class="help-tab' + (k === helpTab ? ' on' : '') + '" data-helptab="' + k + '" role="tab" aria-selected="' + (k === helpTab) + '">' + esc(HELP_TABS[k].name) + '</button>').join('') + '</div>';
+    s += '<div class="help"><ul>' + t.items.map(([b, txt]) => '<li><b>' + esc(b) + ':</b> ' + esc(txt) + '</li>').join('') + '</ul></div>';
+    openSheet(s, !!helpBack, 'help');
   }
   function showRecs(hi, back) {
     const r = recs();
-    let s = '<div class="sh-h"><h2 id="shTitle">Rekorlar</h2>' + (back ? backBtn(back) : xBtn) + '</div>';
-    s += r.length ? '<table class="recs"><tbody>' + r.map((x, i) => '<tr class="' + (x.id === hi ? 'me' : '') + '"><td>' + (i < 3 ? '<span class="rk-b r' + (i + 1) + '">' + (i + 1) + '</span>' : (i + 1) + '.') + '</td><td>' + esc(x.rk) + '<br><small class="muted">' + esc(x.d) + (x.m === 'daily' ? ' · günün seferi' : '') + '</small></td><td>' + fmt(x.s) + '</td></tr>').join('') + '</tbody></table>' : '<p class="muted">Henüz biten bir sefer yok.</p>';
+    let s = '<div class="sh-h"><h2 id="shTitle">' + esc(uiT('recs', 'Rekorlar')) + '</h2>' + (back ? backBtn(back) : xBtn) + '</div>';
+    s += r.length ? '<table class="recs"><tbody>' + r.map((x, i) => '<tr class="' + (x.id === hi ? 'me' : '') + '"><td>' + (i < 3 ? '<span class="rk-b r' + (i + 1) + '">' + (i + 1) + '</span>' : (i + 1) + '.') + '</td><td>' + esc(x.rk) + '<br><small class="muted">' + esc(x.d) + (x.m === 'daily' ? ' · günün seferi' : x.m === 'blitz' ? ' · hızlı sefer' : '') + '</small></td><td>' + fmt(x.s) + '</td></tr>').join('') + '</tbody></table>' : '<p class="muted">Henüz biten bir sefer yok.</p>';
     openSheet(s, !!back, 'recs');
   }
   function sumAdvice(r, st) {
@@ -245,7 +293,7 @@
   function showEnd(hi, gained) {
     const r = S.result, st = r.stats;
     const mxW = Math.max(1, Math.max(0, r.score), Math.max(0, r.rival)), pW = Math.round(Math.max(0, r.score) / mxW * 100), sW = Math.round(Math.max(0, r.rival) / mxW * 100);
-    let s = '<div class="sh-h"><h2 id="shTitle">Sefer bitti<small>' + (S.mode === 'daily' ? 'Günün seferi · ' : '') + S.day + '. gün, ' + esc(CITIES[S.city].name) + '</small></h2></div>' +
+    let s = '<div class="sh-h"><h2 id="shTitle">Sefer bitti<small>' + (S.mode === 'daily' ? 'Günün seferi · ' : S.mode === 'blitz' ? 'Hızlı sefer (15 gün) · ' : '') + S.day + '. gün, ' + esc(CITIES[S.city].name) + '</small></h2></div>' +
       '<div class="score"><div class="rk-crest" aria-hidden="true"><svg viewBox="0 0 180 38"><path d="M12 22c24-12 46-12 62-4h32c16-8 38-8 62 4-20 4-42 6-62 2H74c-20 4-42 2-62-2Z" fill="#E5B93F" stroke="#2B1D14" stroke-width="2"/><circle cx="90" cy="19" r="11" fill="#F26430" stroke="#2B1D14" stroke-width="2"/><circle cx="90" cy="19" r="5" fill="#FFE484"/></svg></div><div class="big"><span data-count="' + r.score + '" data-pre="">' + fmt(r.score) + '</span> deben</div><div class="rk">' + esc(r.rank) + '</div></div>' +
       '<div class="oi ' + (r.beat ? 'good' : 'bad') + '"><span class="pt endf">' + faceOf('sethi', r.beat ? 'angry' : 'laugh') + '</span><div><b>' + (r.beat ? 'Sethi\'yi geçtin!' : 'Sethi bu sefer önde') + '</b><p>Sethi ' + fmt(r.rival) + ' deben ile döndü.</p><div class="end-cmp"><div><small>Sen</small><i style="width:' + Math.max(6, pW) + '%"></i></div><div><small>Sethi</small><i class="st" style="width:' + Math.max(6, sW) + '%"></i></div></div></div></div>' +
       '<p class="muted" style="margin:0;text-align:center">' + (r.debtLeft > 0 ? 'Borcun tam kapanmadı: Hapu ' + fmt(r.debtLeft) + ' deben alacaklı.' : 'Kalan mal satıldı, Hapu\'ya ' + fmt(r.paid) + ' deben ödendi.') + '</p>' +

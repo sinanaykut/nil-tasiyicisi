@@ -41,6 +41,8 @@
       ht:{ f:1, long:0.5, nb:0.6, nl:0.25, lipt:0.2, cheek:0.4 }, bt:{ f:1, thin:0.3 }, brow:'f', hair:'bob', band:1, lotus:1, clothes:['dress', 'collar', 'bracelet'], ear:'stud', props:['palette', 'scroll'], calm:1, scale:0.96, bg:'#BFE0D4' });
     r('h_bakenre', { m:1, pal:{ skin:'#9A5A32', hair:'#1F1826', cloth:'#E9DCC0', trim:'#2C6BA6', leather:'#8A5A30', iris:'#3A2416' },
       ht:{ round:0.4, ns:0.4, lips:0.35, jawn:0.25, cheek:0.3, chinr:0.2 }, bt:{ thin:0.6 }, brow:'m', hair:'crop', clothes:['kilt', 'amulet'], props:['paddle', 'rope'], grin:1, scale:0.97, bg:'#BFD9EC' });
+    r('h_khepri', { m:1, pal:{ skin:'#A5693C', hair:'#EEDBB6', band:'#C98B32', c1:'#2BA59A', c2:'#D9A43A', cloth:'#D48332', trim:'#2BA59A', beard:'#2A1E18', iris:'#2F6F5E' },
+      ht:{ cheek:0.35, nl:0.3, chin:0.35 }, bt:{ musc:0.4 }, brow:'m', hair:'cap', band:1, beard:'stub', clothes:['kilt', 'sash', 'collar'], ear:'stud', props:['staff', 'purse'], scale:0.99, bg:'#EFE0B8' });
     r('paneb', { m:1, pal:{ skin:'#B97C4E', hair:'#1F1826', band:'#C8402C', c1:'#B7412E', c2:'#2BA59A', c3:'#F1ECE0', cloth:'#F4EEDD', trim:'#B7412E', iris:'#3A2416' },
       ht:{ jaw:0.45, nw:0.45, chin:0.5, round:0.25, lips:0.2 }, bt:{ musc:0.5 }, brow:'m', hair:'short', band:1, tails:1, clothes:['kilt', 'collar'], props:['oarpin'], grin:1, scale:1.0, bg:'#F2D2B0' });
     r(0, { f:1, pal:{ skin:'#C98E62', hair:'#2B2340', band:'#2C6BA6', c1:'#E5B93F', c2:'#2BA59A', c3:'#2C6BA6', cloth:'#F4EEDD', trim:'#2C6BA6', lips:'#9A4A3C' },

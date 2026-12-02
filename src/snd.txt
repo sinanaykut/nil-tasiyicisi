@@ -37,7 +37,8 @@
   const Snd = (() => {
     let ac = null, out, mGain, sBus, ambGain = null, ambSrc = null, ambKind = '', mode = 'port', started = false;
     const bufs = {}, srcs = {}, gains = {}, ambBufs = {};
-    const pref = { music: lsGet(MUS) !== '0', sfx: lsGet(SFX) !== '0' };
+    const clampV = (v, d) => { const n = +v; return v != null && v !== '' && Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : d; };
+    const pref = { music: lsGet(MUS) !== '0', sfx: lsGet(SFX) !== '0', mVol: clampV(lsGet(MUS + '-v'), 1), sVol: clampV(lsGet(SFX + '-v'), 0.7) };
     const SR = 32000, MUSIC_VER = 'm48', MAXBUF = 4, MAXMB = 58, SEGMIN = 2;
     const midi = n => 440 * Math.pow(2, (n - 69) / 12);
     /* a short warm room for the effects */
@@ -422,7 +423,7 @@
       mGain = ac.createGain(); mGain.gain.value = 0; mGain.connect(out);
       ambGain = ac.createGain(); ambGain.gain.value = 0; ambGain.connect(out);
       /* effects: soften the top end (phone speakers), then a short warm room */
-      sBus = ac.createGain(); sBus.gain.value = pref.sfx ? 0.7 : 0;
+      sBus = ac.createGain(); sBus.gain.value = pref.sfx ? pref.sVol : 0;
       const sHs = ac.createBiquadFilter(); sHs.type = 'highshelf'; sHs.frequency.value = 4500; sHs.gain.value = -5;
       const sLp = ac.createBiquadFilter(); sLp.type = 'lowpass'; sLp.frequency.value = 9000; sLp.Q.value = 0.5;
       sBus.connect(sHs); sHs.connect(sLp); sLp.connect(out);
@@ -450,7 +451,7 @@
     function startMusic() {
       if (!ac || !pref.music) return;
       const t = ac.currentTime;
-      mGain.gain.cancelScheduledValues(t); mGain.gain.setValueAtTime(mGain.gain.value, t); mGain.gain.linearRampToValueAtTime(1, t + (started ? 0.6 : 2.5));
+      mGain.gain.cancelScheduledValues(t); mGain.gain.setValueAtTime(mGain.gain.value, t); mGain.gain.linearRampToValueAtTime(pref.mVol, t + (started ? 0.6 : 2.5));
       started = true;
       apply(0.6);
       prefetch();
@@ -500,7 +501,9 @@
       try { n.playbackRate.setValueAtTime(rate, t); } catch (e2) {}
     }
     function setMusic(on) { pref.music = on; lsSet(MUS, on ? '1' : '0'); if (onChange) onChange(); if (on) prefetch(); if (!ac) return; if (on) startMusic(); else stopMusic(); ambSync(); }
-    function setSfx(on) { pref.sfx = on; lsSet(SFX, on ? '1' : '0'); if (ac) sBus.gain.setTargetAtTime(on ? 0.7 : 0, ac.currentTime, 0.05); ambSync(); }
+    function setSfx(on) { pref.sfx = on; lsSet(SFX, on ? '1' : '0'); if (ac) sBus.gain.setTargetAtTime(on ? pref.sVol : 0, ac.currentTime, 0.05); ambSync(); if (onChange) onChange(); }
+    function setMusicVol(v) { pref.mVol = clampV(v, 1); lsSet(MUS + '-v', String(+pref.mVol.toFixed(2))); if (ac && pref.music && started) mGain.gain.setTargetAtTime(pref.mVol, ac.currentTime, 0.05); if (onChange) onChange(); }
+    function setSfxVol(v) { pref.sVol = clampV(v, 0.7); lsSet(SFX + '-v', String(+pref.sVol.toFixed(2))); if (ac && pref.sfx) sBus.gain.setTargetAtTime(pref.sVol, ac.currentTime, 0.05); if (onChange) onChange(); }
     function info() {
       const playing = mode === 'menu' ? menuTrack : mode === 'port' ? (spotTrack || curPort) : mode === 'sea' ? 'sail' : mode;
       const ready = id => !!bufs[id] || !!stored[id] || !!(srcs[id] && streams[id]);
@@ -565,9 +568,12 @@
       lash() { tone('triangle', 180, now(), 0.05, 0.08, 120); whoosh(now(), 0.25, 1100, 2200, 0.07); pl(69, now() + 0.05, 0.06, 0.3); },
       tick() { glass(91, now(), 0.022, 0.12); },
       weigh() { tone('sine', 140, now(), 0.16, 0.35, 90); tone('triangle', 220, now() + 0.05, 0.045, 0.25, 180); },
+      guard() { tone('triangle', 260, now(), 0.09, 0.14, 150); glass(82, now() + 0.01, 0.04, 0.22); },
+      clash() { whoosh(now(), 0.14, 2400, 900, 0.12); tone('sawtooth', 320, now(), 0.06, 0.12, 190); glass(88, now(), 0.035, 0.28); },
+      step() { whoosh(now(), 0.11, 520, 260, 0.055); tone('sine', 96, now(), 0.04, 0.08, 62); },
       fanfare() { seq([62, 66, 69, 74, 78, 81, 86, 90], 0.08, 0.045, glass); tone('sine', 73.4, now(), 0.22, 2); }
     };
     function play(k) { if (!pref.sfx || !init() || !fx[k]) return; try { fx[k](); } catch (e) {} }
     function note(n) { if (!pref.sfx || !init()) return; try { pl(n, now(), 0.13, 1.1); glass(n + 12, now(), 0.022, 0.6); } catch (e) {} }
-    return { note, _bufs:bufs, prefetch, unlock:init, play, setMusic, setSfx, pref, mode:setMode, city, spot, clearSpot, scene, beat, lastSea:() => lastSea, next, pick, setAuto, info, set onChange(f) { onChange = f; }, ready:() => Object.fromEntries(Object.keys(TRACKS).map(k => [k, !!bufs[k] || !!stored[k]])) };
+    return { note, _bufs:bufs, prefetch, unlock:init, play, setMusic, setSfx, setMusicVol, setSfxVol, pref, mode:setMode, city, spot, clearSpot, scene, beat, lastSea:() => lastSea, next, pick, setAuto, info, set onChange(f) { onChange = f; }, ready:() => Object.fromEntries(Object.keys(TRACKS).map(k => [k, !!bufs[k] || !!stored[k]])) };
   })();

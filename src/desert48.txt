@@ -312,7 +312,7 @@
     });
     $('#pgoF').style.animationDuration = total + 's';
     let lane = 1; car.dataset.lane = 1;
-    const go = l => { if (z.done || l === lane) return; lane = l; car.dataset.lane = l; play('tick'); };
+    const go = l => { if (z.done || l === lane) return; lane = l; car.dataset.lane = l; play('step'); };
     pth.addEventListener('pointerdown', e => { const b = pth.getBoundingClientRect(); go(e.clientY < b.top + b.height * 0.52 ? 0 : 1); });
     $('#dzctl').innerHTML = '<button type="button" class="btn dzbig" id="dzsw">' + ico('i-donkey', 20) + 'Yol değiştir ↕</button>';
     $('#dzsw').onclick = () => go(1 - lane);
