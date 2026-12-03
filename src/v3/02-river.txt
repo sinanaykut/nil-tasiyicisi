@@ -70,11 +70,18 @@
           if (dmg >= 2 && sd > 0 && j === no - 1) k.stick([px, py, z], [sd * (w + 6), py - 1.5, z + 1.5], 0.75, '#A8743F');
           else {
             k.swing(px, py, z, j * 0.3, 0, sd < 0 ? 0.38 : -0.38);
-            k.stick([px, py, z], [sd * (w + 20), -1.5, z + 5], 0.75, '#A8743F');
-            k.add('box', '#A8743F', sd * (w + 19), -1, z + 4.5, 1.2, 1.2, 5);
+            k.stick([px, py, z], [sd * (w + 20), -1.5, z + 5], 0.75, '#A8743F', 'c6');
+            k.add('c8', '#8E5A33', px, py, z, 1.15, 0.8, 1.15);
+            k.add('box', '#A8743F', sd * (w + 19), -1, z + 4.5, 1.3, 1.4, 5.4);
             k.swing();
           }
-          if (lod || no <= 4) { k.add('box', '#FBF3DF', sd * w * 0.55, h + 2.4, z, 3, 4, 3); k.add('sph5', SKIN, sd * w * 0.55, h + 6, z, 2.1); k.add('sph5', HAIR, sd * w * 0.55, h + 6.8, z, 2.2, 1.4, 2.2); }
+          if (lod || no <= 4) {
+            const rx = sd * w * 0.55;
+            k.add('c8', '#FBF3DF', rx, h + 1.8, z, 1.9, 2.4, 1.8);
+            k.add('c8', SKIN, rx, h + 3.6, z, 1.6, 2.2, 1.4);
+            k.add('sph5', SKIN, rx, h + 5.8, z, 2.0, 2.1, 2.0);
+            k.add('sph5', HAIR, rx, h + 6.5, z + 0.2, 2.15, 1.4, 2.15);
+          }
         });
       }
       /* steering oar and helmsman */
@@ -235,7 +242,63 @@
       if (cv && cv.parentNode) cv.parentNode.removeChild(cv);
       ren = null; cv = null; gW = gH = 0;
     }
+    const DIVE_BG_F = `uniform float uSeaY, uFloorY, uH, uTime; uniform vec2 uSun; varying vec2 vUv; varying vec3 vW;
+float h2(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+void main(){
+  float y = vW.y;
+  if (y > uSeaY) {
+    float t = clamp((y - uSeaY) / max(1.0, uH - uSeaY), 0.0, 1.0);
+    vec3 sky = mix(vec3(0.93, 0.79, 0.55), vec3(0.95, 0.84, 0.62), smoothstep(0.0, 0.85, t));
+    float sd = length((vW.xy - uSun) * vec2(0.85, 1.0));
+    sky += vec3(0.32, 0.24, 0.08) * smoothstep(140.0, 10.0, sd);
+    float dH = uSeaY + 14.0 + 7.0 * sin(vW.x * 0.011) + 4.0 * cos(vW.x * 0.023);
+    if (y < dH) sky = mix(vec3(0.84, 0.66, 0.41), sky, 0.22);
+    gl_FragColor = vec4(sky, 1.0); return;
+  }
+  if (y < uFloorY) {
+    float d = clamp((uFloorY - y) / 90.0, 0.0, 1.0);
+    gl_FragColor = vec4(mix(vec3(0.58, 0.44, 0.25), vec3(0.38, 0.28, 0.16), d), 1.0); return;
+  }
+  float d = clamp((uSeaY - y) / max(1.0, uSeaY - uFloorY), 0.0, 1.0);
+  vec3 wc = mix(vec3(0.24, 0.60, 0.75), mix(vec3(0.14, 0.42, 0.60), vec3(0.06, 0.22, 0.37), smoothstep(0.35, 1.0, d)), smoothstep(0.0, 0.45, d));
+  float ridge = uFloorY + 26.0 + 34.0 * abs(sin(vW.x * 0.008 + 1.0)) + 16.0 * cos(vW.x * 0.017);
+  if (y < ridge) wc = mix(vec3(0.09, 0.28, 0.44), wc, 0.32);
+  gl_FragColor = vec4(wc, 1.0);
+}`;
+    const DIVE_FLOOR_F = `uniform float uTime, uSeaY; varying vec3 vW;
+float caus(vec2 p, float t){
+  float c1 = sin(p.x * 0.042 + t * 1.45 + cos(p.y * 0.036 - t * 1.1));
+  float c2 = cos(p.y * 0.048 - t * 1.3 + sin(p.x * 0.031 + t * 0.9));
+  return pow(max(0.0, 0.5 + 0.5 * sin((c1 + c2) * 2.1)), 3.2);
+}
+void main(){
+  vec3 sand = mix(vec3(0.85, 0.72, 0.48), vec3(0.68, 0.52, 0.31), clamp(-vW.z / 260.0, 0.0, 1.0));
+  float rip = 0.5 + 0.5 * sin(vW.x * 0.09 + sin(vW.z * 0.06) * 2.0);
+  sand *= 0.92 + 0.09 * rip;
+  float c = caus(vW.xz + vec2(vW.y * 0.4, 0.0), uTime);
+  vec3 lit = sand + vec3(0.28, 0.44, 0.36) * c * (1.0 - smoothstep(20.0, 250.0, -vW.z));
+  lit = mix(lit, vec3(0.08, 0.24, 0.39), clamp(-vW.z / 300.0, 0.0, 0.65));
+  gl_FragColor = vec4(lit, 1.0);
+}`;
+    const DIVE_SURF_F = `uniform float uTime; varying vec2 vUv; varying vec3 vW;
+void main(){
+  float w = 0.5 + 0.5 * sin(vW.x * 0.045 + uTime * 2.6 + cos(vW.z * 0.05 - uTime * 1.9) * 1.6);
+  float band = pow(w, 3.0);
+  vec3 c = mix(vec3(0.32, 0.68, 0.82), vec3(0.82, 0.98, 1.0), band * 0.72);
+  float edge = 1.0 - smoothstep(0.0, 260.0, abs(vW.z));
+  gl_FragColor = vec4(c, (0.42 + band * 0.34) * (0.55 + 0.45 * edge));
+}`;
+    const DIVE_RAY_F = `uniform float uTime, uIdx; varying vec2 vUv;
+void main(){
+  float vx = sin(vUv.x * 3.14159265);
+  float vy = pow(1.0 - vUv.y, 1.45) * smoothstep(0.0, 0.12, vUv.y);
+  float shim = 0.75 + 0.25 * sin(uTime * 1.2 + uIdx * 2.1 + vUv.x * 4.0);
+  gl_FragColor = vec4(vec3(0.95, 0.96, 0.78), vx * vx * vy * shim * 0.14);
+}`;
+    const SH_QUAD_V = `varying vec2 vUv; varying vec3 vW; void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
+    let dive = null;
     function clearScene() {
+      dive = null;
       chunks.forEach(ch => ch.g.children.forEach(m => { try { m.geometry.dispose(); } catch (e) {} }));
       own.forEach(o => { try { o.dispose(); } catch (e) {} }); own = [];
       for (const k in GEO) delete GEO[k];
@@ -255,6 +318,7 @@
     }
     function fxGeo(build) { const k = new Kit(); build(k); return keep(k.bake({ fx:true })); }
     function startScene(st, api) {
+      if (st && st.kind === 'dive') return startDive(st, api);
       clearScene(); tpl(); cur = st;
       Object.assign(K, api.C || {});
       scene = new T.Scene(); cam = new T.PerspectiveCamera(26, 1, 20, 6000); scene.add(cam);
@@ -295,6 +359,7 @@
       }
     }
     function size(st, api) {
+      if (st && st.kind === 'dive') return sizeDive(st, api);
       const W = api.W, H = api.H;
       if (W === gW && H === gH && camGeo) return;
       gW = W; gH = H;

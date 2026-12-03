@@ -19,8 +19,8 @@
 @keyframes m-veil{from{opacity:0}}
 .sheet{animation:none;transform-origin:50% 75%}
 .veil:not(.m-cont) > .sheet{animation:m-sheet-in var(--m-l) var(--e-back) both}
-@keyframes m-sheet-in{from{opacity:0;transform:translateY(28px) scale(.965)}}
-@media (min-width:900px) and (min-height:521px){ @keyframes m-sheet-in{from{opacity:0;transform:translateY(14px) scale(.955)}} }
+@keyframes m-sheet-in{0%{opacity:.92;transform:translateY(22px) scale(.97)}35%{opacity:1}100%{opacity:1;transform:none}}
+@media (min-width:900px) and (min-height:521px){ @keyframes m-sheet-in{0%{opacity:.92;transform:translateY(14px) scale(.96)}35%{opacity:1}100%{opacity:1;transform:none}} }
 /* only plain layout blocks stagger: anything with its own animation keeps it */
 .sheet.m-open > .sh-in > :is(.sh-h,.btn,.mm,.row,.box,.grid2,.oi,.slots,.choices,.score,.mgo,p,.out,.newsrow,.title-art,.arrhead,.vstrip,.tracks,.mplay,.ledger,.sum,.ev-card,h3,.hcard,.tiles){animation:m-item var(--m-l) var(--e-out) both}
 .sheet.m-open > .sh-in > :nth-child(2){animation-delay:calc(var(--m-step) * 1)}
@@ -82,7 +82,7 @@
 @keyframes m-enter{from{opacity:0}}
 
 /* ---------- the papyrus curtain: covers big scene changes (hub ↔ river ↔ next city, new run) while 3D builds behind it ---------- */
-.curtain{position:fixed;inset:0;z-index:22;display:grid;place-items:center;pointer-events:none;visibility:hidden;transform:translateX(-104%);
+.curtain{position:fixed;inset:0;z-index:22;display:grid;place-items:center;pointer-events:none;visibility:hidden;transform:translateX(-116%);
   background:#EFDDB4;background-image:radial-gradient(ellipse at 50% 45%,rgba(255,250,235,.85) 0,rgba(255,250,235,0) 62%),repeating-linear-gradient(0deg,rgba(185,140,80,0) 0 7px,rgba(185,140,80,.09) 7px 8px),repeating-linear-gradient(90deg,rgba(185,140,80,0) 0 23px,rgba(185,140,80,.07) 23px 25px),linear-gradient(180deg,#F3E4BF,#E3C890)}
 .curtain::before,.curtain::after{content:"";position:absolute;top:0;bottom:0;width:26px;background:linear-gradient(90deg,#B98A4A,#F6E7C2 35%,#D9BB82 60%,#8C6534);box-shadow:0 0 18px rgba(43,29,20,.45)}
 .curtain::after{right:-13px}
@@ -90,8 +90,8 @@
 .curtain.in{visibility:visible;pointer-events:auto;animation:m-cu-in var(--m-cu-in) var(--e-out) both;will-change:transform}
 .curtain.hold{visibility:visible;pointer-events:auto;transform:none}
 .curtain.out{visibility:visible;animation:m-cu-out var(--m-cu-out) var(--e-io) both;will-change:transform}
-@keyframes m-cu-in{from{transform:translateX(-104%)}to{transform:none}}
-@keyframes m-cu-out{from{transform:none}to{transform:translateX(104%)}}
+@keyframes m-cu-in{from{transform:translateX(-116%)}to{transform:none}}
+@keyframes m-cu-out{from{transform:none}to{transform:translateX(116%)}}
 .cu-card{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:0 24px;color:var(--ink)}
 .cu-card::before,.cu-card::after{content:"";display:block;width:min(260px,62vw);height:8px;background:var(--frieze);border:2px solid var(--ink);border-radius:4px}
 .cu-card small{font:800 12px Nunito,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--ochre2)}

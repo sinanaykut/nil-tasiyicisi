@@ -240,11 +240,20 @@
       if (bodyP) {
         const hid = new Uint8Array(bodyP.n); let any = false;
         list.forEach(p => { const h = p.hide && p.hide[bodyP.name]; if (h) { any = true; for (const i of h) hid[i] = 1; } });
-        /* v42: the kit's hide lists miss most of the legs under long clothes (thighs poked through dresses in the walk) */
+        /* v42: hide legs under long garments; v60: hide covered chest/shoulder skin under robes/dresses to eliminate z-fighting */
         const LONG = { dress:0.14, robe:0.13, kilt_long:0.46, kilt:0.64 };
-        list.forEach(p => { const y0 = LONG[p.name]; if (y0 == null) return; any = true; const Q = bodyP.pos; for (let i = 0; i < bodyP.n; i++) { const y = Q[i * 3 + 1]; if (y > y0 && y < 0.98 && Math.abs(Q[i * 3]) < 0.2) hid[i] = 1; } });
+        list.forEach(p => {
+          const y0 = LONG[p.name]; if (y0 == null) return; any = true; const Q = bodyP.pos;
+          const cov = p.name === 'robe' || p.name === 'dress';
+          for (let i = 0; i < bodyP.n; i++) {
+            const x = Q[i * 3], y = Q[i * 3 + 1], ax = Math.abs(x);
+            if (y > y0 && y < 0.98 && ax < 0.2) hid[i] = 1;
+            else if (cov && y >= 0.96 && y < (p.name === 'robe' ? 1.38 : 1.32) && ax < 0.18) hid[i] = 1;
+          }
+        });
         if (any) { const I0 = bodyP.idx, keep = []; for (let j = 0; j < I0.length; j += 3) if (!(hid[I0[j]] && hid[I0[j + 1]] && hid[I0[j + 2]])) keep.push(I0[j], I0[j + 1], I0[j + 2]); bodyIdx = Uint32Array.from(keep); }
       }
+      const PUSH = { dress:0.0022, robe:0.0026, collar:0.0038, band:0.0032, band_low:0.0032, band_puff:0.0032, sash:0.0036, straps:0.0034, hide:0.0034, kilt:0.0018, kilt_long:0.0018, tails:0.0025, wrap:0.0025 };
       const shells = [];
       if (rc.beard === 'short' || rc.beard === 'full') shells.push({ mask:0, th:rc.beard === 'full' ? 0.0075 : 0.0035, slot:'beard', fx:1, cut:rc.beard === 'full' ? 0.35 : 0.55 });
       if (rc.hair === 'crop' || rc.hair === 'short') shells.push({ mask:1, th:rc.hair === 'short' ? 0.0075 : 0.004, slot:'hair', fx:1, cut:0.5 });
@@ -260,6 +269,8 @@
         let nrm = p.nrm;
         if (/^(head|body)/.test(p.name)) nrm = vnormals(pos, p.idx);
         if (/^head/.test(p.name)) nrm = faceNormals(pos, nrm, p.idx);
+        const po = PUSH[p.name];
+        if (po && nrm) for (let i = 0; i < pos.length; i++) pos[i] += nrm[i] * po;
         const idx = (p === bodyP && bodyIdx) ? bodyIdx : p.idx;
         NV += p.n; NI += idx.length;
         return { p, pos, nrm, idx };
@@ -301,22 +312,27 @@
       return res;
     }
     function mixHex(a, b, t) { const T0 = getT(); return '#' + new T0.Color(a).lerp(new T0.Color(b), t).getHexString(); }
-    /* stylised face shading: smooth the head normals and bend them toward a big ellipsoid round the head, so the cel
-       bands draw clean shapes on the face instead of following every small bump */
+    /* stylised face shading: preserve nose, nostril, brow and lip sculptural normals while gently polishing cheek/temple cel planes */
     function faceNormals(pos, nrm, idx) {
       const n = pos.length / 3, nb = new Map(), out = Float32Array.from(nrm);
       for (let j = 0; j < idx.length; j += 3) for (let e = 0; e < 3; e++) { const a = idx[j + e], b = idx[j + (e + 1) % 3]; (nb.get(a) || nb.set(a, []).get(a)).push(b); }
-      for (let it = 0; it < 3; it++) {
-        const t = Float32Array.from(out);
-        for (let i = 0; i < n; i++) { const L = nb.get(i); if (!L) continue; let x = 0, y = 0, z = 0; for (const k of L) { x += t[k * 3]; y += t[k * 3 + 1]; z += t[k * 3 + 2]; } out[i * 3] = t[i * 3] * 0.5 + x / L.length * 0.5; out[i * 3 + 1] = t[i * 3 + 1] * 0.5 + y / L.length * 0.5; out[i * 3 + 2] = t[i * 3 + 2] * 0.5 + z / L.length * 0.5; }
-      }
+      const t = Float32Array.from(out);
       for (let i = 0; i < n; i++) {
-        const x = pos[i * 3], y = pos[i * 3 + 1] - 1.628, z = pos[i * 3 + 2] + 0.012;
-        if (y < -0.13) continue;
-        let ex = x / 0.075, ey = y / 0.1, ez = z / 0.09; const l = Math.hypot(ex / 0.075, ey / 0.1, ez / 0.09) || 1;
-        const k = 0.45 * Math.min(1, (y + 0.13) / 0.05);
-        let nx = out[i * 3] * (1 - k) + ex / 0.075 / l * k, ny = out[i * 3 + 1] * (1 - k) + ey / 0.1 / l * k, nz = out[i * 3 + 2] * (1 - k) + ez / 0.09 / l * k;
-        const m = Math.hypot(nx, ny, nz) || 1; out[i * 3] = nx / m; out[i * 3 + 1] = ny / m; out[i * 3 + 2] = nz / m;
+        const L = nb.get(i); if (!L) continue;
+        const fx = pos[i * 3], fy = pos[i * 3 + 1] - 1.628, fz = pos[i * 3 + 2] + 0.012;
+        const feat = Math.min(1, Math.hypot(fx / 0.028, (fy + 0.028) / 0.048));
+        const smW = fz > 0.04 ? 0.16 * feat : 0.35;
+        let x = 0, y = 0, z = 0;
+        for (const k of L) { x += t[k * 3]; y += t[k * 3 + 1]; z += t[k * 3 + 2]; }
+        out[i * 3] = t[i * 3] * (1 - smW) + x / L.length * smW;
+        out[i * 3 + 1] = t[i * 3 + 1] * (1 - smW) + y / L.length * smW;
+        out[i * 3 + 2] = t[i * 3 + 2] * (1 - smW) + z / L.length * smW;
+        if (fy >= -0.13) {
+          let ex = fx / 0.075, ey = fy / 0.1, ez = fz / 0.09; const l = Math.hypot(ex / 0.075, ey / 0.1, ez / 0.09) || 1;
+          const k = 0.14 * feat * Math.min(1, (fy + 0.13) / 0.05);
+          let nx = out[i * 3] * (1 - k) + ex / 0.075 / l * k, ny = out[i * 3 + 1] * (1 - k) + ey / 0.1 / l * k, nz = out[i * 3 + 2] * (1 - k) + ez / 0.09 / l * k;
+          const m = Math.hypot(nx, ny, nz) || 1; out[i * 3] = nx / m; out[i * 3 + 1] = ny / m; out[i * 3 + 2] = nz / m;
+        }
       }
       return out;
     }
@@ -436,7 +452,8 @@ void main() {` + VS + `  if (aFx.x < 0.1) { gl_Position = vec4(0.0, 0.0, 2.0, 0.
     const _q = [], _m4 = [];
     function instance(key, o) {
       o = o || {};
-      const T0 = getT(), rc = recipe(key, o); if (!rc || !KIT) return null;
+      const T0 = getT(), baseRc = recipe(key, o); if (!baseRc || !KIT) return null;
+      const rc = o.props ? Object.assign({}, baseRc, { props:o.props, key:(baseRc.key || String(key)) + ':' + o.props.join(',') }) : baseRc;
       const lod = o.lod === 1 ? 1 : 0, A = assemble(rc, lod), K = KIT, M = o.mats || townMats();
       const bones = K.bones.map((b, i) => { const B = new T0.Bone(); B.name = b.name; B.position.fromArray(A.rest[i]); B.quaternion.fromArray(b.quat); B.scale.fromArray(b.scl); return B; });
       let root = null;
@@ -634,7 +651,7 @@ void main() {` + VS + `  if (aFx.x < 0.1) { gl_Position = vec4(0.0, 0.0, 2.0, 0.
     } } catch (e) {}
 
     return { on:on3, load, has, keys:KEYS, recipe, get kit() { return KIT; },
-      _dbg:{ instance, assemble, pose, face, play, sampleInto, splay, partList, MOODS } };
+      _dbg:{ instance, assemble, pose, face, play, sampleInto, splay, partList, MOODS, mats, townMats, mkU, disposeInst } };
   })();
   try { if (/[?&]debug/.test(location.search)) window.CH33 = CH33; } catch (e) {}
   /* warm the kit shortly after start when 3D is on, so the first dialogue opens without a decode pause */

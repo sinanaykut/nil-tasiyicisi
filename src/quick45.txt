@@ -133,7 +133,7 @@
     s += '<div class="snfoot qkft"><span class="muted" id="qkLeft"></span><button class="btn sm" type="button" data-qk="menu">Meyhaneye dön</button><button class="btn sm" type="button" data-act="pzCancel">Kalk</button></div>';
     openSheet(s, true, 'pz');
     const hb = $('#qkHost');
-    if (hb && CH40.has(who)) { PZ.face = CH40.stage(hb, who, { mood:'neutral', frame:'head' }); if (PZ.face) H3.push(PZ.face); }
+    if (hb && (CH40.has(who) || (typeof CH3D !== 'undefined' && CH3D.has(who)))) { PZ.face = (typeof CH3D !== 'undefined' && CH3D.mountStage) ? CH3D.mountStage(hb, who, { mood:'neutral', frame:'head' }) : CH40.stage(hb, who, { mood:'neutral', frame:'head' }); if (PZ.face) H3.push(PZ.face); }
     qkReady();
   }
   function qkFace(mood, act) { if (!PZ || !PZ.face) return; try { if (act) PZ.face.react(act); else PZ.face.update({ mood }); } catch (e) {} }
@@ -155,7 +155,8 @@
   }
   function qkStage(id) {
     if (id === 'asik') {
-      const row = (sd, nm) => '<div class="qkrow ' + sd + '"><span class="qkwho">' + (sd === 'h' && PZ && CH40.has(PZ.who) ? '<span class="qkav">' + CH40.icon(PZ.who, 'neutral') + '</span>' : '') + '<b>' + esc(nm) + '</b></span><div class="qkbones" id="qkB' + sd + '">' +
+      const qkA = sd === 'h' && PZ && typeof CH3D !== 'undefined' && CH3D.attrs ? CH3D.attrs(PZ.who, { mood:'neutral', frame:'face', size:64 }) : '';
+      const row = (sd, nm) => '<div class="qkrow ' + sd + '"><span class="qkwho">' + (sd === 'h' && PZ && CH40.has(PZ.who) ? '<span class="qkav"' + qkA + '>' + CH40.icon(PZ.who, 'neutral') + '</span>' : '') + '<b>' + esc(nm) + '</b></span><div class="qkbones" id="qkB' + sd + '">' +
         [0, 1, 2, 3].map(k => '<button type="button" class="qkbn" data-qkb="' + (sd === 'p' ? k : '') + '" style="--k:' + k + '" disabled>' + qkBone(3 + (k % 2)) + '</button>').join('') + '</div><b class="qksum" id="qkS' + sd + '">–</b></div>';
       return '<div class="qktable">' + row('h', PZ ? PZ.host : 'Ev sahibi') + '<div class="qkvs">karşı</div>' + row('p', 'Sen') + '</div>';
     }

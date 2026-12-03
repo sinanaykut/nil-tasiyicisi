@@ -5,6 +5,8 @@
   const I18N = {
     en:{ brand:'Caravan of the Nile', day:'Day', season:'Season', debt:'Debt', hold:'Hold',
       music:'Music', sound:'Sound', menu:'Menu', travel:'Map', journal:'Journal', prices:'Prices', shipyard:'Shipyard',
+      full:'Fullscreen', fullExit:'Exit Fullscreen', fullShortExit:'Window',
+      fsNo:'Fullscreen is not supported in this browser.', fsIos:'For fullscreen on iOS Safari, use Share → "Add to Home Screen".',
       help:'How to Play', skip:'Skip ⏭',
       titleSub:'A short, brisk, salt-air trading voyage', cont:'Continue', newRun:'New Voyage',
       blitzRun:'Quick Voyage (15d)', blitzSub:'15 days · brisk half-seasons',
@@ -17,7 +19,7 @@
       themeDark:'Theme: Dark Papyrus', themeLight:'Theme: Daylight Papyrus',
       guide:'Guide', restart:'Start Over', mainMenu:'Main Menu', saveBtn:'Save', loadBtn:'Load', emptySlot:'Empty slot', playPaused:'Voyage paused',
       help_temel:'Basics & Trade', help_yolculuk:'Voyage & Desert', help_pazarlik:'Haggle & News', help_sefer:'Debt, Story & Guild' },
-    tr:{ langBtn:'Dil: Türkçe', themeDark:'Tema: Gece Papirüsü', themeLight:'Tema: Gündüz Papirüsü' }
+    tr:{ langBtn:'Dil: Türkçe', themeDark:'Tema: Gece Papirüsü', themeLight:'Tema: Gündüz Papirüsü', full:'Tam ekran', fullExit:'Tam ekrandan çık', fullShortExit:'Küçült' }
   };
   const uiT = (k, d) => (I18N[G_LANG] && I18N[G_LANG][k]) || d;
   function applyTheme() { try { document.documentElement.dataset.theme = G_THEME; } catch (e) {} }
@@ -42,9 +44,80 @@
     }
     const db = $('#stDebt small'); if (db) db.innerHTML = esc(uiT('debt', 'Borç')) + ' <span class="car">▾</span>';
   }
-  function setLang(l) { G_LANG = l === 'en' ? 'en' : 'tr'; lsSet(LANGK, G_LANG); applyLangDom(); paintAudio(); updateMusic(); }
+  function setLang(l) { G_LANG = l === 'en' ? 'en' : 'tr'; lsSet(LANGK, G_LANG); applyLangDom(); paintAudio(); paintFull(); updateMusic(); }
   applyTheme();
   applyLangDom();
+
+  /* ================= fullscreen mode ================= */
+  const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement || null;
+  const fsOn = () => !!fsEl();
+  const fsStandalone = () => (typeof matchMedia === 'function' && matchMedia('(display-mode: standalone)').matches) || (typeof navigator !== 'undefined' && navigator.standalone === true);
+  const fsCan = () => {
+    const de = document.documentElement;
+    if (!de) return false;
+    const en = document.fullscreenEnabled !== undefined ? document.fullscreenEnabled : document.webkitFullscreenEnabled !== undefined ? document.webkitFullscreenEnabled : document.mozFullScreenEnabled !== undefined ? document.mozFullScreenEnabled : document.msFullscreenEnabled;
+    return en !== false && !!(de.requestFullscreen || de.webkitRequestFullscreen || de.mozRequestFullScreen || de.msRequestFullscreen);
+  };
+  const fsSvg = id => '<svg class="ico" width="22" height="22" aria-hidden="true"><use href="#' + id + '"/></svg>';
+  function paintFull() {
+    const on = fsOn(), can = fsCan(), de = document.documentElement;
+    if (de && de.classList) de.classList.toggle('is-fs', on);
+    const icoId = on ? 'i-fullx' : 'i-full', lbl = on ? uiT('fullExit', 'Tam ekrandan çık') : uiT('full', 'Tam ekran'), shortLbl = on ? uiT('fullShortExit', 'Küçült') : uiT('full', 'Tam ekran');
+    const b = $('#btnFull');
+    if (b) {
+      b.hidden = !can || fsStandalone();
+      b.innerHTML = fsSvg(icoId) + '<span class="lab">' + esc(shortLbl) + '</span>';
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.setAttribute('aria-label', lbl + ' (F)');
+      b.title = lbl + ' (F)';
+    }
+    document.querySelectorAll('[data-full-btn]').forEach(el => {
+      el.innerHTML = el.dataset.fullBtn === 'icon' ? fsSvg(icoId) + '<span class="lab">' + esc(shortLbl) + '</span>' : esc(lbl);
+      el.setAttribute('aria-pressed', on ? 'true' : 'false');
+      el.setAttribute('aria-label', lbl);
+    });
+    const mf = document.querySelector('[data-act="mFull"]');
+    if (mf) {
+      mf.textContent = uiT('full', 'Tam ekran') + ': ' + (on ? uiT('on', 'açık') : uiT('off', 'kapalı'));
+      mf.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+  }
+  async function toggleFullscreen(forceOn) {
+    if (!fsCan()) {
+      if (typeof play === 'function') play('no');
+      const ios = typeof navigator !== 'undefined' && /iPad|iPhone|iPod/.test(navigator.userAgent || '') && !(typeof window !== 'undefined' && window.MSStream);
+      toast(ios ? uiT('fsIos', 'Safari\'de tam ekran için Paylaş → "Ana Ekrana Ekle"yi kullanabilirsin.') : uiT('fsNo', 'Bu tarayıcıda tam ekran desteklenmiyor.'));
+      return false;
+    }
+    const want = forceOn == null ? !fsOn() : !!forceOn;
+    if (want === fsOn()) { paintFull(); return true; }
+    try {
+      if (want) {
+        const de = document.documentElement, req = de.requestFullscreen || de.webkitRequestFullscreen || de.mozRequestFullScreen || de.msRequestFullscreen;
+        const p = req && req.call(de);
+        if (p && typeof p.then === 'function') await p;
+      } else {
+        const ex = document.exitFullscreen || document.webkitExitFullscreen || document.mozCancelFullScreen || document.msExitFullscreen;
+        const p = ex && ex.call(document);
+        if (p && typeof p.then === 'function') await p;
+      }
+      paintFull();
+      return true;
+    } catch (e) {
+      if (typeof play === 'function') play('no');
+      toast(uiT('fsNo', 'Tam ekran açılamadı. Tarayıcı izni gerekebilir.'));
+      paintFull();
+      return false;
+    }
+  }
+  if (document.addEventListener) {
+    const onFsChange = () => {
+      paintFull();
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => { try { window.dispatchEvent(new Event('resize')); } catch (e) {} });
+    };
+    ['fullscreenchange', 'webkitfullscreenchange', 'mozfullscreenchange', 'MSFullscreenChange'].forEach(ev => document.addEventListener(ev, onFsChange));
+  }
+  paintFull();
 
   /* ================= audio buttons ================= */
   function paintAudio() {
@@ -75,6 +148,44 @@
     const fw = f.offsetWidth; f.style.left = Math.max(8, Math.min(r.left + r.width / 2 - fw / 2, window.innerWidth - fw - 8)) + 'px';
     setTimeout(() => f.remove(), 1000);
   }
+  function hudPop(sel) {
+    if (reduce || !document) return;
+    const el = typeof sel === 'string' ? document.querySelector(sel) : sel;
+    if (!el) return;
+    el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+    clearTimeout(el._pt); el._pt = setTimeout(() => el.classList.remove('pop'), 420);
+  }
+  function coinBurst(fromEl, toSel, n) {
+    if (reduce || !fromEl || !document) return;
+    const to = typeof toSel === 'string' ? document.querySelector(toSel) : toSel;
+    if (!to || !fromEl.getBoundingClientRect || !to.getBoundingClientRect) return;
+    const a = fromEl.getBoundingClientRect(), b = to.getBoundingClientRect();
+    if (!a.width || !b.width) return;
+    const cnt = Math.min(6, Math.max(2, n || 4)), ax = a.left + a.width / 2 - 9, ay = a.top + a.height / 2 - 9, bx = b.left + b.width / 2 - 9, by = b.top + b.height / 2 - 9;
+    for (let i = 0; i < cnt; i++) {
+      const c = document.createElement('span'); c.className = 'coin-fx';
+      const jx = (i - (cnt - 1) / 2) * 14, jy = (i % 2 ? -10 : 8), dly = i * 42;
+      c.style.left = ax + 'px'; c.style.top = ay + 'px'; c.style.opacity = '0';
+      document.body.appendChild(c);
+      setTimeout(() => {
+        if (!c.isConnected) return;
+        c.style.transition = 'transform .48s cubic-bezier(.2,.85,.35,1),opacity .48s ease';
+        c.style.opacity = '1';
+        c.style.transform = 'translate(' + Math.round(bx - ax + jx * 0.25) + 'px,' + Math.round(by - ay + jy * 0.25) + 'px) scale(.75)';
+        requestAnimationFrame(() => {});
+      }, 20 + dly);
+      setTimeout(() => { c.style.opacity = '0'; }, 380 + dly);
+      setTimeout(() => c.remove(), 540 + dly);
+    }
+    setTimeout(() => hudPop(to.closest('.st') || to), 420);
+  }
+  function stageBump(sel, flash) {
+    if (reduce || !document) return;
+    const el = document.querySelector(sel || '#stage'); if (!el) return;
+    el.classList.remove('hit-shake', 'hit-flash'); void el.offsetWidth;
+    el.classList.add('hit-shake'); if (flash) el.classList.add('hit-flash');
+    clearTimeout(el._sk); el._sk = setTimeout(() => el.classList.remove('hit-shake', 'hit-flash'), 320);
+  }
   function trustToast(lv, i) { if (lv) { toast(MERCHANT_NAMES[i] + ' artık ' + TRUST[lv].name.toLowerCase() + ': o pazarda %' + Math.round(TRUST[lv].b * 100) + ' avantaj.'); play('good'); } }
 
   /* ================= sheets ================= */
@@ -93,6 +204,7 @@
     $('#sheet').innerHTML = '<div class="sh-in">' + html + '</div>';
     if (!wasOpen || prevName !== sheetName) $('#sheet').scrollTop = 0;
     $('#veil').hidden = false;
+    if (typeof CH3D !== 'undefined' && CH3D.hydrate) CH3D.hydrate($('#sheet'));
     const f = $('#sheet').querySelector('[data-first]') || $('#sheet').querySelector('button:not(.x)') || $('#sheet').querySelector('button');
     if (f) f.focus({ preventScroll:true });
     clearSel();
@@ -139,10 +251,11 @@
       btn('lonca', uiT('guild', 'Kervancılar Loncası'), 'İtibar: ' + meta.rep) +
       btn('recsT', uiT('recs', 'Rekorlar'), '') +
       btn('helpT', uiT('help', 'Nasıl oynanır'), '') +
-      '</div><div class="row center"><button class="ib dark" type="button" data-act="musicT"><svg class="ico" width="22" height="22" aria-hidden="true"><use href="#i-music"/></svg><span class="lab">' + esc(uiT('music', 'Müzik')) + '</span></button><button class="ib dark" type="button" data-audio="sfx"></button></div><p class="muted tmnote" id="tmNote"></p>', true, 'title', true);
+      '</div><div class="row center"><button class="ib dark" type="button" data-act="musicT"><svg class="ico" width="22" height="22" aria-hidden="true"><use href="#i-music"/></svg><span class="lab">' + esc(uiT('music', 'Müzik')) + '</span></button><button class="ib dark" type="button" data-audio="sfx"></button>' + (fsCan() && !fsStandalone() ? '<button class="ib dark" type="button" data-act="full" data-full-btn="icon"></button>' : '') + '</div><p class="muted tmnote" id="tmNote"></p>', true, 'title', true);
     titleMusicNote();
     Snd.mode('menu');
     paintAudio();
+    paintFull();
   }
   /* ---------- music player ---------- */
   let musicBack = null;
@@ -155,7 +268,7 @@
     s += '<div class="mvols"><label class="mvol"><span>' + esc(uiT('mVol', 'Müzik seviyesi')) + ' <b id="mVolP"></b></span><input id="mVolR" type="range" min="0" max="100" step="5" value="' + Math.round((Snd.pref.mVol != null ? Snd.pref.mVol : 1) * 100) + '"></label>' +
       '<label class="mvol"><span>' + esc(uiT('sVol', 'Efekt seviyesi')) + ' <b id="sVolP"></b></span><input id="sVolR" type="range" min="0" max="100" step="5" value="' + Math.round((Snd.pref.sVol != null ? Snd.pref.sVol : 0.7) * 100) + '"></label></div>';
     s += '<p class="muted" style="margin:0">Seçtiğin parça limanda çalar. Yolda "Yelkenler Açık" çalar; dalgalı suda, pusuda, Sethi ile yarışta ve batıkta her sahnenin kendi müziği vardır.</p>';
-    s += '<p class="muted" id="mDiag" style="margin:0;font-size:11.5px"></p><div class="row mtogs"><button class="btn sm" type="button" data-act="mAuto"></button><button class="btn sm" type="button" data-act="mOn"></button><button class="btn sm" type="button" data-act="mSfx"></button><button class="btn sm" type="button" data-act="mTheme"></button><button class="btn sm" type="button" data-act="mLang"></button>' + (haptic.can ? '<button class="btn sm" type="button" data-act="mHap"></button>' : '') + (V3.available() ? '<button class="btn sm" type="button" data-act="m3d"></button>' : '') + '</div><div id="installSlot">' + installHtml() + '</div>';
+    s += '<p class="muted" id="mDiag" style="margin:0;font-size:11.5px"></p><div class="row mtogs"><button class="btn sm" type="button" data-act="mAuto"></button><button class="btn sm" type="button" data-act="mOn"></button><button class="btn sm" type="button" data-act="mSfx"></button><button class="btn sm" type="button" data-act="mTheme"></button><button class="btn sm" type="button" data-act="mLang"></button>' + (fsCan() ? '<button class="btn sm" type="button" data-act="mFull"></button>' : '') + (haptic.can ? '<button class="btn sm" type="button" data-act="mHap"></button>' : '') + (V3.available() ? '<button class="btn sm" type="button" data-act="m3d"></button>' : '') + '</div><div id="installSlot">' + installHtml() + '</div>';
     openSheet(s, !!back, 'music', true);
     updateMusic();
   }
@@ -182,6 +295,7 @@
     const ml = document.querySelector('[data-act="mLang"]'); if (ml) ml.textContent = uiT('langBtn', 'Dil: Türkçe');
     const hp = document.querySelector('[data-act="mHap"]'); if (hp) hp.textContent = uiT('haptics', 'Titreşim') + ': ' + onOff(haptic.on);
     const g3 = document.querySelector('[data-act="m3d"]'); if (g3) g3.textContent = uiT('view3d', '3B görünüm') + ': ' + onOff(V3.pref());
+    paintFull();
     const dg = $('#mDiag'); if (dg) dg.textContent = 'Ses motoru: ' + ({ none:'başlamadı', suspended:'bekliyor', running:'çalışıyor', closed:'kapalı' }[inf.ac] || inf.ac) + ' · hazır parça: ' + inf.tracks.filter(t => t.ready).length + '/' + inf.tracks.length + (inf.err ? ' · hata: ' + inf.err : '');
   }
   Snd.onChange = () => { updateMusic(); titleMusicNote(); };
@@ -191,7 +305,8 @@
   function showMenu() {
     if (phase === 'sea') Sea.pause(true);
     let s = '<div class="sh-h"><h2 id="shTitle">' + esc(uiT('menu', 'Menü')) + (phase === 'sea' ? '<small>' + esc(uiT('playPaused', 'Yolculuk duraklatıldı')) + '</small>' : '') + '</h2>' + xBtn + '</div>';
-    s += '<button class="btn go1 wide" type="button" data-close data-first>' + esc(uiT('backToGame', 'Oyuna dön')) + '</button>';
+    if (fsCan() && !fsStandalone()) s += '<div class="row mtop-act"><button class="btn go1" type="button" data-close data-first>' + esc(uiT('backToGame', 'Oyuna dön')) + '</button><button class="btn" type="button" data-act="full" data-full-btn="text"></button></div>';
+    else s += '<button class="btn go1 wide" type="button" data-close data-first>' + esc(uiT('backToGame', 'Oyuna dön')) + '</button>';
     s += slotsHtml(phase === 'port' && !S.over);
     s += saveBackupHtml();
     s += '<p class="muted" style="margin:0">Oyun her adımda kendiliğinden de kaydedilir; bu yuvalar ve JSON yedekleme ayrıca saklamak istediğin anlar için.</p>';
@@ -199,6 +314,7 @@
     s += '<div class="row mrow"><button class="btn" type="button" data-act="newAsk">' + esc(uiT('restart', 'Baştan başlat')) + '</button><button class="btn" type="button" data-act="toTitle">' + esc(uiT('mainMenu', 'Ana menü')) + '</button><button class="btn" type="button" data-act="helpM">' + esc(uiT('help', 'Nasıl oynanır')) + '</button></div>';
     s += '<div id="installSlot">' + installHtml() + '</div>';
     openSheet(s, false, 'menu');
+    paintFull();
   }
   function slotsHtml(canSave) {
     let s = '<div class="slots">';
@@ -265,8 +381,9 @@
     if (defTab === 'merch') {
       s += '<div class="mlist mlist2">';
       CITIES.forEach((c, i) => {
-        const lv = trustLv(S, i), nxt = TRUST[lv + 1], f = giftOf(i), pt = (typeof CH40 !== 'undefined' && CH40.icon && CH40.icon(i, lv >= 2 ? 'happy' : 'neutral')) || portrait(i, lv);
-        s += '<div class="mr"><span class="pt">' + pt + '</span><div><b>' + MERCHANT_NAMES[i] + ' · ' + esc(c.name) + '</b><small>' + hearts(lv) + ' ' + TRUST[lv].name + (nxt ? ' · ' + fmt(Math.max(0, nxt.min - S.trust[i])) + ' puan' : '') + '</small><small>' + (S.gifted[i] ? 'Hediyeni aldı.' : 'Sever: ' + f.q + ' ' + gName(f.g)) + '</small></div></div>';
+        const lv = trustLv(S, i), nxt = TRUST[lv + 1], f = giftOf(i), m3 = lv >= 2 ? 'happy' : 'neutral', pt = (typeof CH40 !== 'undefined' && CH40.icon && CH40.icon(i, m3)) || portrait(i, lv);
+        const a3 = typeof CH3D !== 'undefined' && CH3D.attrs ? CH3D.attrs(i, { mood:m3, frame:'face', size:84 }) : '';
+        s += '<div class="mr"><span class="pt"' + a3 + '>' + pt + '</span><div><b>' + MERCHANT_NAMES[i] + ' · ' + esc(c.name) + '</b><small>' + hearts(lv) + ' ' + TRUST[lv].name + (nxt ? ' · ' + fmt(Math.max(0, nxt.min - S.trust[i])) + ' puan' : '') + '</small><small>' + (S.gifted[i] ? 'Hediyeni aldı.' : 'Sever: ' + f.q + ' ' + gName(f.g)) + '</small></div></div>';
       });
       s += '</div>';
     } else if (defTab === 'log') {
@@ -293,7 +410,7 @@
       ['Atölyeler', 'Per-Bastet, Abidos ve Vaset ustalarına hammadde bırak; iki gün sonra kyphi, muska ya da Ölüler Kitabı olarak geri al.']
     ] },
     yolculuk: { name:'Yolculuk & Çöl', items:[
-      ['Yolculuk sahneleri', 'Rotalar günlere bölünür; haritadan durak seçersin: sakin su, çağlayan, fırtına, batık ve gece geçişi. Molalar: köy pazarı, tapınak, kayıkçı. Esc oyunu duraklatır.'],
+      ['Yolculuk sahneleri', 'Rotalar günlere bölünür; haritadan durak seçersin: sakin su, çağlayan, fırtına, batık ve gece geçişi. Molalar: köy pazarı, tapınak, kayıkçı. Esc oyunu duraklatır, F tam ekranı açıp kapatır.'],
       ['Tekneler ve tersane', 'Mennefer tersanesinde yeni tekne ve gemi cihazı alırsın. Nehirde alınan gövde darbeleri her nehir limanında yara başına 90, Mennefer\'de 60 debene onarılır.'],
       ['Çöl kervanları', 'Mennefer, Abidos ve Vaset\'ten eşek kervanıyla Siwa, Harga ve Saww\'a geçersin. Su biterse eşek kaybedersin; vahalarda ücretsiz tulum doldurulur.'],
       ['Puan avcılığı', 'Engellerin yanından kıl payı geçmek bahşiş ve kombo getirir. Oklu akıntılar hızlandırır. Kestirme rotalar 1 gün kazandırır ama nehri sertleştirir.']

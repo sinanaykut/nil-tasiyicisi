@@ -102,14 +102,26 @@
       };
       const up = e => { const k = e.key; if (k === 'ArrowLeft' || k === 'a' || k === 'A') keys.L = false; if (k === 'ArrowRight' || k === 'd' || k === 'D') keys.R = false; if (k === 'ArrowUp' || k === 'w' || k === 'W') keys.U = false; if (k === 'ArrowDown' || k === 's' || k === 'S') keys.D = false; };
       window.addEventListener('keydown', down); window.addEventListener('keyup', up);
+      let downAt = 0, downX = 0, downY = 0, lastTap = 0, lastX = 0, lastY = 0, flicked = false;
       cv.addEventListener('pointerdown', e => {
         if (!st || paused) return; const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
         /* v47: in the race the drum itself is a button (a big target right above the Çek! pad) */
         if (st.race && st.race.phase === 'run') { const d = drumAt(); if (Math.hypot(x - d.x, y - d.y) < d.r + 34) { e.preventDefault(); boost(); return; } }
-        pointerX = x; pointerY = y; cv.setPointerCapture(e.pointerId);
+        pointerX = x; pointerY = y; downAt = performance.now(); downX = x; downY = y; flicked = false;
+        if (st.kind === 'dive') st.tapFx = { x, y, t0: st.t };
+        if (!st.race && downAt - lastTap < 280 && Math.hypot(x - lastX, y - lastY) < 44 && st.t > 0.25) { boost(); lastTap = 0; }
+        cv.setPointerCapture(e.pointerId);
       });
-      cv.addEventListener('pointermove', e => { if (pointerX != null) { const r = cv.getBoundingClientRect(); pointerX = e.clientX - r.left; pointerY = e.clientY - r.top; } });
-      const off = () => { pointerX = null; pointerY = null; };
+      cv.addEventListener('pointermove', e => {
+        if (pointerX == null) return;
+        const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+        pointerX = x; pointerY = y;
+        if (st && !st.race && st.cfg && !flicked && performance.now() - downAt < 260 && (downY - y) > 36 && Math.abs(downY - y) > Math.abs(x - downX) * 1.15) { flicked = true; boost(); }
+      });
+      const off = () => {
+        if (st && pointerX != null && performance.now() - downAt < 240 && Math.hypot(pointerX - downX, pointerY - downY) < 22) { lastTap = performance.now(); lastX = downX; lastY = downY; }
+        pointerX = null; pointerY = null;
+      };
       cv.addEventListener('pointerup', off); cv.addEventListener('pointercancel', off);
       /* v46: a long press must not open the browser's menu (it cancels the touch on phones: the diver would stop) */
       cv.addEventListener('contextmenu', e => e.preventDefault());
@@ -212,6 +224,7 @@
       /* the race is a sprint, not a hazard: a knock slows you but never takes the last plank */
       if (!st.race || st.hp > 1) { st.hp--; st.hullT = 0.9; }
       st.hits++; st.inv = 1.4; st.shake = 0.35; st.slowT = 0.6; st.combo = 0; st.comboT = 0; sfx('hit');
+      if (typeof stageBump === 'function') stageBump('#stage', true);
       if (st.desert) { st.stumble = 0.8; for (let k = 0; k < 18; k++) st.parts.push({ x:bx, y:by, vx:rnd(-150, 150), vy:rnd(-150, 50), life:.8, max:.8, c:k % 3 ? st.dp.dust : st.dp.duneSh, r:rnd(3, 6), g:1.2 }); }
       else for (let k = 0; k < 18; k++) st.parts.push({ x:bx, y:by, vx:rnd(-170, 170), vy:rnd(-170, 60), life:.7, max:.7, c:k % 3 ? C.foam : C.gold, r:rnd(2, 5) });
       flash(cause);

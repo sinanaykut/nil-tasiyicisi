@@ -304,7 +304,7 @@ body.at-sea .cart,body.at-sea .spots,body.at-sea .hold{display:none}
 }
 /* ---------- phone: picture on top, market grid, action bar; one screen, no scrolling ---------- */
 @media (max-width:899px){
-  .app{height:100vh;height:100dvh;min-height:0;padding:6px;gap:6px;grid-template-rows:auto minmax(0,1fr)}
+  .app{height:100vh;height:100dvh;min-height:0;padding:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));gap:6px;grid-template-rows:auto minmax(0,1fr)}
   .hud{flex-wrap:nowrap;gap:5px;padding:5px 5px 10px;border-radius:12px}
   .hud::after{bottom:3px;height:3px}
   .brand{display:none}
@@ -588,7 +588,7 @@ body.at-sea .cart,body.at-sea .spots,body.at-sea .hold{display:none}
 .mhd .pt img.figp,#hapuPt img.figp{width:100%;height:100%;object-fit:cover;display:block}
 /* the title screen: the town behind a translucent panel */
 .veil.vtitle{background:rgba(20,26,40,.25)}
-.sheet.title31{background:rgba(251,243,223,.86);box-shadow:0 6px 0 rgba(10,18,34,.6),0 20px 60px rgba(10,18,34,.35)}
+.sheet.title31{background:rgba(251,243,223,.95);backdrop-filter:blur(4px);box-shadow:0 6px 0 rgba(10,18,34,.6),0 20px 60px rgba(10,18,34,.35)}
 .title-art.t31{height:auto;min-height:120px;border:0;background:none;display:grid;place-items:center;overflow:visible}
 .title-art.t31 .logo-img{max-width:min(420px,90%);max-height:170px;display:block;filter:drop-shadow(0 4px 0 rgba(43,29,20,.35))}
 .title-art.t31 .logo-plate{position:static;transform:none;background:none;border:0;box-shadow:none;padding:6px 0 0}
@@ -597,12 +597,12 @@ body.at-sea .cart,body.at-sea .spots,body.at-sea .hold{display:none}
 .title-art.t31 .logo-plate.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media (max-width:899px){
   .main{grid-template-rows:minmax(0,1fr)!important}
-  .panel{display:none;position:fixed;left:0;right:0;bottom:0;height:min(70dvh,640px);z-index:12;border-radius:18px 18px 0 0;border-width:2.5px 0 0;box-shadow:0 -6px 24px rgba(10,18,34,.45)}
+  .panel{display:none;position:fixed;left:0;right:0;bottom:0;height:min(70dvh,640px);z-index:12;border-radius:18px 18px 0 0;border-width:2.5px 0 0;box-shadow:0 -6px 24px rgba(10,18,34,.45);padding-bottom:env(safe-area-inset-bottom)}
   body.mk-open .panel{display:flex;animation:mkUp .25s cubic-bezier(.2,.9,.3,1.1)}
   body.at-sea .panel{display:none!important}
   @keyframes mkUp{from{transform:translateY(40%);opacity:.3}}
   .mkx{display:grid;flex:none;width:44px;height:auto;align-self:stretch}
-  .mbar{display:flex;position:absolute;left:6px;right:6px;bottom:6px;z-index:4;gap:6px;align-items:stretch}
+  .mbar{display:flex;position:absolute;left:max(6px,env(safe-area-inset-left));right:max(6px,env(safe-area-inset-right));bottom:max(6px,env(safe-area-inset-bottom));z-index:4;gap:6px;align-items:stretch}
   .mbar:empty{display:none}
   body.at-sea .mbar,body.mk-open .mbar{display:none}
   .mbar .btn{min-height:50px}
@@ -612,9 +612,20 @@ body.at-sea .cart,body.at-sea .spots,body.at-sea .hold{display:none}
   .mbar .abgo,.mbar .sellall,.mbar .mbdel{display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;flex-shrink:0}
   .mbar .abgo{font-size:16px;padding:8px 16px}
   .mbar .abgo span,.mbar .mbdel span{line-height:1;white-space:nowrap}
+  .pdock{position:absolute;left:max(6px,env(safe-area-inset-left));right:max(6px,env(safe-area-inset-right));bottom:calc(max(6px,env(safe-area-inset-bottom)) + 58px);z-index:4;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 4px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+  .pdock::-webkit-scrollbar{display:none}
+  .pdock:empty,body.at-sea .pdock,body.on-map .pdock,body.mk-open .pdock{display:none!important}
+  .pdock .dpill{flex:none;display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:4px 10px;border-radius:999px;border:2px solid var(--ink);background:rgba(251,243,223,.94);color:var(--ink);font:800 12.5px Nunito,sans-serif;box-shadow:0 2px 0 var(--ink);white-space:nowrap;scroll-snap-align:start;position:relative;backdrop-filter:blur(3px)}
+  .pdock .dpill:active{transform:translateY(2px);box-shadow:none}
+  .pdock .dpill.ship{background:linear-gradient(180deg,#E8FAFC,#9EDAE5)}
+  .pdock .dpill.dim{opacity:.72}
+  .pdock .dpill .dpn{margin-left:1px;background:#B7412E;color:#fff;border-radius:9px;padding:0 5px;font-size:11px;line-height:15px;border:1.5px solid var(--ink)}
+  #stage.small.pan28 #port{cursor:grab;touch-action:pan-y}
+  #stage.small.pan28 #port.panning{cursor:grabbing}
   .hold.corner{right:auto;left:8px;bottom:64px}
   .title-art.t31 .logo-plate h2{font-size:32px}
 }
+@media (min-width:900px){ .pdock{display:none!important} }
 @media (prefers-reduced-motion: reduce){ body.mk-open .panel{animation:none} }
 
 /* zoom buttons, floating like a map app */
@@ -685,8 +696,13 @@ body.at-sea .cart,body.at-sea .spots,body.at-sea .hold{display:none}
   .mgrid{gap:3px;padding-top:2px}
   .sheet{max-height:calc(100dvh - 12px)}
 }
-/* v32: the 2D harbour keeps its ship plaque clear of the hold card */
-@media (min-width:900px){ .stage:not(:has(.v3-on)) .hold.corner{bottom:62px} }
+/* v32: the 2D harbour keeps its hold card in the open upper-right sky corner, clear of the ship & quay plaques */
+@media (min-width:900px){ .stage:not(:has(.v3-on)) .hold.corner{top:10px;right:10px;bottom:auto} }
+.tvc.empty .tvq{display:block;padding:0;border:0;background:none;box-shadow:none;min-height:0;text-align:left;cursor:default}
+/* keep 2D map city labels dark ink over light sand papyrus even in Dark Theme */
+.tvmap:not(.three) .mk{color:#2B1D14}
+.tvmap:not(.three) .mk .ml small{color:#5A4632}
+.tvmap:not(.three) .mk.here .ml small{color:#8F2F21}
 /* v33: the travel map: one scrolling strip of town chips, small zoom buttons in the top corner */
 .tvlist3{flex-wrap:nowrap;overflow-x:auto;justify-content:safe center;scrollbar-width:none;padding:2px 2px 0;-webkit-overflow-scrolling:touch}
 .tvlist3::-webkit-scrollbar{display:none}
@@ -774,7 +790,7 @@ body.at-sea .cart,body.at-sea .spots,body.at-sea .hold{display:none}
 .hold .hw b{font-size:12px;margin-left:3px;color:var(--ink)}
 .hold .hbtn{pointer-events:auto;min-height:28px;padding:0 8px;font-size:12px}
 @media (max-width:899px){
-  .hold.corner{left:8px;right:auto;bottom:64px;max-width:calc(100% - 70px)}
+  .hold.corner{left:auto;right:8px;top:84px;bottom:auto;max-width:calc(100% - 16px)}
   .hold .hbody{padding:5px 8px 6px;gap:4px}
   .hold .hh b{font-size:14px}
   .hold .hn{font-size:16px}
@@ -783,7 +799,10 @@ body.at-sea .cart,body.at-sea .spots,body.at-sea .hold{display:none}
   .hold .hw svg{display:inline}
 }
 @media (min-width:900px) and (max-height:520px){
-  .hold.corner{bottom:8px;right:8px}
+  .cart{left:10px;transform:none;min-width:0;max-width:calc(100% - 210px);padding:2px 22px 4px 14px}
+  .cart h1{font-size:17px}
+  .cart small{display:none}
+  .stage .hold.corner,.stage:not(:has(.v3-on)) .hold.corner{top:8px;bottom:auto;right:8px;left:auto}
   .hold .hbody{padding:3px 7px 4px;gap:3px}
   .hold .hc{min-height:24px;font-size:13px}
   .hold .hc svg,.hold .hc img{width:19px;height:19px}

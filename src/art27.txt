@@ -435,7 +435,7 @@
     s += palmSVG(36, 260, 118, -16);
     s += stall27(id) + merchantFig(ci, mood || 0);
     s += torch27(292, 258, P) + torch27(20, 258, P);
-    if (sea) s += pth('M196 258q-7 -18 2 -30h12q9 12 2 30z', '#B7412E', ink(1.8)) + '<g class="walk">' + carriers27(176, 258) + '</g>' + baboon27(300, 258, 0.9, true, 'a27-bab');
+    if (sea) s += pth('M196 258q-7 -18 2 -30h12q9 12 2 30z', '#B7412E', ink(1.8)) + '<g class="walk">' + carriers27(346, 312) + '</g>' + baboon27(266, 312, 0.95, true, 'a27-bab');
     else s += '<g transform="translate(40 258)"><rect x="0" y="-14" width="34" height="14" rx="3" fill="#E2C88E" stroke="' + INK + '" stroke-width="1.6"/><rect x="6" y="-27" width="24" height="14" rx="3" fill="#D8BB7C" stroke="' + INK + '" stroke-width="1.6"/></g>' + (id === 'siwa' ? [[188, 246], [204, 246], [196, 234]].map(([x, y]) => '<rect x="' + x + '" y="' + y + '" width="16" height="12" fill="#F6F3EA" stroke="#7F95A3" stroke-width="1.5"/>' + pth('M' + (x + 2) + ' ' + (y + 3) + 'h12', 'none', 'stroke="#C9D3DA" stroke-width="1.4"')).join('') : pth('M196 258q-7 -18 2 -30h12q9 12 2 30z', '#B7412E', ink(1.8))) +
       '<g class="walk">' + personSVG(176, 258, '#FBF3DF', id === 'siwa' ? 'sack' : 'jar') + '</g><g class="walk2">' + personSVG(300, 258, '#E6CB95', id === 'siwa' ? 'jar' : 'sack', true) + '</g>';
     /* our caravan, where our ship would be */
@@ -449,7 +449,7 @@
   }
   /* two porters carrying a myrrh tree on a pole, as on the Punt reliefs */
   function carriers27(x, y) {
-    return personSVG(x - 16, y, '#FBF3DF', 'none', false) + personSVG(x + 22, y, '#E6CB95', 'none', false) + pth('M' + (x - 22) + ' ' + (y - 27) + 'L' + (x + 28) + ' ' + (y - 27), 'none', 'stroke="' + INK + '" stroke-width="4" stroke-linecap="round"') + pth('M' + (x - 22) + ' ' + (y - 27) + 'L' + (x + 28) + ' ' + (y - 27), 'none', 'stroke="#A8743F" stroke-width="2" stroke-linecap="round"') + pth('M' + x + ' ' + (y - 27) + 'l-4 10M' + (x + 8) + ' ' + (y - 27) + 'l4 10', 'none', 'stroke="#C9A36A" stroke-width="1.4"') + myrrh27(x + 4, y - 4, 0.6);
+    return personSVG(x - 24, y, '#FBF3DF', 'none', false) + personSVG(x + 28, y, '#E6CB95', 'none', false) + pth('M' + (x - 30) + ' ' + (y - 27) + 'L' + (x + 34) + ' ' + (y - 27), 'none', 'stroke="' + INK + '" stroke-width="4" stroke-linecap="round"') + pth('M' + (x - 30) + ' ' + (y - 27) + 'L' + (x + 34) + ' ' + (y - 27), 'none', 'stroke="#A8743F" stroke-width="2" stroke-linecap="round"') + pth('M' + (x - 2) + ' ' + (y - 27) + 'l-4 10M' + (x + 8) + ' ' + (y - 27) + 'l4 10', 'none', 'stroke="#C9A36A" stroke-width="1.4"') + myrrh27(x + 3, y - 4, 0.56);
   }
   /* the desert floor shared by both oases: sand, a trodden path with hoof prints, and the low dune bank in front */
   function sand27(P, k) {

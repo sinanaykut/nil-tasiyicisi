@@ -1,5 +1,6 @@
   /* The caravan's 3D diorama shares V3's ONE WebGL canvas. All game rules and
-     hit targets stay in desert48; this view can disappear without changing them. */
+     hit targets stay in desert48; this view renders the full 3D desert road
+     plus all 6 interactive desert scenes and disposes cleanly when closed. */
   const DZ3 = (() => {
     let live = null, pending = 0;
     function stop() { pending++; if (live) { const v = live; live = null; v.dispose(); } }
@@ -16,174 +17,433 @@
       const random = vRng((voyage.plan.seed | 0) + 49381);
       let dead = false, raf = 0, last = 0, time = 0, host = null, renderer = null, mode = '', skyKey = '', w = 0, h = 0;
       const own = v => { resources.add(v); return v; };
-      const mat = (color, extra) => own(new T.MeshStandardMaterial(Object.assign({ color, flatShading:true, roughness:1, metalness:0 }, extra || {})));
-      const sand = mat('#DDB37B'), litSand = mat('#F1D39B'), clay = mat('#A56443'), rock = mat('#B58B68'), stone = mat('#D7BB8C');
-      const linen = mat('#F8EDCF'), blue = mat('#326D91'), leather = mat('#72503C'), ink = mat('#302B32'), leaf = mat('#426F55'), leafLight = mat('#659560');
-      const shadow = mat('#4D3736', { transparent:true, opacity:.16, depthWrite:false });
-      const boxGeo = own(new T.BoxGeometry(1, 1, 1)), ballGeo = own(new T.IcosahedronGeometry(1, 1));
-      const discGeo = own(new T.CircleGeometry(1, 20)), trunkGeo = own(new T.CylinderGeometry(.16, .24, 1, 7));
-      const planeGeo = own(new T.PlaneGeometry(1, 1)), camera = new T.OrthographicCamera(-15, 15, 10, -10, .1, 170);
-      camera.position.set(0, 17, 25); camera.lookAt(0, 0, 0); camera.updateMatrixWorld(true);
-      scene.fog = new T.Fog('#EACB9E', 35, 90);
-      const hemi = new T.HemisphereLight('#FFF4D8', '#866548', 1.15), sun = new T.DirectionalLight('#FFE3AA', 1.15), rim = new T.DirectionalLight('#F4B860', 0.45);
-      sun.position.set(-18, 25, 12); rim.position.set(16, 12, -14); scene.add(hemi, sun, rim);
-      const groundY = (x, z) => -.2 + .18 * Math.sin(x * .24 + z * .13) + .14 * Math.cos(z * .34);
-      function mesh(parent, geo, material, x, y, z, sx, sy, sz) {
-        const m = new T.Mesh(geo, material); m.position.set(x, y, z); m.scale.set(sx || 1, sy || 1, sz || 1); parent.add(m); return m;
+
+      /* Procedural wind-rippled desert sand bump texture (works cleanly in WebGL & Node VM). */
+      const bumpSize = 128, bumpData = new Uint8Array(bumpSize * bumpSize * 4);
+      for (let y = 0; y < bumpSize; y++) for (let x = 0; x < bumpSize; x++) {
+        const u = x / bumpSize * Math.PI * 2, v = y / bumpSize * Math.PI * 2;
+        const r1 = Math.sin(u * 8 + Math.sin(v * 2) * 1.4) * 0.5 + 0.5;
+        const r2 = Math.sin(u * 16 - v * 3) * 0.25 + 0.25;
+        const val = Math.max(0, Math.min(255, Math.round((r1 * 0.72 + r2 * 0.28) * 255)));
+        const idx = (y * bumpSize + x) * 4;
+        bumpData[idx] = val; bumpData[idx + 1] = val; bumpData[idx + 2] = val; bumpData[idx + 3] = 255;
       }
-      function shade(parent, x, z, sx, sz) { const m = mesh(parent, discGeo, shadow, x, .035, z, sx, sz, 1); m.rotation.x = -Math.PI / 2; return m; }
-      /* Merge rigid parts by material once. Articulated heads/legs stay separate;
-         the landscape and each animal body cost a handful of draws, not one
-         draw per stone, strap and hoof. Temporary buffers exist only at build. */
-      function bake(root) {
+      const sandBump = own(new T.DataTexture(bumpData, bumpSize, bumpSize, T.RGBAFormat));
+      sandBump.wrapS = T.RepeatWrapping; sandBump.wrapT = T.RepeatWrapping; sandBump.repeat.set(16, 12); sandBump.needsUpdate = true;
+
+      const mat = (color, extra) => own(new T.MeshStandardMaterial(Object.assign({ color, flatShading:true, roughness:0.96, metalness:0 }, extra || {})));
+      const matSm = (color, extra) => own(new T.MeshStandardMaterial(Object.assign({ color, flatShading:false, roughness:0.86, metalness:0 }, extra || {})));
+      const matBasic = (color, extra) => own(new T.MeshBasicMaterial(Object.assign({ color }, extra || {})));
+      const sand = mat('#D2A265'), litSand = matSm('#E6BF82', { bumpMap:sandBump, bumpScale:0.11, roughness:0.95 });
+      const clay = mat('#A25F3E'), rock = mat('#AC7E58'), canyonMat = mat('#8E4C2E'), canyonLit = mat('#C48252'), stone = mat('#D3B381');
+      const linen = matSm('#F4E6C5'), blue = matSm('#2E668A'), crimson = mat('#B44332'), leather = mat('#6E4C38'), ink = matSm('#2B1D14');
+      const leaf = matSm('#3F6E4E'), leafLight = matSm('#629258'), gold = matSm('#DBA43C', { roughness:0.42, metalness:0.25 });
+      const tarpMat = matSm('#E3CE9E', { roughness:0.92 }), darkSand = mat('#6F4826'), pitRingMat = matBasic('#3B2314', { transparent:true, opacity:0.65 });
+      const shadow = own(new T.MeshBasicMaterial({ color:'#3B261C', transparent:true, opacity:0.2, depthWrite:false }));
+
+      const boxGeo = own(new T.BoxGeometry(1, 1, 1)), ballGeo = own(new T.IcosahedronGeometry(1, 1)), smoothGeo = own(new T.SphereGeometry(1, 12, 9));
+      const discGeo = own(new T.CircleGeometry(1, 24)), trunkGeo = own(new T.CylinderGeometry(0.15, 0.24, 1, 10)), coneGeo = own(new T.ConeGeometry(0.5, 1, 8));
+      const earGeo = own(new T.ConeGeometry(0.1, 0.68, 7)), legGeo = own(new T.CylinderGeometry(0.082, 0.068, 0.74, 8));
+      const hoofGeo = own(new T.CylinderGeometry(0.095, 0.11, 0.16, 8)), torsoGeo = own(new T.CylinderGeometry(0.24, 0.21, 0.66, 10));
+      const armGeo = own(new T.CylinderGeometry(0.065, 0.05, 0.56, 8)), ringGeo = own(new T.RingGeometry(0.7, 1, 24));
+      const skinMat = matSm('#9B654A'), emberMat = matBasic('#FFAD48');
+
+      const camera = new T.OrthographicCamera(-15, 15, 10, -10, 0.1, 180);
+      const camDayPos = new T.Vector3(0, 17, 25), camLook = new T.Vector3(0, 0, 0);
+      camera.position.copy(camDayPos); camera.lookAt(camLook); camera.updateMatrixWorld(true);
+      scene.fog = new T.Fog('#E8C696', 36, 95);
+
+      /* Painterly sky gradient dome behind horizon */
+      const skyUni = { uTop:{ value:new T.Color('#74B4D8') }, uBot:{ value:new T.Color('#F3DEC0') }, uSunP:{ value:new T.Vector2(0.75, 0.72) }, uSunC:{ value:new T.Color('#FFF0B8') }, uSunR:{ value:0.14 } };
+      const skyPlane = new T.Mesh(own(new T.PlaneGeometry(2, 2)), own(new T.ShaderMaterial({
+        uniforms:skyUni, depthTest:false, depthWrite:false, fog:false,
+        vertexShader:'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.9999, 1.0); }',
+        fragmentShader:'uniform vec3 uTop, uBot, uSunC; uniform vec2 uSunP; uniform float uSunR; varying vec2 vUv; void main() { vec3 c = mix(uBot, uTop, smoothstep(0.18, 0.96, vUv.y)); float d = length((vUv - uSunP) * vec2(1.4, 1.0)); c = mix(c, uSunC, smoothstep(uSunR, 0.0, d) * 0.55); gl_FragColor = vec4(c, 1.0); }'
+      })));
+      skyPlane.frustumCulled = false; skyPlane.renderOrder = -100; scene.add(skyPlane);
+
+      /* Calibrated warm Egyptian daylight + crisp directional sun shadow map */
+      const hemi = new T.HemisphereLight('#FFF0D4', '#865E42', 0.62);
+      const sun = new T.DirectionalLight('#FFE4BA', 0.86);
+      const rim = new T.DirectionalLight('#7EAAD8', 0.24);
+      sun.position.set(-16, 26, 14); rim.position.set(16, 12, -14);
+      sun.castShadow = true;
+      if (sun.shadow) {
+        sun.shadow.mapSize.width = 1024; sun.shadow.mapSize.height = 1024;
+        sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
+        sun.shadow.camera.left = -24; sun.shadow.camera.right = 24;
+        sun.shadow.camera.top = 18; sun.shadow.camera.bottom = -18;
+        sun.shadow.camera.near = 2; sun.shadow.camera.far = 75;
+        sun.shadow.camera.updateProjectionMatrix();
+      }
+      scene.add(hemi, sun, rim);
+
+      const groundY = (x, z) => -0.2 + 0.16 * Math.sin(x * 0.22 + z * 0.13) + 0.13 * Math.cos(z * 0.31);
+      function mesh(parent, geo, material, x, y, z, sx, sy, sz, sh) {
+        const m = new T.Mesh(geo, material); m.position.set(x, y, z); m.scale.set(sx || 1, sy || 1, sz || 1);
+        if (sh) m.castShadow = true;
+        parent.add(m); return m;
+      }
+      function shade(parent, x, z, sx, sz) { const m = mesh(parent, discGeo, shadow, x, 0.04, z, sx, sz, 1); m.rotation.x = -Math.PI / 2; return m; }
+      const terrainMat = matSm('#FFFFFF', { vertexColors:true, bumpMap:sandBump, bumpScale:0.14, roughness:0.96 });
+      const bakedMat = mat('#FFFFFF', { vertexColors:true, roughness:0.9 });
+      function bake(root, recSh, castSh) {
         root.updateMatrixWorld(true);
         const inv = new T.Matrix4().copy(root.matrixWorld).invert(), buckets = new Map(), remove = [];
         root.traverse(m => {
           if (!m.isMesh) return;
           const matrix = new T.Matrix4().multiplyMatrices(inv, m.matrixWorld);
           const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); g.applyMatrix4(matrix);
-          let b = buckets.get(m.material); if (!b) { b = []; buckets.set(m.material, b); } b.push(g); remove.push(m);
+          const canVC = !m.material.transparent && m.material.isMeshStandardMaterial && !m.material.map && !m.material.bumpMap;
+          const key = canVC ? bakedMat : m.material;
+          let b = buckets.get(key); if (!b) { b = []; buckets.set(key, b); } b.push({ g, src:m.material, vc:canVC }); remove.push(m);
         });
         remove.forEach(m => m.parent.remove(m));
         buckets.forEach((list, material) => {
-          let n = 0; list.forEach(g => { n += g.attributes.position.count; });
-          const p = new Float32Array(n * 3), normal = new Float32Array(n * 3), color = material.vertexColors ? new Float32Array(n * 3) : null;
-          let at = 0;
-          list.forEach(g => { p.set(g.attributes.position.array, at); normal.set(g.attributes.normal.array, at); if (color && g.attributes.color) color.set(g.attributes.color.array, at); at += g.attributes.position.array.length; g.dispose(); });
+          let n = 0; list.forEach(it => { n += it.g.attributes.position.count; });
+          const p = new Float32Array(n * 3), normal = new Float32Array(n * 3), uv = list[0].g.attributes.uv ? new Float32Array(n * 2) : null;
+          const color = material.vertexColors ? new Float32Array(n * 3) : null;
+          let at = 0, atU = 0;
+          list.forEach(({ g, src, vc }) => {
+            const cnt = g.attributes.position.count;
+            p.set(g.attributes.position.array, at); normal.set(g.attributes.normal.array, at);
+            if (uv && g.attributes.uv) { uv.set(g.attributes.uv.array, atU); atU += g.attributes.uv.array.length; }
+            if (color) {
+              if (g.attributes.color) color.set(g.attributes.color.array, at);
+              else if (vc && src.color) { const r = src.color.r, gr = src.color.g, bl = src.color.b; for (let k = 0; k < cnt; k++) { color[at + k * 3] = r; color[at + k * 3 + 1] = gr; color[at + k * 3 + 2] = bl; } }
+            }
+            at += g.attributes.position.array.length; g.dispose();
+          });
           const g = own(new T.BufferGeometry()); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setAttribute('normal', new T.BufferAttribute(normal, 3));
-          if (color) g.setAttribute('color', new T.BufferAttribute(color, 3)); root.add(new T.Mesh(g, material));
+          if (uv) g.setAttribute('uv', new T.BufferAttribute(uv, 2));
+          if (color) g.setAttribute('color', new T.BufferAttribute(color, 3));
+          const bm = new T.Mesh(g, material); bm.receiveShadow = !!recSh; bm.castShadow = !!castSh; root.add(bm);
         });
       }
-      /* A continuous faceted surface, with broad dunes sculpted on BOTH sides
-         of the winding track. Vertex colours give each face a sunward ridge. */
-      const terrain = own(new T.PlaneGeometry(110, 86, 55, 43)); terrain.rotateX(-Math.PI / 2);
-      const pos = terrain.attributes.position, cols = new Float32Array(pos.count * 3), col = new T.Color();
-      for (let i = 0; i < pos.count; i++) {
-        const x = pos.getX(i), z = pos.getZ(i), road = Math.sin(x * .08) * 2;
-        const edge = Math.min(1, Math.max(0, (Math.abs(z - road) - 3.5) / 9));
-        const dune = edge * (1.4 + 1.8 * Math.sin(x * .11 + z * .13) + .9 * Math.cos(x * .21 - z * .18));
-        pos.setY(i, groundY(x, z) + Math.max(0, dune));
-        const crest = Math.min(1, Math.max(0, dune / 3.4));
-        col.set(Math.abs(z - road) < 3.3 ? '#F4DCAA' : (crest > 0.52 ? '#EECB8E' : '#CE9E62'));
-        col.multiplyScalar(0.86 + crest * 0.16 + 0.08 * Math.sin(x * .7 + z * .3));
-        cols[i * 3] = col.r; cols[i * 3 + 1] = col.g; cols[i * 3 + 2] = col.b;
-      }
-      terrain.setAttribute('color', new T.BufferAttribute(cols, 3)); terrain.computeVertexNormals();
-      const ground = new T.Mesh(terrain, mat('#FFFFFF', { vertexColors:true })); scene.add(ground);
-      /* A raised sandy trail and paired caravan tracks run into the landscape. */
-      for (let i = 0; i < 34; i++) {
-        const x = (i - 17) * 3.1, z = Math.sin(x * .08) * 2;
-        const tile = mesh(scene, boxGeo, litSand, x, groundY(x, z) + .02, z, 3.2, .07, 3.5);
-        tile.rotation.y = -Math.cos(x * .08) * .14;
-        for (let j = 0; j < 2; j++) { const track = mesh(scene, boxGeo, sand, x, groundY(x, z) + .065, z + (j ? .7 : -.7), 2.6, .015, .055); track.rotation.y = tile.rotation.y; }
-      }
-      /* Sandstone mesas, not flat backdrop strips: their silhouettes and
-         bevelled strata remain readable at phone size. */
-      for (let i = 0; i < 14; i++) {
-        const g = new T.Group(), x = (i - 7) * 7.5, z = -20 - random() * 18, height = 3 + random() * 7;
-        mesh(g, ballGeo, i % 2 ? clay : rock, 0, height * .33, 0, 5 + random() * 3, height, 4 + random() * 3);
-        mesh(g, boxGeo, stone, 0, height * 1.1, 0, 4, .24, 3);
-        g.position.set(x, 0, z); scene.add(g);
-      }
-      const stones = own(new T.InstancedMesh(ballGeo, rock, 44)), stoneShadows = own(new T.InstancedMesh(discGeo, shadow, 44)), stamp = new T.Object3D();
-      stones.name = 'dz3-stones'; scene.add(stones, stoneShadows);
-      for (let i = 0; i < 44; i++) props.push({ x:random() * 78 - 39, z:(random() < .55 ? -1 : 1) * (5 + random() * 19), s:.25 + random() * 1.4, rx:random(), ry:random(), rz:random() });
-      function palm(x, z, size) {
-        const g = new T.Group(), crown = new T.Group();
-        mesh(g, trunkGeo, leather, 0, 2.3, 0, 1, 4.6, 1);
-        crown.position.y = 4.7; g.add(crown);
-        for (let j = 0; j < 7; j++) {
-          const a = j / 7 * Math.PI * 2, f = mesh(crown, ballGeo, j % 2 ? leaf : leafLight, Math.cos(a) * 1.15, -.15, Math.sin(a) * 1.15, 1.8, .13, .45);
-          f.rotation.y = -a; f.rotation.z = .18;
+
+      /* 1. Sculpted terrain with wind-rippled sand bump & muted warm ochre tones */
+      const mkTerrainGeo = gorge => {
+        const g = own(new T.PlaneGeometry(120, 130, 60, 52)); g.rotateX(-Math.PI / 2); g.translate(0, 0, 4);
+        const pos = g.attributes.position, cols = new Float32Array(pos.count * 3), col = new T.Color();
+        for (let i = 0; i < pos.count; i++) {
+          const x = pos.getX(i), z = pos.getZ(i), road = Math.sin(x * 0.08) * 1.9;
+          const sFade = z > 4 ? Math.max(0.28, 1 - (z - 4) / 36) : 1;
+          const edge = Math.min(1, Math.max(0, (Math.abs(z - road) - 3.6) / 9.5)) * sFade;
+          const dune = edge * (1.45 + 1.85 * Math.sin(x * 0.11 + z * 0.13) + 0.9 * Math.cos(x * 0.21 - z * 0.18));
+          let y = groundY(x, z) + Math.max(0, dune);
+          if (z > 8) y -= (z - 8) * 0.65;
+          if (gorge) {
+            const gd = Math.abs(z - (-0.8)), tG = gd < 3.4 ? Math.cos(gd / 3.4 * Math.PI * 0.5) : 0;
+            y = y * (1 - tG) + (-6.4 + 0.35 * Math.sin(x * 0.35)) * tG;
+          }
+          pos.setY(i, y);
+          if (gorge && y < -0.7) {
+            col.set(y < -4.2 ? '#2B160E' : y < -2.2 ? '#6E3822' : '#9B5736');
+          } else {
+            const crest = Math.min(1, Math.max(0, dune / 3.5));
+            col.set(Math.abs(z - road) < 3.4 ? '#ECCB8F' : (crest > 0.5 ? '#E3B674' : '#C58D50'));
+            col.multiplyScalar(0.88 + crest * 0.14 + 0.06 * Math.sin(x * 0.65 + z * 0.28));
+          }
+          cols[i * 3] = col.r; cols[i * 3 + 1] = col.g; cols[i * 3 + 2] = col.b;
         }
-        shade(g, 1.6, 1, 2.7, 1.3); g.remove(crown); bake(g); bake(crown); g.add(crown);
-        g.scale.setScalar(size); g.position.set(x, groundY(x, z), z); scene.add(g); palms.push(crown);
+        g.setAttribute('color', new T.BufferAttribute(cols, 3)); g.computeVertexNormals();
+        return g;
+      };
+      const terrain = mkTerrainGeo(false), canyonTerrain = mkTerrainGeo(true);
+      const ground = new T.Mesh(terrain, terrainMat); ground.receiveShadow = true; scene.add(ground);
+
+      /* Seamless winding desert caravan track + baked distant mesas/gate/oasis/palms */
+      const roadWorld = new T.Group(); scene.add(roadWorld);
+      {
+        const rg = own(new T.PlaneGeometry(114, 4.4, 57, 4)); rg.rotateX(-Math.PI / 2);
+        const rp = rg.attributes.position, rc = new Float32Array(rp.count * 3), c0 = new T.Color();
+        for (let i = 0; i < rp.count; i++) {
+          const x = rp.getX(i), w = rp.getZ(i), rz = Math.sin(x * 0.08) * 1.9, z = rz + w;
+          const v = Math.abs(w) / 2.2, rut = Math.exp(-Math.pow((Math.abs(w) - 0.72) / 0.26, 2));
+          rp.setZ(i, z); rp.setY(i, groundY(x, z) + 0.03 + (1 - v) * 0.04 - rut * 0.03);
+          c0.set('#E8C78C').lerp(new T.Color('#C89B5E'), rut * 0.62 + v * 0.35);
+          rc[i * 3] = c0.r; rc[i * 3 + 1] = c0.g; rc[i * 3 + 2] = c0.b;
+        }
+        rg.setAttribute('color', new T.BufferAttribute(rc, 3)); rg.computeVertexNormals();
+        const rMesh = new T.Mesh(rg, matSm('#FFFFFF', { vertexColors:true, bumpMap:sandBump, bumpScale:0.06, roughness:0.96 }));
+        rMesh.receiveShadow = true; roadWorld.add(rMesh);
       }
-      const oasis = new T.Group(); oasis.position.set(19, .12, -12); scene.add(oasis);
-      const water = mat('#489CAB', { transparent:true, opacity:.85 });
-      const pool = mesh(oasis, discGeo, water, 0, .1, 0, 5, 2.7, 1); pool.rotation.x = -Math.PI / 2;
-      for (let i = 0; i < 7; i++) palm(13 + random() * 14, -12 - random() * 6, .7 + random() * .4);
-      /* A half-buried gate, columns and a distant obelisk give the route a
-         destination and a recognisable ancient Egyptian silhouette. */
+      for (let i = 0; i < 10; i++) {
+        const g = new T.Group(), x = (i - 4.5) * 9.5, z = -29 - random() * 14, h0 = 2.6 + random() * 3.4, y0 = groundY(x, z) - 0.4;
+        mesh(g, ballGeo, i % 2 ? clay : rock, 0, y0 + h0 * 0.32, 0, 4.2 + random() * 2.0, h0 * 0.65, 3.6 + random() * 1.6);
+        mesh(g, boxGeo, rock, 0, y0 + h0 * 0.72, 0, 4.4, h0 * 0.25, 3.2);
+        mesh(g, boxGeo, stone, 0, y0 + h0 * 0.9, 0, 3.4, 0.28, 2.5);
+        g.position.set(x, 0, z); roadWorld.add(g);
+      }
       for (let i = 0; i < 2; i++) {
-        mesh(scene, boxGeo, stone, -22 + i * 4.3, 2, -9, 1.5, 4.5, 1.7);
-        mesh(scene, boxGeo, litSand, -22 + i * 4.3, 4.4, -9, 1.9, .35, 2);
+        const gx = -20 + i * 4.3, gy = groundY(gx, -10);
+        mesh(roadWorld, boxGeo, stone, gx, gy + 1.8, -10, 1.5, 4.2, 1.7);
+        mesh(roadWorld, boxGeo, litSand, gx, gy + 4.1, -10, 1.9, 0.35, 2.0);
       }
-      mesh(scene, boxGeo, stone, -19.85, 4.7, -9, 6.5, .65, 2);
-      mesh(scene, boxGeo, blue, -19.8, 4.7, -7.98, 4.6, .09, .025);
-      const obelisk = own(new T.CylinderGeometry(.32, .65, 7, 4));
-      mesh(scene, obelisk, stone, 30, 3.5, -15, 1, 1, 1);
-      mesh(scene, own(new T.ConeGeometry(.45, 1, 4)), litSand, 30, 7.5, -15, 1, 1, 1);
-      /* Keep moving crowns and roadside stones out of the static-world batch. */
-      const staticWorld = new T.Group(); scene.add(staticWorld);
-      const rigid = scene.children.slice();
-      rigid.forEach(child => { if (child !== staticWorld && child !== hemi && child !== sun && child !== stones && child !== stoneShadows && !child.children.some(c => palms.includes(c))) staticWorld.add(child); });
-      bake(staticWorld);
+      mesh(roadWorld, boxGeo, stone, -17.85, groundY(-17.85, -10) + 4.4, -10, 6.5, 0.65, 2.0);
+      mesh(roadWorld, boxGeo, blue, -17.8, groundY(-17.8, -10) + 4.4, -8.98, 4.6, 0.12, 0.04);
+      const obGeo = own(new T.CylinderGeometry(0.32, 0.65, 7, 4)), obCap = own(new T.ConeGeometry(0.45, 1, 4)), obY = groundY(26, -15);
+      mesh(roadWorld, obGeo, stone, 26, obY + 3.2, -15, 1, 1, 1);
+      mesh(roadWorld, obCap, gold, 26, obY + 7.2, -15, 1, 1, 1);
+      const oasis = new T.Group(); oasis.position.set(17, groundY(17, -12) + 0.05, -12); roadWorld.add(oasis);
+      const waterMat = matSm('#3F93A8', { transparent:true, opacity:0.88, roughness:0.22 });
+      const pool = mesh(oasis, discGeo, waterMat, 0, 0.12, 0, 4.8, 2.5, 1); pool.rotation.x = -Math.PI / 2;
+      bake(roadWorld, true, true);
+
+      function palm(parent, x, z, size, windList) {
+        const g = new T.Group(), crown = new T.Group(), y0 = groundY(x, z);
+        mesh(g, trunkGeo, leather, 0, 2.2, 0, 1, 4.6, 1, true);
+        crown.position.y = 4.6; g.add(crown);
+        for (let j = 0; j < 7; j++) {
+          const a = j / 7 * Math.PI * 2, f = mesh(crown, smoothGeo, j % 2 ? leaf : leafLight, Math.cos(a) * 1.15, -0.15, Math.sin(a) * 1.15, 1.85, 0.13, 0.44, true);
+          f.rotation.y = -a; f.rotation.z = 0.2;
+        }
+        shade(g, 1.3, 0.8, 2.5, 1.2); g.remove(crown); bake(g, false, true); bake(crown, false, true); g.add(crown);
+        g.scale.setScalar(size); g.position.set(x, y0 - 0.1, z); parent.add(g); if (windList) windList.push(crown);
+        return g;
+      }
+      for (let i = 0; i < 6; i++) palm(roadWorld, 12 + random() * 12, -11.5 - random() * 5.5, 0.72 + random() * 0.35, palms);
+
+      const stones = own(new T.InstancedMesh(ballGeo, rock, 40)), stoneShadows = own(new T.InstancedMesh(discGeo, shadow, 40)), stamp = new T.Object3D();
+      stones.name = 'dz3-stones'; stones.castShadow = true; scene.add(stones, stoneShadows);
+      for (let i = 0; i < 40; i++) props.push({ x:random() * 76 - 38, z:(random() < 0.55 ? -1 : 1) * (5.2 + random() * 17), s:0.25 + random() * 1.0, rx:random() * 3, ry:random() * 3, rz:random() * 3 });
+
+      /* 2. Articulated 3D Caravan & Guide */
       const caravan = new T.Group(); caravan.name = 'dz3-caravan'; scene.add(caravan);
       function donkey(i) {
-        const g = new T.Group(), body = new T.Group(), legs = [], coat = mat(DK_COL[i % DK_COL.length]); g.add(body);
-        mesh(body, ballGeo, coat, 0, 1.05, 0, 1.05, .56, .43);
-        mesh(body, ballGeo, linen, .1, .77, 0, .78, .16, .33);
-        const head = new T.Group(); head.position.set(.88, 1.33, 0); body.add(head);
-        mesh(head, ballGeo, coat, .17, .18, 0, .32, .53, .28).rotation.z = -.4;
-        mesh(head, boxGeo, linen, .5, -.02, 0, .43, .25, .31);
-        mesh(head, boxGeo, coat, .07, .76, -.16, .13, .66, .11).rotation.z = .15;
-        mesh(head, boxGeo, coat, .13, .76, .16, .13, .68, .11).rotation.z = -.12;
-        mesh(head, ballGeo, ink, .27, .3, .265, .045, .045, .025);
-        mesh(head, boxGeo, leather, .39, .12, 0, .07, .52, .59).rotation.z = -.35;
+        const g = new T.Group(), body = new T.Group(), legs = [], coat = matSm(DK_COL[i % DK_COL.length]); g.add(body);
+        mesh(body, smoothGeo, coat, 0, 1.05, 0, 1.05, 0.56, 0.43, true);
+        mesh(body, smoothGeo, linen, 0.1, 0.77, 0, 0.78, 0.16, 0.33);
+        const head = new T.Group(); head.position.set(0.86, 1.32, 0); body.add(head);
+        mesh(head, smoothGeo, coat, 0.17, 0.18, 0, 0.32, 0.53, 0.28, true).rotation.z = -0.4;
+        mesh(head, smoothGeo, linen, 0.46, 0.01, 0, 0.24, 0.16, 0.19);
+        mesh(head, earGeo, coat, 0.07, 0.75, -0.16, 1, 1, 0.8).rotation.z = 0.15;
+        mesh(head, earGeo, coat, 0.13, 0.75, 0.16, 1, 1.03, 0.8).rotation.z = -0.12;
+        mesh(head, smoothGeo, ink, 0.27, 0.3, 0.265, 0.048, 0.048, 0.03);
+        mesh(head, boxGeo, leather, 0.39, 0.12, 0, 0.07, 0.52, 0.59).rotation.z = -0.35;
         for (let j = 0; j < 4; j++) {
-          const leg = new T.Group(); leg.position.set(j < 2 ? -.65 : .65, .9, j % 2 ? -.25 : .25); g.add(leg);
-          mesh(leg, boxGeo, coat, 0, -.36, 0, .15, .75, .15);
-          mesh(leg, boxGeo, ink, .045, -.77, 0, .23, .15, .2); legs.push(leg);
+          const leg = new T.Group(); leg.position.set(j < 2 ? -0.64 : 0.64, 0.88, j % 2 ? -0.25 : 0.25); g.add(leg);
+          mesh(leg, legGeo, coat, 0, -0.36, 0, 1, 1, 1, true);
+          mesh(leg, hoofGeo, ink, 0.02, -0.76, 0, 1.1, 1, 1); legs.push(leg);
         }
-        mesh(body, boxGeo, i % 2 ? blue : mat('#A74737'), 0, 1.5, 0, 1.25, .12, 1.05);
+        mesh(body, boxGeo, i % 2 ? blue : crimson, 0, 1.48, 0, 1.25, 0.12, 1.06);
         const packs = new T.Group(); body.add(packs);
         for (let j = 0; j < 2; j++) {
-          mesh(packs, boxGeo, j ? linen : sand, -.1, 1.45, j ? .55 : -.55, .8, .65, .4);
-          mesh(packs, boxGeo, leather, -.1, 1.48, j ? .77 : -.77, .07, .68, .035);
+          mesh(packs, boxGeo, j ? linen : sand, -0.1, 1.44, j ? 0.55 : -0.55, 0.82, 0.65, 0.4, true);
+          mesh(packs, boxGeo, leather, -0.1, 1.47, j ? 0.77 : -0.77, 0.07, 0.68, 0.04);
         }
-        mesh(body, boxGeo, leather, -.98, .94, 0, .1, .7, .1).rotation.z = -.35;
-        body.remove(head, packs); bake(body); body.add(head, packs); bake(head); bake(packs);
-        for (let j = 0; j < legs.length; j++) bake(legs[j]);
-        shade(g, .35, .15, 1.55, .6);
-        const x = 5 - i * 2.55; g.position.set(x, groundY(x, 0), Math.sin(x * .08) * 1.3);
-        caravan.add(g); animals.push({ g, body, head, legs, packs, x, i });
+        const tarp = mesh(body, smoothGeo, tarpMat, -0.04, 1.56, 0, 1.12, 0.62, 1.08, true);
+        tarp.visible = false;
+        const tail = new T.Group(); tail.position.set(-0.96, 1.12, 0); body.add(tail);
+        mesh(tail, boxGeo, leather, -0.06, -0.26, 0, 0.09, 0.58, 0.09).rotation.z = -0.35;
+        body.remove(head, packs, tarp, tail); bake(body, false, true); body.add(head, packs, tarp, tail); bake(head, false, true); bake(packs, false, true);
+        for (let j = 0; j < legs.length; j++) bake(legs[j], false, true);
+        shade(g, 0.35, 0.15, 1.55, 0.62);
+        const x = 5 - i * 2.55; g.position.set(x, groundY(x, 0), Math.sin(x * 0.08) * 1.2);
+        caravan.add(g); animals.push({ g, body, head, legs, packs, tarp, tail, x, i });
       }
       const K = dzK(), count = Math.min(8, K ? K.donkeys : 3);
       for (let i = 0; i < count; i++) donkey(i);
+      const hk = (typeof S !== 'undefined' && S && S.hero) || 'khepri';
+      const GP = {
+        ahmose:{ sk:'#9E643E', cl:'#F4EEDD', tr:'#1F5FA8', hair:'#18121E', cape:'#1F5FA8' },
+        neferet:{ sk:'#CD9164', cl:'#B8352A', tr:'#E5B23E', hair:'#18121E', cape:'#96261E', fem:1 },
+        sitre:{ sk:'#BC8052', cl:'#F6F1E4', tr:'#2BA59A', hair:'#1D182C', lotus:1, fem:1 },
+        bakenre:{ sk:'#9B5D36', cl:'#E9DCC0', tr:'#2C6BA6', hair:'#1B1522' },
+        khepri:{ sk:'#A96C3F', cl:'#D48332', tr:'#2BA59A', keff:1, cape:'#D48332' }
+      }[hk] || { sk:'#A96C3F', cl:'#D48332', tr:'#2BA59A', keff:1, cape:'#D48332' };
+      const gSkinM = matSm(GP.sk), gClM = matSm(GP.cl), gTrM = matSm(GP.tr), gHrM = matSm(GP.hair || '#1B1522');
       const guide = new T.Group(), guideBody = new T.Group(); guide.add(guideBody);
-      mesh(guideBody, ballGeo, mat('#9B654A'), 0, 1.7, 0, .28, .3, .27);
-      mesh(guideBody, boxGeo, linen, 0, 1.75, 0, .65, .17, .65);
-      mesh(guideBody, boxGeo, mat('#9B654A'), 0, 1.08, 0, .45, .65, .36);
-      mesh(guideBody, own(new T.CylinderGeometry(.28, .45, .65, 6)), linen, 0, .67, 0, 1, 1, 1);
-      mesh(guideBody, boxGeo, blue, 0, .99, 0, .5, .1, .4);
+      mesh(guideBody, smoothGeo, gSkinM, 0, 1.72, 0, 0.25, 0.29, 0.25, true);
+      [-1, 1].forEach(z => { mesh(guideBody, smoothGeo, linen, 0.2, 1.74, z * 0.09, 0.05, 0.036, 0.045); mesh(guideBody, smoothGeo, ink, 0.23, 1.74, z * 0.09, 0.03, 0.03, 0.03); });
+      if (GP.keff) {
+        mesh(guideBody, smoothGeo, linen, -0.02, 1.84, 0, 0.34, 0.23, 0.34, true);
+        mesh(guideBody, trunkGeo, linen, -0.14, 1.56, 0, 1.25, 0.56, 1.65, true).rotation.z = 0.25;
+        mesh(guideBody, own(new T.CylinderGeometry(0.28, 0.28, 0.07, 14)), gold, 0, 1.86, 0, 1.08, 1, 1.08);
+      } else {
+        mesh(guideBody, smoothGeo, gHrM, -0.02, 1.83, 0, 0.28, 0.22, 0.28, true);
+        if (GP.fem) mesh(guideBody, trunkGeo, gHrM, -0.08, 1.55, 0, 1.15, 0.48, 1.5, true).rotation.z = 0.14;
+        mesh(guideBody, own(new T.CylinderGeometry(0.26, 0.26, 0.07, 14)), gTrM, 0, 1.85, 0, 1.04, 1, 1.04);
+        if (GP.lotus) mesh(guideBody, coneGeo, crimson, 0.18, 2.02, 0, 0.24, 0.2, 0.24);
+      }
+      mesh(guideBody, torsoGeo, GP.fem || GP.keff ? gClM : gSkinM, 0, 1.14, 0, 1.02, 1, 0.86, true);
+      mesh(guideBody, smoothGeo, gold, 0, 1.43, 0, 0.29, 0.085, 0.26);
+      if (GP.cape) mesh(guideBody, own(new T.BoxGeometry(0.1, 0.72, 0.42)), matSm(GP.cape), -0.26, 1.16, 0, 1, 1, 1, true).rotation.z = 0.32;
+      mesh(guideBody, own(new T.CylinderGeometry(0.28, 0.42, 0.65, 12)), GP.fem ? gClM : linen, 0, 0.67, 0, 1, 1, 1, true);
+      mesh(guideBody, own(new T.CylinderGeometry(0.29, 0.29, 0.1, 12)), gTrM, 0, 0.99, 0, 1, 1, 1);
+      mesh(guideBody, armGeo, gSkinM, -0.22, 1.12, -0.27, 1, 1, 1, true).rotation.x = 0.22;
+      mesh(guideBody, armGeo, gSkinM, 0.24, 1.14, 0.27, 1, 1, 1, true).rotation.z = -0.38;
       const guideLegs = [];
-      for (let i = 0; i < 2; i++) { const leg = mesh(guide, boxGeo, leather, 0, .3, i ? -.16 : .16, .13, .65, .13); guideLegs.push(leg); }
-      mesh(guideBody, boxGeo, leather, .55, 1, .35, .07, 2.05, .07).rotation.z = -.13;
-      shade(guide, .3, .1, .7, .35); guide.position.set(7.1, groundY(7.1, 0), .6); caravan.add(guide);
-      bake(guideBody);
-      const carWidth = 4.3 + Math.max(0, count - 1) * 2.55, carCenter = (7.7 + 3.4 - Math.max(0, count - 1) * 2.55) / 2;
-      const projection = new T.Vector3(), targetCar = { node:null, lane:'', width:0, height:0, top:0, kneel:false };
-      /* A single points buffer carries drifting sand; no meshes or vectors are
-         allocated in the animation loop. */
-      const dustGeo = own(new T.BufferGeometry()), dustPos = new Float32Array(84 * 3), dustBase = new Float32Array(84 * 3);
-      for (let i = 0; i < dustPos.length; i += 3) { dustBase[i] = random() * 40 - 20; dustBase[i + 1] = .15 + random() * 3; dustBase[i + 2] = random() * 20 - 10; }
+      for (let i = 0; i < 2; i++) { const leg = mesh(guide, legGeo, gSkinM, 0, 0.32, i ? -0.15 : 0.15, 0.84, 0.88, 0.84, true); mesh(leg, boxGeo, leather, 0.04, -0.35, 0, 0.24, 0.12, 0.16); guideLegs.push(leg); }
+      mesh(guideBody, trunkGeo, leather, 0.56, 1.02, 0.35, 0.25, 2.08, 0.25, true).rotation.z = -0.14;
+      mesh(guideBody, smoothGeo, gold, 0.71, 2.06, 0.35, 0.11, 0.11, 0.11);
+      shade(guide, 0.3, 0.1, 0.72, 0.38); guide.position.set(7.1, groundY(7.1, 0), 0.6); caravan.add(guide);
+      bake(guideBody, false, true);
+
+      /* 3. Campfire & Atmospheric Particles / Night Sky */
+      const fire = new T.Group(); fire.position.set(4, 0.2, 3); scene.add(fire);
+      const flame = mesh(fire, coneGeo, emberMat, 0, 0.6, 0, 0.7, 1.2, 0.7);
+      const logs = new T.Group(); fire.add(logs);
+      for (let k = 0; k < 3; k++) { const l = mesh(logs, boxGeo, leather, 0, 0.08, 0, 1.15, 0.16, 0.18); l.rotation.y = k * 1.05; }
+      bake(logs);
+      const glow = new T.PointLight('#FFAD55', 1.6, 12); glow.position.set(4, 2.2, 3); scene.add(glow);
+
+      const dustGeo = own(new T.BufferGeometry()), dustPos = new Float32Array(120 * 3), dustBase = new Float32Array(120 * 3);
+      for (let i = 0; i < dustPos.length; i += 3) { dustBase[i] = random() * 44 - 22; dustBase[i + 1] = 0.15 + random() * 4.5; dustBase[i + 2] = random() * 24 - 12; }
       dustGeo.setAttribute('position', new T.BufferAttribute(dustPos, 3));
-      const dustMat = own(new T.PointsMaterial({ color:'#FCE4B2', size:.12, transparent:true, opacity:.38, depthWrite:false }));
+      const dustMat = own(new T.PointsMaterial({ color:'#FCE4B2', size:0.14, transparent:true, opacity:0.35, depthWrite:false }));
       const dust = new T.Points(dustGeo, dustMat); scene.add(dust);
-      const starGeo = own(new T.BufferGeometry()), starPos = new Float32Array(96 * 3);
-      for (let i = 0; i < starPos.length; i += 3) { starPos[i] = random() * 54 - 27; starPos[i + 1] = 8.5 + random() * 14.5; starPos[i + 2] = -34 - random() * 18; }
+
+      const starGeo = own(new T.BufferGeometry()), starPos = new Float32Array(110 * 3);
+      for (let i = 0; i < starPos.length; i += 3) { starPos[i] = random() * 64 - 32; starPos[i + 1] = 7.5 + random() * 17; starPos[i + 2] = -36 - random() * 20; }
       starGeo.setAttribute('position', new T.BufferAttribute(starPos, 3));
-      const starMat = own(new T.PointsMaterial({ color:'#FFF3C4', size:2.2, sizeAttenuation:false, transparent:true, opacity:.88, depthWrite:false, fog:false }));
-      const stars = new T.Points(starGeo, starMat); stars.visible = false; scene.add(stars);
-      const moon = new T.Group(), moonDisc = new T.Mesh(discGeo, own(new T.MeshBasicMaterial({ color:'#FFF6DC', fog:false }))), moonCut = new T.Mesh(discGeo, own(new T.MeshBasicMaterial({ color:'#162541', fog:false })));
-      moonDisc.scale.set(1.55, 1.55, 1); moonCut.position.set(.56, .24, .03); moonCut.scale.set(1.38, 1.38, 1);
-      const moonHalo = new T.Mesh(discGeo, own(new T.MeshBasicMaterial({ color:'#AFCBFF', transparent:true, opacity:.16, depthWrite:false, fog:false }))); moonHalo.position.z = -.04; moonHalo.scale.set(2.9, 2.9, 1);
-      moon.add(moonHalo, moonDisc, moonCut); moon.position.set(10.5, 14.5, -40); moon.lookAt(camera.position); moon.visible = false; scene.add(moon);
-      const fire = new T.Group(); fire.position.set(4, .3, 3); scene.add(fire);
-      const flame = mesh(fire, own(new T.ConeGeometry(.35, 1.2, 6)), own(new T.MeshBasicMaterial({ color:'#FFAD48' })), 0, .6, 0, 1, 1, 1);
-      mesh(fire, boxGeo, leather, 0, .1, 0, 1, .16, .16).rotation.y = .4;
-      const glow = new T.PointLight('#FFAD55', 1.5, 11); glow.position.set(4, 2, 3); scene.add(glow);
+      const starMat = own(new T.PointsMaterial({ color:'#FFF3C4', size:2.3, sizeAttenuation:false, transparent:true, opacity:0.88, depthWrite:false, fog:false }));
+      const starsBg = new T.Points(starGeo, starMat); starsBg.visible = false; scene.add(starsBg);
+      const moon = new T.Group(), moonDisc = new T.Mesh(discGeo, matBasic('#FFF6DC', { fog:false })), moonCut = new T.Mesh(discGeo, matBasic('#14203C', { fog:false }));
+      moonDisc.scale.set(1.5, 1.5, 1); moonCut.position.set(0.55, 0.24, 0.03); moonCut.scale.set(1.34, 1.34, 1);
+      const moonHalo = new T.Mesh(discGeo, matBasic('#AFCBFF', { transparent:true, opacity:0.16, depthWrite:false, fog:false })); moonHalo.position.z = -0.04; moonHalo.scale.set(2.9, 2.9, 1);
+      moon.add(moonHalo, moonDisc, moonCut); moon.position.set(11, 14.5, -42); moon.lookAt(camDayPos); moon.visible = false; scene.add(moon);
+
+      /* 4. Batched 3D Sub-Scene Groups (low draw counts for fast mobile GPU) */
+      /* 4A. Dunes: twin beveled lanes baked + 5 pooled batched slots */
+      const dunesG = new T.Group(); dunesG.visible = false; scene.add(dunesG);
+      const dunesRails = new T.Group(); dunesG.add(dunesRails);
+      [-1.7, 2.2].forEach(z => {
+        mesh(dunesRails, boxGeo, litSand, 0, 0.14, z, 56, 0.32, 2.5);
+        mesh(dunesRails, boxGeo, stone, 0, 0.24, z + 1.24, 56, 0.14, 0.16);
+        mesh(dunesRails, boxGeo, stone, 0, 0.24, z - 1.24, 56, 0.14, 0.16);
+      });
+      bake(dunesRails, true, false);
+      const dunesPool = [];
+      for (let i = 0; i < 5; i++) {
+        const grp = new T.Group(); grp.visible = false; dunesG.add(grp);
+        const soft = new T.Group(), pit = mesh(soft, discGeo, darkSand, 0, 0.05, 0, 1.45, 0.9, 1); pit.rotation.x = -Math.PI / 2;
+        const rimR = mesh(soft, ringGeo, pitRingMat, 0, 0.08, 0, 1.6, 1.0, 1); rimR.rotation.x = -Math.PI / 2;
+        mesh(soft, trunkGeo, leather, 0, 0.95, -0.65, 0.45, 1.9, 0.45);
+        mesh(soft, coneGeo, crimson, 0.28, 1.62, -0.65, 0.6, 0.72, 0.26).rotation.z = -Math.PI / 2;
+        bake(soft, false, true);
+        const waterP = new T.Group();
+        mesh(waterP, smoothGeo, leather, 0, 0.72, 0, 0.45, 0.6, 0.35);
+        mesh(waterP, smoothGeo, blue, 0, 1.25, 0, 0.25, 0.25, 0.25);
+        bake(waterP, false, true);
+        const coinP = new T.Group();
+        for (let j = 0; j < 3; j++) mesh(coinP, trunkGeo, gold, (j - 1) * 0.26, 0.38 + (j === 1 ? 0.18 : 0), 0, 1.5, 0.22, 1.5);
+        bake(coinP, false, true);
+        grp.add(soft, waterP, coinP); dunesPool.push({ grp, soft, waterP, coinP });
+      }
+
+      /* 4B. Sandstorm: sculpted stratified shelter bluff + sweeping wind ribbons */
+      const stormG = new T.Group(); stormG.visible = false; scene.add(stormG);
+      const sRock = new T.Group(); stormG.add(sRock);
+      mesh(sRock, boxGeo, canyonMat, 0.4, 1.1, 0, 3.8, 2.2, 3.0);
+      mesh(sRock, boxGeo, rock, -0.6, 2.3, 0.2, 3.1, 1.1, 2.5);
+      mesh(sRock, boxGeo, canyonLit, -1.1, 3.0, 0.2, 2.6, 0.45, 2.3);
+      mesh(sRock, ballGeo, rock, 1.3, 0.75, 1.1, 1.2, 0.9, 1.0);
+      mesh(sRock, boxGeo, stone, -1.8, 1.35, -0.3, 1.6, 2.7, 1.6);
+      bake(sRock, true, true); sRock.position.set(14, -0.1, -1.2);
+      const stormGustMat = matBasic('#E8A666', { transparent:true, opacity:0.46, depthWrite:false });
+      const sGusts = [];
+      for (let i = 0; i < 4; i++) {
+        const g = new T.Group(); g.visible = false; stormG.add(g);
+        for (let k = 0; k < 3; k++) mesh(g, boxGeo, k % 2 ? emberMat : stormGustMat, (k - 1) * 1.4, 0.8 + k * 0.55, (k - 1) * 1.1, 6.2, 0.14, 0.42);
+        bake(g); sGusts.push(g);
+      }
+
+      /* 4C. Canyon: stratified rim ledges flanking the deep gorge + 3 batched bridges */
+      const canyonG = new T.Group(); canyonG.visible = false; scene.add(canyonG);
+      const canyonWalls = new T.Group(); canyonG.add(canyonWalls);
+      for (let i = -3; i <= 3; i++) {
+        mesh(canyonWalls, boxGeo, Math.abs(i) % 2 ? canyonMat : canyonLit, i * 4.5, -0.6, -4.4, 4.7, 1.6, 1.9);
+        mesh(canyonWalls, boxGeo, Math.abs(i) % 2 ? canyonLit : rock, i * 4.5, -0.6, 2.8, 4.7, 1.5, 1.8);
+      }
+      [-1, 1].forEach(sd => {
+        mesh(canyonWalls, boxGeo, canyonMat, sd * 14.5, 1.5, -1, 6, 4.5, 16);
+        mesh(canyonWalls, boxGeo, canyonLit, sd * 13, 3.8, -1, 4.2, 0.9, 14);
+      });
+      bake(canyonWalls, true, true);
+      const ledgeGroups = [];
+      for (let i = 0; i < 3; i++) {
+        const lg = new T.Group(); lg.visible = false; canyonG.add(lg);
+        const slab = new T.Group(); lg.add(slab);
+        mesh(slab, boxGeo, rock, 0, 0.2, 0, 3.6, 1.1, 2.6);
+        mesh(slab, boxGeo, canyonLit, 0, 0.85, 0, 3.8, 0.25, 2.7);
+        bake(slab, true, true);
+        const cairn = new T.Group(); lg.add(cairn);
+        mesh(cairn, smoothGeo, stone, 0, 1.25, 0, 0.55, 0.25, 0.45);
+        mesh(cairn, smoothGeo, stone, 0, 1.62, 0, 0.4, 0.2, 0.35);
+        mesh(cairn, smoothGeo, litSand, 0, 1.92, 0, 0.25, 0.16, 0.22);
+        bake(cairn, false, true);
+        const crack = new T.Group(); lg.add(crack);
+        mesh(crack, boxGeo, ink, -0.45, 0.99, 0, 1.4, 0.05, 0.14).rotation.y = 0.45;
+        mesh(crack, boxGeo, ink, 0.45, 0.99, 0.15, 1.2, 0.05, 0.14).rotation.y = -0.5;
+        bake(crack);
+        ledgeGroups.push({ lg, slab, cairn, crack });
+      }
+
+      /* 4D. Stars: 3D Orion constellation + Sirius / Aldebaran / Procyon beacons */
+      const starsG = new T.Group(); starsG.visible = false; scene.add(starsG);
+      const skyOrbGeo = own(new T.SphereGeometry(0.18, 10, 8));
+      const oriCoords = [[-30, -38], [26, -34], [-26, 40], [30, 36], [-10, 2], [0, -1], [10, -4]];
+      const oriMeshes = oriCoords.map(() => mesh(starsG, skyOrbGeo, matBasic('#DCE6FF', { fog:false }), 0, 0, 0, 1.1, 1.1, 1.1));
+      const oriLineGeo = own(new T.BufferGeometry());
+      oriLineGeo.setAttribute('position', new T.BufferAttribute(new Float32Array(36), 3));
+      const oriLines = new T.LineSegments(oriLineGeo, own(new T.LineBasicMaterial({ color:'#7E90C8', transparent:true, opacity:0.6, fog:false })));
+      starsG.add(oriLines);
+      const beltRayGeo = own(new T.BufferGeometry());
+      beltRayGeo.setAttribute('position', new T.BufferAttribute(new Float32Array(6), 3));
+      const beltRay = new T.Line(beltRayGeo, own(new T.LineBasicMaterial({ color:'#F7E7A6', transparent:true, opacity:0.85, fog:false })));
+      beltRay.visible = false; starsG.add(beltRay);
+      const candStars = [
+        { id:'sirius', m:mesh(starsG, own(new T.OctahedronGeometry(0.42, 0)), matBasic('#EAF4FF', { fog:false }), 0, 0, 0, 1.2, 1.2, 1.2), halo:mesh(starsG, ringGeo, matBasic('#9FD8FF', { transparent:true, opacity:0.7, side:T.DoubleSide, fog:false }), 0, 0, 0, 1.1, 1.1, 1) },
+        { id:'alde', m:mesh(starsG, own(new T.OctahedronGeometry(0.32, 0)), matBasic('#FFC59A', { fog:false }), 0, 0, 0, 1, 1, 1), halo:mesh(starsG, ringGeo, matBasic('#F0A070', { transparent:true, opacity:0.55, side:T.DoubleSide, fog:false }), 0, 0, 0, 0.9, 0.9, 1) },
+        { id:'proc', m:mesh(starsG, own(new T.OctahedronGeometry(0.32, 0)), matBasic('#FFF2C2', { fog:false }), 0, 0, 0, 1, 1, 1), halo:mesh(starsG, ringGeo, matBasic('#F7E7A6', { transparent:true, opacity:0.55, side:T.DoubleSide, fog:false }), 0, 0, 0, 0.9, 0.9, 1) }
+      ];
+
+      /* 4E. Mirage: 3 batched oasis sites + bird flocks + track markers */
+      const mirageG = new T.Group(); mirageG.visible = false; scene.add(mirageG);
+      const mirageSites = [], birdMat = matBasic('#2B1D14');
+      for (let k = 0; k < 3; k++) {
+        const mg = new T.Group(), sx = (k - 1) * 7.2, sz = -3.8;
+        mg.position.set(sx, groundY(sx, sz), sz); mirageG.add(mg);
+        const wPool = mesh(mg, discGeo, waterMat, 0, 0.08, 0, 2.3, 1.1, 1); wPool.rotation.x = -Math.PI / 2;
+        const pGroup = new T.Group(); mg.add(pGroup);
+        palm(pGroup, -1.2, -0.4, 0.55); palm(pGroup, 1.1, -0.2, 0.45);
+        bake(pGroup, false, true);
+        const birds = new T.Group(); birds.position.y = 4.2; mg.add(birds);
+        for (let b = 0; b < 3; b++) mesh(birds, boxGeo, birdMat, (b - 1) * 1.1, b * 0.25, b * 0.3, 0.55, 0.06, 0.14).rotation.z = 0.2;
+        bake(birds);
+        const gp1 = mesh(mg, discGeo, matBasic('#9FE0F7', { transparent:true, opacity:0.7, depthWrite:false }), 0, 0.35, 0, 2.4, 1.1, 1); gp1.rotation.x = -Math.PI / 2;
+        mirageSites.push({ mg, wPool, pGroup, birds, ghost:gp1 });
+      }
+      const trackDots = new T.InstancedMesh(discGeo, darkSand, 6); own(trackDots.geometry);
+      mirageG.add(trackDots);
+
+      /* 4F. Raid: 4 batched mounted raiders with sculpted horses, red-veiled turbans, cloaks, shields & spears */
+      const raidG = new T.Group(); raidG.visible = false; scene.add(raidG);
+      const raiders = [];
+      for (let i = 0; i < 4; i++) {
+        const rg = new T.Group(); raidG.add(rg);
+        mesh(rg, smoothGeo, leather, 0, 0.9, 0, 0.96, 0.46, 0.36, true);
+        mesh(rg, smoothGeo, leather, -0.68, 1.28, 0, 0.28, 0.48, 0.22, true).rotation.z = 0.42;
+        mesh(rg, smoothGeo, leather, -0.94, 1.54, 0, 0.28, 0.16, 0.15, true).rotation.z = 0.45;
+        [-1, 1].forEach(z => mesh(rg, earGeo, leather, -0.78, 1.69, z * 0.08, 0.5, 0.4, 0.5));
+        [[-0.48, -0.22], [-0.48, 0.22], [0.5, -0.22], [0.5, 0.22]].forEach(([x, z]) => mesh(rg, legGeo, leather, x, 0.42, z, 0.9, 1.15, 0.9, true));
+        mesh(rg, trunkGeo, ink, 0.96, 0.88, 0, 0.45, 0.72, 0.45).rotation.z = 0.35;
+        /* rider + fluttering dark crimson desert robe, veil & shield */
+        mesh(rg, trunkGeo, crimson, 0, 1.58, 0, 1.18, 0.85, 1.18, true);
+        mesh(rg, boxGeo, ink, 0.34, 1.54, 0, 0.14, 0.68, 0.4, true).rotation.z = -0.35;
+        mesh(rg, smoothGeo, skinMat, 0, 2.08, 0, 0.22, 0.24, 0.22, true);
+        mesh(rg, smoothGeo, crimson, 0, 2.2, 0, 0.28, 0.19, 0.28, true);
+        mesh(rg, boxGeo, gold, -0.1, 2.02, 0, 0.22, 0.12, 0.34);
+        mesh(rg, own(new T.CylinderGeometry(0.28, 0.28, 0.06, 10)), mat('#6E3524'), -0.12, 1.6, 0.36).rotation.x = Math.PI / 2;
+        mesh(rg, trunkGeo, ink, -0.36, 2.08, 0.24, 0.22, 2.6, 0.22, true).rotation.z = 0.32;
+        shade(rg, 0.2, 0.1, 1.35, 0.55); bake(rg, false, true);
+        rg.position.set(3.5 + i * 2.7, groundY(3.5 + i * 2.7, -5.5) + 1.8, -5.5 + (i % 2) * 0.9);
+        raiders.push(rg);
+      }
+
+      const carWidth = 4.3 + Math.max(0, count - 1) * 2.55, carCenter = (7.7 + 3.4 - Math.max(0, count - 1) * 2.55) / 2;
+      const projV = new T.Vector3(), laneRef = { cur:1 };
       const owner = {
         mount(cv) { if (host) { host.appendChild(cv); cv.classList.add('dz3-canvas'); } },
         lose() { stop(); }, onLost() { stop(); }
@@ -191,20 +451,131 @@
       function clearHost() { if (host) { host.classList.remove('dz3-ready'); host = null; } }
       function dispose() {
         if (dead) return; dead = true; cancelAnimationFrame(raf); clearHost(); X.glsRelease(owner);
-        if (X.GLS.cv) X.GLS.cv.classList.remove('dz3-canvas');
+        if (X.GLS && X.GLS.cv) X.GLS.cv.classList.remove('dz3-canvas');
         resources.forEach(v => v.dispose()); resources.clear(); scene.clear();
       }
+      function setCam(kind, nowShake) {
+        if (kind === 'stars') camera.position.set(0, 6.2, 48);
+        else if (kind === 'mirage') camera.position.set(0, 8.2, 24);
+        else if (kind === 'sstorm') camera.position.set(0, 9.5, 22);
+        else if (kind === 'canyon') camera.position.set(0, 18.5, 21);
+        else camera.position.set(0, 17, 25);
+        if (nowShake > 0) { camera.position.x += Math.sin(time * 55) * nowShake; camera.position.y += Math.cos(time * 47) * nowShake * 0.6; }
+        camera.lookAt(0, kind === 'stars' ? 6.2 : kind === 'mirage' ? 1.8 : kind === 'sstorm' ? 0.9 : 0, kind === 'mirage' ? -4 : 0);
+        camera.updateMatrixWorld(true);
+      }
+      function updateDunes(z) {
+        const ev = z.ev || [], t = z.tNow || 0, D = z.dur || 3.6;
+        const lane = z.laneVal != null ? z.laneVal : 1;
+        laneRef.cur += (lane - laneRef.cur) * 0.18;
+        const viewW = camera.right - camera.left;
+        let used = 0;
+        for (let i = 0; i < ev.length && used < dunesPool.length; i++) {
+          const e = ev[i]; if (e.done) continue;
+          const p = (t - e.t) / D;
+          if (p < -0.15 || p > 1.15) continue;
+          const slot = dunesPool[used++], x = (0.5 - p) * viewW * 0.98, lz = e.lane === 0 ? -1.7 : 2.2;
+          slot.grp.visible = true; slot.grp.position.set(x, groundY(x, lz) + 0.04, lz);
+          slot.soft.visible = e.kind === 'soft'; slot.waterP.visible = e.kind === 'water'; slot.coinP.visible = e.kind === 'coin';
+          if (e.kind === 'water' || e.kind === 'coin') { slot.grp.rotation.y = time * 2.2 + i; slot.grp.position.y += Math.sin(time * 4 + i) * 0.12; }
+        }
+        for (let i = used; i < dunesPool.length; i++) dunesPool[i].grp.visible = false;
+      }
+      function updateStorm(z) {
+        const prog = z.progress || 0, rx = 9.5 - prog * 5.8;
+        sRock.position.set(rx, groundY(rx, -1.2), -1.2);
+        const t = z.tNow || 0, gusts = z.gusts || [];
+        let gi = 0;
+        for (let i = 0; i < gusts.length && gi < sGusts.length; i++) {
+          const gu = gusts[i];
+          if (gu.warn && t >= gu.t && t <= gu.hit + 1.1) {
+            const p = (t - gu.t) / (gu.hit - gu.t + 1.0), x = 16 - p * 34;
+            sGusts[gi].visible = true; sGusts[gi].position.set(x, 0.3, Math.sin(time * 3 + i) * 1.4);
+            gi++;
+          }
+        }
+        for (let i = gi; i < sGusts.length; i++) sGusts[i].visible = false;
+      }
+      function updateCanyon(z) {
+        const c = z.canyon; if (!c) return;
+        const n = c.n || 2;
+        for (let i = 0; i < 3; i++) {
+          const l = ledgeGroups[i];
+          if (i >= n) { l.lg.visible = false; continue; }
+          l.lg.visible = true;
+          const x = n === 2 ? (i === 0 ? -4.2 : 4.2) : (i - 1) * 5.6;
+          let y = -0.35, rz = 0;
+          if (c.picked === i && !c.ok) { const el = Math.max(0, (performance.now() - (DZS.t0 || 0)) / 1000 - (c.hopAt || 0)); y -= Math.min(8, el * el * 14); rz = el * 0.45; }
+          l.lg.position.set(x, y, -0.8); l.lg.rotation.z = rz;
+          l.cairn.visible = i === c.safe; l.crack.visible = i !== c.safe;
+        }
+      }
+      function updateStars(z) {
+        const st = z.stars; if (!st) return;
+        const vw = camera.right - camera.left, vh = camera.top - camera.bottom;
+        const mapP = (sx, sy) => {
+          const ca = Math.cos(st.ang), sa = Math.sin(st.ang), dx = sx * 1.35, dy = sy * 1.35;
+          const px = 150 + dx * ca - dy * sa, py = 104 + dx * sa + dy * ca;
+          return [camera.left + (px / 300) * vw, 6.2 + (0.5 - py / 250) * vh * 0.85, -18];
+        };
+        const oPts = st.ori.map(([x, y]) => mapP(x, y)), bPts = st.belt.map(([x, y]) => mapP(x, y));
+        oriCoords.forEach((_, i) => { const wP = i < 4 ? oPts[i] : bPts[i - 4]; oriMeshes[i].position.set(wP[0], wP[1], wP[2]); });
+        const segs = [[0, 4], [4, 2], [4, 6], [6, 3], [6, 1], [1, 0]];
+        const lp = oriLineGeo.attributes.position.array;
+        for (let i = 0; i < segs.length; i++) {
+          const a = oriMeshes[segs[i][0]].position, b = oriMeshes[segs[i][1]].position;
+          lp[i * 6] = a.x; lp[i * 6 + 1] = a.y; lp[i * 6 + 2] = a.z; lp[i * 6 + 3] = b.x; lp[i * 6 + 4] = b.y; lp[i * 6 + 5] = b.z;
+        }
+        oriLineGeo.attributes.position.needsUpdate = true;
+        candStars.forEach((cs, i) => {
+          const sc = st.cand[i], wp = mapP(sc.x, sc.y);
+          cs.m.position.set(wp[0], wp[1], wp[2]); cs.m.rotation.z = time * 0.7;
+          cs.halo.position.set(wp[0], wp[1], wp[2] + 0.1);
+          const pickGlow = st.picked === sc.id ? (st.ok ? '#7CE08E' : '#F07A6A') : (i === 0 ? '#9FD8FF' : i === 1 ? '#F0A070' : '#F7E7A6');
+          cs.halo.material.color.set(pickGlow);
+        });
+        beltRay.visible = !!st.hint;
+        if (beltRay.visible) {
+          const b0 = mapP(-120, 35), b1 = mapP(120, -37), rp = beltRayGeo.attributes.position.array;
+          rp[0] = b0[0]; rp[1] = b0[1]; rp[2] = b0[2]; rp[3] = b1[0]; rp[4] = b1[1]; rp[5] = b1[2];
+          beltRayGeo.attributes.position.needsUpdate = true;
+        }
+      }
+      function updateMirage(z) {
+        const m = z.mirage; if (!m) return;
+        for (let k = 0; k < 3; k++) {
+          const s = mirageSites[k], isReal = k === m.real;
+          s.birds.visible = isReal; s.birds.rotation.y = time * 0.8;
+          s.ghost.visible = !isReal; s.wPool.visible = isReal;
+          s.pGroup.position.y = isReal ? 0 : 0.25 + Math.sin(time * 3.5 + k) * 0.16;
+          s.pGroup.scale.y = isReal ? 1 : 0.92 + Math.sin(time * 5 + k) * 0.08;
+        }
+        const tx = (m.real - 1) * 7.2;
+        for (let k = 0; k < 6; k++) {
+          const f = (k + 1) / 7, x = -4 + (tx + 4) * f, zz = 2 - f * 5.6;
+          stamp.position.set(x, groundY(x, zz) + 0.05, zz); stamp.rotation.set(-Math.PI / 2, 0, 0); stamp.scale.set(0.24, 0.16, 1); stamp.updateMatrix();
+          trackDots.setMatrixAt(k, stamp.matrix);
+        }
+        trackDots.instanceMatrix.needsUpdate = true;
+      }
+      function updateRaid(z) {
+        const ch = z.raid && z.raid.choice, flee = ch === 'run' || ch === 'pay';
+        for (let i = 0; i < raiders.length; i++) {
+          const rg = raiders[i], baseX = 3.5 + i * 2.7;
+          const x = flee ? baseX + Math.min(24, (performance.now() - DZS.t0) * 0.01) : baseX;
+          rg.position.set(x, groundY(x, -5.5) + 1.8 + Math.abs(Math.sin(time * 9 + i)) * (flee ? 0.35 : 0.14), -5.5 + (i % 2) * 0.9);
+        }
+      }
+
       function frame(now) {
         if (dead) return;
         if (VG !== voyage || phase !== 'sea' || !V3.pref() || !document.getElementById('dz48')) { stop(); return; }
         raf = requestAnimationFrame(guardedFrame);
         if (now - last < 33 || document.hidden) return;
-        const dt = Math.min(.07, (now - (last || now)) / 1000); last = now;
+        const dt = Math.min(0.07, (now - (last || now)) / 1000); last = now;
         const active = DZS && !DZS.done, kind = active ? DZS.kind : '', combat = active && DZS.combat;
-        /* Stars/mirages have meaningful precise SVG targets: their carefully
-           drawn sky stays unobstructed. The next frame returns to the road. */
-        const stage = active && /^(dunes|sstorm|canyon)$/.test(kind);
-        const next = combat || (active && !stage) ? null : document.getElementById(stage ? 'dzss' : 'dzpan');
+        const stage = active && /^(dunes|sstorm|canyon|stars|mirage|raid)$/.test(kind);
+        const next = combat ? null : document.getElementById(stage ? 'dzss' : 'dzpan');
         if (!next || !next.isConnected || $('#voy').hidden) { if (host) { clearHost(); X.glsRelease(owner); } return; }
         if (host !== next) { clearHost(); host = next; renderer = X.glsClaim(owner); if (!renderer) { stop(); return; } owner.mount(X.GLS.cv); w = 0; }
         const nw = host.clientWidth, nh = host.clientHeight;
@@ -214,69 +585,108 @@
           camera.left = -viewW / 2; camera.right = viewW / 2; camera.top = viewW * h / w / 2; camera.bottom = -camera.top;
           camera.updateProjectionMatrix(); renderer.setPixelRatio(Math.min(X.weak && X.weak() ? 1.5 : 2, window.devicePixelRatio || 1)); renderer.setSize(w, h, false);
         }
+        const hitShk = kind === 'sstorm' && DZS && (DZS.tNow - (DZS.lastHitAt || -9)) < 0.45 ? 0.25 : 0;
+        setCam(kind, hitShk);
+
+        ground.geometry = kind === 'canyon' ? canyonTerrain : terrain;
+        roadWorld.visible = !stage;
+        stones.visible = stoneShadows.visible = !stage || kind === 'dunes' || kind === 'sstorm';
+        dunesG.visible = kind === 'dunes'; stormG.visible = kind === 'sstorm'; canyonG.visible = kind === 'canyon';
+        starsG.visible = kind === 'stars'; mirageG.visible = kind === 'mirage'; raidG.visible = kind === 'raid';
+
         mode = kind || voyage.tod;
-        const night = voyage.tod === 'night', dusk = voyage.tod === 'dusk', storm = kind === 'sstorm';
+        const night = kind ? kind === 'stars' : voyage.tod === 'night', dusk = kind ? kind === 'raid' : voyage.tod === 'dusk', storm = kind === 'sstorm';
         const key = mode + (storm ? 's' : '');
         if (key !== skyKey) {
-          skyKey = key; scene.background = new T.Color(storm ? '#D5A475' : night ? '#162541' : dusk ? '#D9947A' : '#AFCFE0');
-          scene.fog.color.set(storm ? '#D5A475' : night ? '#293B53' : dusk ? '#D7A27E' : '#EACB9E');
-          scene.fog.near = storm ? 9 : 35; scene.fog.far = storm ? 35 : 90;
-          hemi.color.set(night ? '#8AABD7' : '#FFF4D8'); hemi.intensity = night ? .85 : 1.1;
-          sun.color.set(night ? '#A4BFE5' : dusk ? '#FFB276' : '#FFE3AA'); sun.intensity = night ? .6 : 1.15;
-          sun.position.set(dusk ? 25 : -18, night ? 15 : dusk ? 9 : 25, 12);
-          stars.visible = night && !storm; moon.visible = night && !storm;
+          skyKey = key;
+          const bg = storm ? '#BF7A46' : night ? '#111C38' : dusk ? '#C97A5C' : '#96C7DE';
+          const fg = storm ? '#CA8952' : night ? '#1D2D52' : dusk ? '#CF8B68' : '#E8C696';
+          scene.background = new T.Color(bg);
+          scene.fog.color.set(fg); scene.fog.near = storm ? 11 : 38; scene.fog.far = storm ? 38 : 96;
+          skyUni.uTop.value.set(storm ? '#944D24' : night ? '#0A1128' : dusk ? '#4C3D6E' : '#6AAED4');
+          skyUni.uBot.value.set(storm ? '#DC9D60' : night ? '#26345E' : dusk ? '#E99B62' : '#F2D9AE');
+          skyUni.uSunC.value.set(storm ? '#F2B870' : night ? '#94B8F0' : dusk ? '#FFB462' : '#FFF3C4');
+          skyUni.uSunP.value.set(dusk ? 0.8 : 0.72, night ? 0.8 : dusk ? 0.46 : 0.72);
+          hemi.color.set(night ? '#7C9ED0' : '#FFF0D4'); hemi.intensity = night ? 0.55 : storm ? 0.58 : 0.64;
+          sun.color.set(night ? '#A8C4EA' : dusk ? '#FFB070' : '#FFE4BA'); sun.intensity = night ? 0.45 : storm ? 0.65 : 0.86;
+          sun.position.set(dusk ? 22 : -16, night ? 16 : dusk ? 10 : 26, 14);
+          starsBg.visible = night && !storm; moon.visible = night && !storm;
         }
-        if (stars.visible && !reduce) starMat.opacity = .74 + .18 * Math.sin(time * 2.1);
-        const stormCar = kind === 'sstorm' && document.getElementById('scar');
-        const moving = stage ? !DZS.done && !(stormCar && stormCar.classList.contains('kneel')) : voyage.dzStage === 'walk';
+        if (starsBg.visible && !reduce) starMat.opacity = 0.76 + 0.18 * Math.sin(time * 2.1);
+
+        const moving = stage ? !DZS.done && !(kind === 'sstorm' && DZS.hold) && (kind === 'dunes' || kind === 'sstorm') : voyage.dzStage === 'walk';
         if (!reduce) time += dt;
-        const pace = moving ? 1 : .15, march = moving && !reduce;
-        for (let i = 0; i < props.length; i++) {
-          const p = props[i]; if (march) { p.x -= dt * 2; if (p.x < -40) p.x += 80; }
-          const y = groundY(p.x, p.z);
-          stamp.position.set(p.x, y + p.s * .4, p.z); stamp.scale.set(p.s, p.s * .7, p.s * .8); stamp.rotation.set(p.rx, p.ry, p.rz); stamp.updateMatrix(); stones.setMatrixAt(i, stamp.matrix);
-          stamp.position.set(p.x + .25, y + .035, p.z + .2); stamp.scale.set(p.s * 1.3, p.s * .7, 1); stamp.rotation.set(-Math.PI / 2, 0, 0); stamp.updateMatrix(); stoneShadows.setMatrixAt(i, stamp.matrix);
-        }
-        stones.instanceMatrix.needsUpdate = true; stoneShadows.instanceMatrix.needsUpdate = true;
-        for (let i = 0; i < animals.length; i++) {
-          const a = animals[i], state = K ? K.dk[i] : 2, walk = march && state > 0, t = time * 8 + i * 1.9;
-          a.body.position.y = walk ? Math.abs(Math.sin(t)) * .09 : Math.sin(time * 1.4 + i) * .025;
-          a.head.rotation.z = state === 0 ? -.35 : state === 1 ? -.15 : .02 * Math.sin(time * 1.5 + i);
-          a.packs.visible = state > 0;
-          for (let j = 0; j < 4; j++) a.legs[j].rotation.z = walk ? Math.sin(t + (j === 0 || j === 3 ? 0 : Math.PI)) * .3 : 0;
-          a.g.scale.y = state === 0 ? .72 : 1;
-        }
-        for (let i = 0; i < palms.length; i++) palms[i].rotation.z = reduce ? 0 : Math.sin(time * 1.3 + i) * (storm ? .13 : .025);
-        guideBody.position.y = march ? Math.abs(Math.sin(time * 8)) * .06 : 0;
-        for (let i = 0; i < 2; i++) guideLegs[i].rotation.z = march ? Math.sin(time * 8 + i * Math.PI) * .3 : 0;
-        caravan.visible = true;
-        const carNode = stage ? document.getElementById(kind === 'dunes' ? 'pcar' : kind === 'sstorm' ? 'scar' : 'ccar') : null;
-        if (carNode) {
-          const cw = carNode.offsetWidth, ch = carNode.offsetHeight, lane = carNode.dataset.lane || '', kneel = carNode.classList.contains('kneel');
-          if (targetCar.node !== carNode || targetCar.lane !== lane || targetCar.width !== w || targetCar.height !== h || targetCar.top !== carNode.offsetTop || targetCar.kneel !== kneel) {
-            targetCar.node = carNode; targetCar.lane = lane; targetCar.width = w; targetCar.height = h; targetCar.top = carNode.offsetTop; targetCar.kneel = kneel;
-            const left = carNode.offsetLeft - (kind === 'canyon' ? cw / 2 : 0), bottom = carNode.offsetTop + ch * .9;
-            const scale = Math.max(.25, cw / w * (camera.right - camera.left) / carWidth);
-            projection.set(0, 0, 0).project(camera);
-            const groundZ = (1 - bottom / h * 2 - projection.y) * camera.top / (-17 / Math.hypot(17, 25));
-            caravan.scale.set(scale, scale * (kneel ? .6 : 1), scale);
-            caravan.position.set(camera.left + (left + cw / 2) / w * (camera.right - camera.left) - carCenter * scale, 0, groundZ);
+        const pace = moving ? 1.1 : 0.14, march = moving && !reduce;
+        if (march && !reduce) sandBump.offset.x = (sandBump.offset.x + dt * 0.42) % 1;
+
+        if (stones.visible) {
+          for (let i = 0; i < props.length; i++) {
+            const p = props[i]; if (march) { p.x -= dt * 2.2; if (p.x < -38) p.x += 76; }
+            const y = groundY(p.x, p.z);
+            stamp.position.set(p.x, y + p.s * 0.28, p.z); stamp.scale.set(p.s, p.s * 0.68, p.s * 0.8); stamp.rotation.set(p.rx, p.ry, p.rz); stamp.updateMatrix(); stones.setMatrixAt(i, stamp.matrix);
+            stamp.position.set(p.x + 0.25, y + 0.04, p.z + 0.2); stamp.scale.set(p.s * 1.25, p.s * 0.65, 1); stamp.rotation.set(-Math.PI / 2, 0, 0); stamp.updateMatrix(); stoneShadows.setMatrixAt(i, stamp.matrix);
           }
-        } else {
-          targetCar.node = null; caravan.scale.setScalar(1); caravan.position.set(-carCenter, 0, 0);
+          stones.instanceMatrix.needsUpdate = true; stoneShadows.instanceMatrix.needsUpdate = true;
         }
-        fire.visible = !stage && voyage.dzStage === 'camp'; glow.visible = fire.visible;
-        flame.scale.y = 1 + Math.sin(time * 13) * .15; glow.intensity = 1.4 + Math.sin(time * 11) * .15;
-        for (let i = 0; i < dustPos.length; i += 3) { dustPos[i] = ((dustBase[i] + 20 - time * (storm ? 8 : pace)) % 40 + 40) % 40 - 20; dustPos[i + 1] = dustBase[i + 1] + Math.sin(time + i) * .08; dustPos[i + 2] = dustBase[i + 2]; }
-        dustGeo.attributes.position.needsUpdate = true; dustMat.opacity = storm ? .65 : moving ? .32 : .12;
+        const stormCar = kind === 'sstorm' && document.getElementById('scar');
+        const kneel = !!(stormCar && stormCar.classList.contains('kneel')) || !!(DZS && DZS.hold);
+        for (let i = 0; i < animals.length; i++) {
+          const a = animals[i], state = K ? K.dk[i] : 2, walk = march && state > 0 && !kneel, t = time * 8 + i * 1.9;
+          a.tarp.visible = kneel && state > 0; a.packs.visible = state > 0 && !kneel;
+          if (kneel) {
+            a.g.position.y = groundY(a.x, 0) - 0.5;
+            a.body.position.y = 0;
+            a.head.rotation.z = -0.25 + Math.sin(time * 2 + i) * 0.03;
+            for (let j = 0; j < 4; j++) a.legs[j].rotation.z = (j < 2 ? -1 : 1) * 1.12;
+          } else {
+            a.g.position.y = groundY(a.x, 0) - (state === 0 ? 0.34 : 0);
+            a.body.position.y = walk ? Math.abs(Math.sin(t)) * 0.09 : Math.sin(time * 1.4 + i) * 0.025;
+            a.head.rotation.z = state === 0 ? -0.46 : state === 1 ? -0.18 : 0.03 * Math.sin(time * 1.5 + i);
+            for (let j = 0; j < 4; j++) a.legs[j].rotation.z = state === 0 ? (j < 2 ? -0.7 : 0.7) : walk ? Math.sin(t + (j === 0 || j === 3 ? 0 : Math.PI)) * 0.32 : 0;
+          }
+          a.tail.rotation.z = Math.sin(time * 3 + i) * 0.14;
+        }
+        for (let i = 0; i < palms.length; i++) palms[i].rotation.z = reduce ? 0 : Math.sin(time * 1.3 + i) * (storm ? 0.14 : 0.03);
+        guideBody.position.y = kneel ? -0.35 : (march ? Math.abs(Math.sin(time * 8)) * 0.06 : 0);
+        for (let i = 0; i < 2; i++) guideLegs[i].rotation.z = kneel ? (i ? 0.65 : -0.65) : (march ? Math.sin(time * 8 + i * Math.PI) * 0.3 : 0);
+
+        if (kind === 'dunes' && DZS) updateDunes(DZS);
+        if (kind === 'sstorm' && DZS) updateStorm(DZS);
+        if (kind === 'canyon' && DZS) updateCanyon(DZS);
+        if (kind === 'stars' && DZS) updateStars(DZS);
+        if (kind === 'mirage' && DZS) updateMirage(DZS);
+        if (kind === 'raid' && DZS) updateRaid(DZS);
+
+        caravan.visible = true;
+        if (kind === 'dunes') {
+          const lz = laneRef.cur === 0 ? -1.7 : laneRef.cur === 1 ? 2.2 : (-1.7 + laneRef.cur * 3.9);
+          caravan.scale.setScalar(0.66); caravan.position.set(-5.8, 0.06, lz);
+        } else if (kind === 'sstorm') {
+          caravan.scale.setScalar(0.76); caravan.position.set(-4.4, 0.12, 1.4);
+        } else if (kind === 'canyon') {
+          caravan.scale.setScalar(0.68); caravan.position.set(-5.6, 0.05, 5.2);
+        } else if (kind === 'stars') {
+          caravan.scale.setScalar(0.56); caravan.position.set(-6.8, -0.55, 4.5);
+        } else if (kind === 'mirage') {
+          caravan.scale.setScalar(0.54); caravan.position.set(-6.5, 0.04, 5.2);
+        } else if (kind === 'raid') {
+          caravan.scale.setScalar(0.7); caravan.position.set(-4.5, 0.04, 4.2);
+        } else {
+          caravan.scale.setScalar(1); caravan.position.set(-carCenter, 0, 0);
+        }
+
+        fire.visible = (!stage && voyage.dzStage === 'camp') || kind === 'stars'; glow.visible = fire.visible;
+        flame.scale.y = 1 + Math.sin(time * 13) * 0.16; glow.intensity = 1.45 + Math.sin(time * 11) * 0.2;
+        for (let i = 0; i < dustPos.length; i += 3) {
+          dustPos[i] = ((dustBase[i] + 22 - time * (storm ? 11 : pace)) % 44 + 44) % 44 - 22;
+          dustPos[i + 1] = dustBase[i + 1] + Math.sin(time + i) * 0.1; dustPos[i + 2] = dustBase[i + 2];
+        }
+        dustGeo.attributes.position.needsUpdate = true; dustMat.opacity = storm ? 0.65 : moving ? 0.34 : 0.14;
         renderer.setClearColor(scene.background, 1); renderer.render(scene, camera);
         host.classList.add('dz3-ready');
       }
       const guardedFrame = now => { try { frame(now); } catch (e) { stop(); } };
-      /* Every subsequent frame uses the same guarded callback. A GPU/runtime
-         failure releases the view and immediately reveals the SVG fallback. */
-      const schedule = () => requestAnimationFrame(guardedFrame);
-      raf = schedule();
+      raf = requestAnimationFrame(guardedFrame);
       return { dispose };
     }
     return { start, stop, active:() => !!live };

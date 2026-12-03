@@ -1,7 +1,11 @@
   /* ================= heroes: pick one at the start, carry them on a Hearthstone-style plate ================= */
   let heroMode = 'free', heroSel = null;
   /* v40: heroes are code-drawn characters (CH40): a round face on the HUD plate, a bust on the pick cards */
-  const heroPic = (k, px, o) => '<span class="havw hav40" style="width:' + px + 'px;height:' + px + 'px">' + (CH40.icon('h_' + k, (o && o.mood) || 'neutral') || '<b>' + esc(HEROES[k].name[0]) + '</b>') + '</span>';
+  const heroPic = (k, px, o) => {
+    const mood = (o && o.mood) || 'neutral';
+    const a = typeof CH3D !== 'undefined' && CH3D.attrs ? CH3D.attrs('h_' + k, { mood, frame:'face', size:Math.max(72, px * 2) }) : '';
+    return '<span class="havw hav40" style="width:' + px + 'px;height:' + px + 'px"' + a + '>' + (CH40.icon('h_' + k, mood) || '<b>' + esc(HEROES[k].name[0]) + '</b>') + '</span>';
+  };
   const heroImg = (k, px, o) => heroPic(k, px, o);
   /* live character handles (dialogue, haggle, Senet coach, hero pick) go away with the sheet */
   let H3 = [];
@@ -14,14 +18,16 @@
     HERO_IDS.forEach(k => {
       const h = HEROES[k], on = k === heroSel, col = typeof CAST !== 'undefined' && CAST['h_' + k] ? CAST['h_' + k].color : '#D9A43A';
       const big = CH40.svg('h_' + k, { mood:on ? 'happy' : 'neutral', frame:'card' });
+      const ha = typeof CH3D !== 'undefined' && CH3D.attrs ? CH3D.attrs('h_' + k, { mood:on ? 'happy' : 'neutral', frame:'card', size:196 }) : '';
       s += '<button type="button" class="hero' + (on ? ' on' : '') + '" data-hero="' + k + '" style="--hc:' + col + '" aria-pressed="' + on + '">' +
-        '<span class="hbust" data-hb="' + k + '">' + (big || heroPic(k, 96)) + '</span><b>' + esc(h.name) + '</b><small>' + esc(h.title) + '</small>' +
+        '<span class="hbust" data-hb="' + k + '"' + ha + '>' + (big || heroPic(k, 96)) + '</span><b>' + esc(h.name) + '</b><small>' + esc(h.title) + '</small>' +
         '<span class="hlife" aria-label="' + (h.hearts || 3) + ' can">' + heartsHtml(h.hearts || 3, h.hearts || 3) + '</span><span class="hp1">' + ico('i-bolt', 14) + esc(h.passive) + '</span><span class="hp2"><em>' + ico('i-sun', 13) + ' ' + esc(h.power) + '</em>' + esc(h.pdesc) + '</span></button>';
     });
     s += '</div><div class="row hero-go-row"><button class="btn go1 wide" type="button" data-act="heroGo" data-first>' + esc(HEROES[heroSel].name) + ' ile başla</button></div>';
     openSheet(s, true, 'hero', true);
-    /* the chosen hero breathes and blinks */
-    const el = document.querySelector('#sheet .hbust[data-hb="' + heroSel + '"]'), h = el && CH40.stage(el, 'h_' + heroSel, { mood:'happy', frame:'card', greet:false });
+    /* the chosen hero breathes and blinks in 3D when WebGL is active (2D SVG stage fallback otherwise) */
+    const el = document.querySelector('#sheet .hbust[data-hb="' + heroSel + '"]');
+    const h = el && (typeof CH3D !== 'undefined' && CH3D.mountStage ? CH3D.mountStage(el, 'h_' + heroSel, { mood:'happy', frame:'card', greet:false }) : CH40.stage(el, 'h_' + heroSel, { mood:'happy', frame:'card', greet:false }));
     if (h) H3.push(h);
   }
   function heroGo() {
@@ -53,6 +59,7 @@
     const h = HEROES[S.hero], ok = heroCan(VG ? 'voy' : 'port'), used = heroUsedNow(), K = S.caravan, mood = ok ? 'happy' : 'neutral';
     el.classList.remove('none'); el.classList.toggle('ready', ok); el.classList.toggle('used', !ok && used); el.classList.toggle('water', !!K);
     const av = $('#hpAv'); if (av.dataset.k !== S.hero + mood) { av.dataset.k = S.hero + mood; av.innerHTML = heroImg(S.hero, 40, { mood }); }
+    if (typeof CH3D !== 'undefined' && CH3D.hydrate) CH3D.hydrate(av);
     $('#hpName').textContent = h.name; $('#hpTitle').textContent = K ? K.water + ' gün su · ' + (dkWalk(K) < K.donkeys ? dkWalk(K) + '/' : '') + K.donkeys + ' eşek' : h.title;
     const L = lifeNow(), hp = $('#hHp'); hp.innerHTML = plateHearts(); hp.setAttribute('aria-label', 'Can ' + L.h + '/' + L.m);
     el.classList.toggle('hurt', L.h < L.m); el.dataset.d = L.h <= 1 ? 3 : L.h < L.m ? 2 : 0;
@@ -96,6 +103,7 @@
     let el = $('#quip'); if (!el) { el = document.createElement('button'); el.type = 'button'; el.id = 'quip'; el.className = 'quip'; el.setAttribute('data-act', 'quipX'); document.body.appendChild(el); }
     const t = rpick(arr).replace('{c}', vars && vars.c || '');
     el.innerHTML = '<span class="qa">' + heroImg(S.hero, 40, { mood:'happy' }) + '</span><span class="qt"><b>' + esc(HEROES[S.hero].name) + '</b>' + esc(t) + '</span>';
+    if (typeof CH3D !== 'undefined' && CH3D.hydrate) CH3D.hydrate(el);
     const pl = $('#hplate'), r = pl ? pl.getBoundingClientRect() : { left:8, bottom:60 };
     el.style.left = Math.max(6, r.left) + 'px'; el.style.top = (r.bottom + 8) + 'px'; el.hidden = false; el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
     clearTimeout(quipT); quipT = setTimeout(() => { el.hidden = true; }, 4800);

@@ -51,8 +51,8 @@
 @keyframes tcglow{to{opacity:.55}}
 @media (prefers-reduced-motion: reduce){ .tl-door .tl-l,.tl-door .tl-r{transition:none} .tcoffin .tc-lid,.tcoffin .tc-glow,.tl-torch .tl-fl,.tl-d.spin svg{animation:none} }
 /* ===== the arrival: the town's picture, then the voyage as a clean ledger ===== */
-.arr42{display:flex;flex-direction:column;gap:10px}
-.a42-pic{position:relative;height:170px;border:2.5px solid var(--ink);border-radius:16px;overflow:hidden;box-shadow:0 3px 0 var(--ink);background:linear-gradient(180deg,#9FD0DC,#F3E2B8)}
+.arr42{display:flex;flex-direction:column;gap:8px}
+.a42-pic{position:relative;height:142px;border:2.5px solid var(--ink);border-radius:16px;overflow:hidden;box-shadow:0 3px 0 var(--ink);background:linear-gradient(180deg,#9FD0DC,#F3E2B8)}
 .a42-pic.dz{background:linear-gradient(180deg,#F2C68A,#EBCB92)}
 .a42-pic img,.a42-pic > svg,.a42-pic .pscene{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .a42-pic .pscene svg{width:100%;height:100%;display:block}
@@ -79,19 +79,27 @@
 .a42-sum .hp{display:flex;gap:2px;align-items:center}.a42-sum .hp i{width:11px;height:11px;border-radius:50%;border:1.5px solid var(--ink);background:rgba(0,0,0,.1)}.a42-sum .hp i.on{background:#E86A7E}
 .a42-ev{display:flex;flex-direction:column;gap:0;border:2px solid var(--ink);border-radius:12px;background:var(--papl);overflow:hidden}
 .a42-ev h3{margin:0;padding:6px 12px 4px;font:700 14px Cinzel,serif;color:var(--ink2);border-bottom:1.5px dashed var(--pap3)}
-.a42-ev .ae{display:flex;gap:10px;align-items:flex-start;padding:7px 12px;border-bottom:1.5px dashed var(--pap3);border-left:5px solid #F2D58A}
+.a42-ev .ae{display:flex;gap:10px;align-items:flex-start;padding:5px 11px;border-bottom:1.5px dashed var(--pap3);border-left:5px solid #F2D58A}
 .a42-ev .ae:last-child{border-bottom:0}
 .a42-ev .ae.good{border-left-color:#7FC48A}.a42-ev .ae.bad{border-left-color:#E07A62}
 .a42-ev .ae .oiI{width:28px;height:28px}
 .a42-ev .ae b{display:block;font-size:14px;line-height:1.2}
 .a42-ev .ae p{margin:1px 0 0;font-size:13px;line-height:1.3;color:var(--ink2)}
 .a42-ev .ae.more{display:none}.a42-ev.all .ae.more{display:flex}
-.a42-ev .a42-mo{border:0;background:var(--pap2);font:800 13px Nunito,sans-serif;padding:6px;color:var(--ink);cursor:pointer}
+.a42-ev .a42-mo{border:0;background:var(--pap2);font:800 13px Nunito,sans-serif;padding:5px;color:var(--ink);cursor:pointer}
 .a42-ev.all .a42-mo{display:none}
+@media (min-width:700px){
+  .a42-ev.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .a42-ev.g2 h3,.a42-ev.g2 .a42-mo{grid-column:1 / -1;border-bottom:0}
+  .a42-ev.g2 .ae{border-bottom:0;border-top:1.5px dashed var(--pap3);min-width:0}
+  .a42-ev.g2 .ae:nth-of-type(odd){border-right:1.5px dashed var(--pap3)}
+  .a42-ev.g2:not(.all) .ae.span2{grid-column:1 / -1;border-right:0}
+  .a42-ev.g2.all .ae:last-of-type:nth-of-type(odd){grid-column:1 / -1;border-right:0}
+}
 .a42-news{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .a42-news small{font:800 11px Nunito,sans-serif;text-transform:uppercase;letter-spacing:.04em;color:var(--ink2);margin-right:2px}
 .a42-news .nwc{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
-.a42-go{position:sticky;bottom:-2px;z-index:2;padding:6px 0 2px;background:linear-gradient(180deg,rgba(239,221,180,0),var(--pap) 14px)}
+.a42-go{position:sticky;bottom:-2px;z-index:2;padding:3px 0 0;background:linear-gradient(180deg,rgba(239,221,180,0),var(--pap) 14px)}
 .a42-go .btn{width:100%}
 @media (max-width:600px){
   .a42-pic{height:150px}
@@ -175,3 +183,6 @@ body[data-scene="sethi"] .pads .pb.hitM{animation:padHitM .35s ease-out}
 .vlines path.open{stroke:#1F5FA8;stroke-width:2.2;stroke-dasharray:6 5;opacity:.92}
 .vlines path.faint.ru{stroke:rgba(251,243,223,.35);stroke-width:3}
 .vlines path.faint{stroke:#7A6044;stroke-width:1.4;stroke-dasharray:2 4;opacity:.48}
+.arr42 .a42-day,.arr42 .a42-sum .net.pos{animation:sealStamp .44s cubic-bezier(.22,1.25,.38,1) both}
+@keyframes sealStamp{0%{transform:scale(1.32) rotate(-6deg);opacity:.3}70%{transform:scale(.96) rotate(1.5deg);opacity:1}100%{transform:none;opacity:1}}
+@media (prefers-reduced-motion: reduce){ .arr42 .a42-day,.arr42 .a42-sum .net.pos{animation:none} }

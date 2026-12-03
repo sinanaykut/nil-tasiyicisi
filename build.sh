@@ -12,5 +12,7 @@ open('dist/site/index.html', 'w').write(p.replace('<title>', head + '<title>', 1
 for f in os.listdir('site'): shutil.copy('site/' + f, 'dist/site/' + f)
 shutil.copy('dist/site/index.html', 'dist/nil-kervancisi.html')
 PY
+for f in site/*; do :; done
+cp site/three.min.js dist/three.min.js
 (cd dist/site && rm -f ../nil-kervancisi-site.zip && zip -qr ../nil-kervancisi-site.zip .)
 ls -la dist

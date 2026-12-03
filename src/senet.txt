@@ -123,7 +123,7 @@
   function snFace(mood, ms) {
     if (!PZ || !PZ.oppK) return;
     const el = document.querySelector('#sheet .snpl.a .snav'); if (!el) return;
-    const paint = m => { if (el.dataset.m === m) return; el.dataset.m = m; el.innerHTML = CH40.icon(PZ.oppK, m); };
+    const paint = m => { if (el.dataset.m === m) return; el.dataset.m = m; el.innerHTML = CH40.icon(PZ.oppK, m); el.setAttribute('data-c3m', m); delete el.dataset.c3tok; if (typeof CH3D !== 'undefined' && CH3D.hydrate) CH3D.hydrate(el.parentElement || el); };
     paint(mood); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
     clearTimeout(PZ.faceT);
     if (ms) PZ.faceT = setTimeout(() => { if (PZ && !PZ.fin) paint('neutral'); }, ms);
@@ -151,7 +151,8 @@
     s += '<div class="sn ' + (vert ? 'v' : 'h') + (PZ.tut ? ' sntm' : '') + '"><div class="snbd" id="snBd">' + snBoardSVG(PZ.G) + '</div><div class="snpn">';
     const oppK = (() => { try { if (typeof CAST !== 'undefined') for (const c in CAST) if (CAST[c].name === who) return c; } catch (e) {} return null; })();
     PZ.oppK = oppK;
-    s += '<div class="snpl a" id="snPa"><svg viewBox="-16 -18 32 36" width="26" height="30" aria-hidden="true">' + snPieceSVG('a') + '</svg>' + (oppK ? '<span class="snav" data-k="' + oppK + '">' + CH40.icon(oppK, 'neutral') + '</span>' : '') + '<b>' + esc(who) + '</b>' + dots + '</div>';
+    const snavA = oppK && typeof CH3D !== 'undefined' && CH3D.attrs ? CH3D.attrs(oppK, { mood:'neutral', frame:'face', size:64 }) : '';
+    s += '<div class="snpl a" id="snPa"><svg viewBox="-16 -18 32 36" width="26" height="30" aria-hidden="true">' + snPieceSVG('a') + '</svg>' + (oppK ? '<span class="snav" data-k="' + oppK + '"' + snavA + '>' + CH40.icon(oppK, 'neutral') + '</span>' : '') + '<b>' + esc(who) + '</b>' + dots + '</div>';
     s += '<div class="snthrow"><div id="snStk">' + snSticksSVG(PZ.faces) + '</div><div class="snv"><b id="snV">?</b><small>1 · 4 · 5<br>bir daha</small></div></div>';
     s += '<p class="snmsg" id="snMsg" aria-live="polite"></p>';
     s += '<button class="btn go1 snact" type="button" data-snact data-first>Çubukları at</button>';
@@ -383,7 +384,7 @@
     /* v40: Paneb as a live drawn character (CH40): he talks while the tip types */
     let live = false;
     try { if (cp) {
-      if (!PZ.c40 || !PZ.c40.alive) { PZ.c40 = CH40.stage(cp, 'paneb', { mood:o.mood || 'neutral', frame:'head', greet:false }); try { H3.push(PZ.c40); } catch (e) {} }
+      if (!PZ.c40 || !PZ.c40.alive) { PZ.c40 = (typeof CH3D !== 'undefined' && CH3D.mountStage) ? CH3D.mountStage(cp, 'paneb', { mood:o.mood || 'neutral', frame:'head', greet:false }) : CH40.stage(cp, 'paneb', { mood:o.mood || 'neutral', frame:'head', greet:false }); try { H3.push(PZ.c40); } catch (e) {} }
       if (PZ.c40) { live = true; PZ.c40.update({ mood:o.mood || 'neutral', talk:!reduce }); const h = PZ.c40, tok = PZ.tok; PZ.timers.push(setTimeout(() => { if (PZ && PZ.tok === tok) h.update({ talk:false }); }, 1800)); }
     } } catch (e) { live = false; }
     if (!live && cp && cp.dataset.mood !== (o.mood || 'neutral')) { cp.innerHTML = snPanebSVG(o.mood); cp.dataset.mood = o.mood || 'neutral'; cp.classList.add('fb'); }

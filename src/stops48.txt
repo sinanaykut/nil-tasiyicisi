@@ -17,7 +17,7 @@
   const L48 = (x1, y1, x2, y2, c, w) => '<path d="M' + x1 + ' ' + y1 + 'L' + x2 + ' ' + y2 + '" stroke="' + (c || INK) + '" stroke-width="' + (w || 2) + '" stroke-linecap="round" fill="none"/>';
   const lerp48 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
   const pt48 = p => p[0].toFixed(1) + ' ' + p[1].toFixed(1);
-  function sheet48(html) { const sh = $('#sheet'), keep = !$('#veil').hidden; openSheet(html, true, 'node'); if (sh && keep) sh.scrollTop = 0; }
+  function sheet48(html, wide) { const sh = $('#sheet'), keep = !$('#veil').hidden; openSheet(html, true, 'node', wide); if (sh && keep) sh.scrollTop = 0; }
   function hdr48(t, icoId, title, sub) { return '<div class="sh-h"><span class="vm big t-' + t + '">' + ico(icoId, 30) + '</span><h2 id="shTitle">' + esc(title) + '<small>' + esc(sub) + '</small></h2></div>'; }
   const day48 = () => (Math.min(VG.layer, VG.layers.length - 1) + 1) + '. gün';
   const gNm48 = g => g === 'kitap' ? 'Ölüler Kitabı' : gById(g).short.toLocaleLowerCase('tr');
@@ -25,37 +25,51 @@
   /* ---------------- the village market: a painted riverside bazaar ---------------- */
   function palm48(x, y, h, lean) {
     const tx = x + lean, ty = y - h;
-    let s = '<g class="m48-palm">' + '<path d="M' + x + ' ' + y + 'Q' + (x + lean * 0.2) + ' ' + (y - h * 0.6) + ' ' + tx + ' ' + ty + '" stroke="' + INK + '" stroke-width="7" fill="none" stroke-linecap="round"/>' +
-      '<path d="M' + x + ' ' + y + 'Q' + (x + lean * 0.2) + ' ' + (y - h * 0.6) + ' ' + tx + ' ' + ty + '" stroke="#9C6A3A" stroke-width="4" fill="none" stroke-dasharray="3 2" stroke-linecap="round"/>';
+    let s = '<g class="m48-palm"><ellipse cx="' + (x + lean * 0.4).toFixed(1) + '" cy="' + (y + 1.5) + '" rx="9" ry="2.6" fill="rgba(43,29,20,.18)"/>' +
+      '<path d="M' + x + ' ' + y + 'Q' + (x + lean * 0.2) + ' ' + (y - h * 0.6) + ' ' + tx + ' ' + ty + '" stroke="' + INK + '" stroke-width="7.2" fill="none" stroke-linecap="round"/>' +
+      '<path d="M' + x + ' ' + y + 'Q' + (x + lean * 0.2) + ' ' + (y - h * 0.6) + ' ' + tx + ' ' + ty + '" stroke="#9C6A3A" stroke-width="4.2" fill="none" stroke-dasharray="3.2 2" stroke-linecap="round"/>' +
+      '<path d="M' + (x - 1) + ' ' + (y - 2) + 'Q' + (x + lean * 0.2 - 1) + ' ' + (y - h * 0.6) + ' ' + (tx - 1) + ' ' + (ty + 1) + '" stroke="#C9985A" stroke-width="1.4" fill="none" opacity=".55" stroke-linecap="round"/>';
     s += '<g class="m48-frond" style="transform-origin:' + tx + 'px ' + ty + 'px">';
-    [[-24, 6], [-16, -8], [0, -14], [16, -8], [24, 6], [-8, 12], [10, 12]].forEach(([dx, dy], k) => {
-      s += P48('M' + tx + ' ' + ty + 'Q' + (tx + dx * 0.5) + ' ' + (ty + dy - 8) + ' ' + (tx + dx) + ' ' + (ty + dy + 4) + 'Q' + (tx + dx * 0.55) + ' ' + (ty + dy - 2) + ' ' + tx + ' ' + (ty + 2) + 'z', k % 2 ? '#3E8E5A' : '#2F7346', K48t);
+    [[-26, 7], [-18, -8], [-5, -16], [9, -14], [20, -6], [26, 7], [-10, 12], [11, 12]].forEach(([dx, dy], k) => {
+      const mx = tx + dx * 0.55, my = ty + dy - 8;
+      s += P48('M' + tx + ' ' + ty + 'Q' + mx + ' ' + my + ' ' + (tx + dx) + ' ' + (ty + dy + 4) + 'Q' + (tx + dx * 0.55) + ' ' + (ty + dy - 1) + ' ' + tx + ' ' + (ty + 2.2) + 'z', k % 2 ? '#47995E' : '#2E7245', K48t);
     });
-    s += '<circle cx="' + (tx - 3) + '" cy="' + (ty + 5) + '" r="2.6" fill="#B7412E"' + K48t + '/><circle cx="' + (tx + 2) + '" cy="' + (ty + 6) + '" r="2.6" fill="#C98A2E"' + K48t + '/></g></g>';
+    s += '<circle cx="' + (tx - 3) + '" cy="' + (ty + 5.5) + '" r="2.7" fill="#C97428"' + K48t + '/><circle cx="' + (tx + 2.5) + '" cy="' + (ty + 6.5) + '" r="2.7" fill="#E09B32"' + K48t + '/><circle cx="0" cy="0" r="0"/>';
+    s += '</g></g>';
     return s;
   }
   function basket48(cx, cy, c) {
-    return '<ellipse cx="' + cx + '" cy="' + (cy + 1) + '" rx="8" ry="3.6" fill="#A8743A"' + K48t + '/>' + P48('M' + (cx - 7) + ' ' + cy + 'q7 -9 14 0z', c, K48t) +
-      '<circle cx="' + (cx - 2) + '" cy="' + (cy - 3) + '" r="1.2" fill="rgba(255,255,255,.55)"/><circle cx="' + (cx + 3) + '" cy="' + (cy - 2) + '" r="1" fill="rgba(255,255,255,.45)"/>';
+    return '<ellipse cx="' + (cx + 1) + '" cy="' + (cy + 2) + '" rx="8.5" ry="3.4" fill="rgba(43,29,20,.2)"/>' +
+      '<ellipse cx="' + cx + '" cy="' + (cy + 1) + '" rx="8.2" ry="3.6" fill="#B57E40"' + K48t + '/>' +
+      P48('M' + (cx - 7) + ' ' + cy + 'q7 -9.5 14 0z', c, K48t) +
+      '<path d="M' + (cx - 4.5) + ' ' + (cy + 1) + 'q4.5 1.8 9 0" stroke="#7A4F22" stroke-width="1" fill="none"/>' +
+      '<circle cx="' + (cx - 2) + '" cy="' + (cy - 3) + '" r="1.3" fill="rgba(255,255,255,.6)"/><circle cx="' + (cx + 2.5) + '" cy="' + (cy - 2) + '" r="1" fill="rgba(255,255,255,.45)"/>';
   }
-  function jar48(cx, cy, c) { return P48('M' + (cx - 4) + ' ' + (cy + 3) + 'q-4 -8 1 -12h6q5 4 1 12z', c, K48t) + P48('M' + (cx - 3) + ' ' + (cy - 9) + 'h6v-2h-6z', c, K48t); }
+  function jar48(cx, cy, c) {
+    return '<ellipse cx="' + (cx + 1) + '" cy="' + (cy + 3.5) + '" rx="5.5" ry="2.2" fill="rgba(43,29,20,.2)"/>' +
+      P48('M' + (cx - 4.5) + ' ' + (cy + 3) + 'q-4.5 -8.5 1.5 -12.5h6q6 4 1.5 12.5z', c, K48t) +
+      '<path d="M' + (cx - 2.2) + ' ' + (cy - 6.5) + 'q-1.5 4 0 7" stroke="#FFF8EC" stroke-width="1.2" opacity=".45" fill="none" stroke-linecap="round"/>' +
+      P48('M' + (cx - 3.2) + ' ' + (cy - 9.5) + 'h6.4v-2.2h-6.4z', c, K48t);
+  }
   function stall48(x, y, a, b, goods, k, night) {
     const BL = [x, y], BB = [x + 40, y - 10], BR = [x + 64, y + 2], BF = [x + 24, y + 12];
-    let s = '<g class="m48-stall">' + L48(x + 2, y, x + 2, y - 33, INK, 3) + L48(x + 40, y - 10, x + 40, y - 45, INK, 3);
-    s += P48('M' + x + ' ' + y + 'l24 12v15l-24 -12z', night ? '#5A4030' : '#9C6A3A') + P48('M' + (x + 24) + ' ' + (y + 12) + 'l40 -10v15l-40 10z', night ? '#6E5038' : '#B9824A');
-    s += P48('M' + pt48(BL) + 'L' + pt48(BB) + 'L' + pt48(BR) + 'L' + pt48(BF) + 'z', night ? '#8A6A48' : '#D9A866');
-    s += '<path d="M' + (x + 30) + ' ' + (y + 17) + 'l26 -6" stroke="rgba(0,0,0,.25)" stroke-width="1.4"/>';
+    let s = '<g class="m48-stall"><polygon points="' + (x + 2) + ',' + (y + 15) + ' ' + (x + 26) + ',' + (y + 29) + ' ' + (x + 69) + ',' + (y + 18) + ' ' + (x + 42) + ',' + (y + 5) + '" fill="rgba(27,18,12,.22)"/>';
+    s += L48(x + 2, y, x + 2, y - 34, INK, 3.2) + L48(x + 40, y - 10, x + 40, y - 46, INK, 3.2);
+    s += P48('M' + x + ' ' + y + 'l24 12v15l-24 -12z', night ? '#5A4030' : '#9E6B3B') + P48('M' + (x + 24) + ' ' + (y + 12) + 'l40 -10v15l-40 10z', night ? '#6E5038' : '#BE864C');
+    s += P48('M' + pt48(BL) + 'L' + pt48(BB) + 'L' + pt48(BR) + 'L' + pt48(BF) + 'z', night ? '#8E6D49' : '#E3B474');
+    s += '<path d="M' + (x + 26) + ' ' + (y + 16) + 'l34 -8.5M' + (x + 28) + ' ' + (y + 21) + 'l30 -7.5" stroke="rgba(43,29,20,.25)" stroke-width="1.3"/>';
     goods.forEach((g, i) => { const p = lerp48(BL, BR, 0.22 + i * 0.28); s += g[0] === 'j' ? jar48(p[0], p[1] + 1, g[1]) : basket48(p[0], p[1] + 2, g[1]); });
-    s += L48(x + 24, y + 12, x + 24, y - 21, INK, 3) + L48(x + 64, y + 2, x + 64, y - 31, INK, 3);
-    if (night) s += '<g class="m48-lamp"><circle cx="' + (x + 64) + '" cy="' + (y - 22) + '" r="9" fill="#F7C65A" opacity=".35"/><circle cx="' + (x + 64) + '" cy="' + (y - 22) + '" r="3.4" fill="#FFE7A8"' + K48t + '/></g>';
-    /* the striped awning sways a little in the river wind */
+    s += L48(x + 24, y + 12, x + 24, y - 21, INK, 3.2) + L48(x + 64, y + 2, x + 64, y - 31, INK, 3.2);
+    if (night) s += '<g class="m48-lamp"><circle cx="' + (x + 64) + '" cy="' + (y - 22) + '" r="12" fill="#F7C65A" opacity=".32"/><circle cx="' + (x + 64) + '" cy="' + (y - 22) + '" r="3.6" fill="#FFE7A8"' + K48t + '/></g>';
+    /* the striped awning sways gently in the river wind */
     const A = [x - 4, y - 33], Bk = [x + 40, y - 47], R = [x + 68, y - 31], F = [x + 24, y - 19];
     s += '<g class="m48-aw" style="animation-delay:-' + (k * 1.3).toFixed(1) + 's">';
-    for (let i = 0; i < 5; i++) {
-      const p0 = lerp48(A, F, i / 5), p1 = lerp48(A, F, (i + 1) / 5), q0 = lerp48(Bk, R, i / 5), q1 = lerp48(Bk, R, (i + 1) / 5);
+    for (let i = 0; i < 6; i++) {
+      const p0 = lerp48(A, F, i / 6), p1 = lerp48(A, F, (i + 1) / 6), q0 = lerp48(Bk, R, i / 6), q1 = lerp48(Bk, R, (i + 1) / 6);
       s += '<path d="M' + pt48(p0) + 'L' + pt48(p1) + 'L' + pt48(q1) + 'L' + pt48(q0) + 'z" fill="' + (i % 2 ? b : a) + '"/>';
     }
     s += '<path d="M' + pt48(A) + 'L' + pt48(Bk) + 'L' + pt48(R) + 'L' + pt48(F) + 'z" fill="none"' + K48 + '/>';
+    s += '<path d="M' + pt48(A) + 'L' + pt48(Bk) + '" stroke="rgba(255,255,255,.45)" stroke-width="1.4"/>';
     let fr = 'M' + pt48(A);
     for (let i = 1; i <= 6; i++) { const p = lerp48(A, F, i / 6), m = lerp48(A, F, (i - 0.5) / 6); fr += 'Q' + m[0].toFixed(1) + ' ' + (m[1] + 6).toFixed(1) + ' ' + pt48(p); }
     for (let i = 1; i <= 8; i++) { const p = lerp48(F, R, i / 8), m = lerp48(F, R, (i - 0.5) / 8); fr += 'Q' + m[0].toFixed(1) + ' ' + (m[1] + 6).toFixed(1) + ' ' + pt48(p); }
@@ -63,60 +77,72 @@
     return s;
   }
   function fig48(x, y, o) {
-    const sk = o.sk || '#A86C44', c = o.c || '#F4ECD8';
-    let s = '<g' + (o.s ? ' transform="translate(' + x + ' ' + y + ') scale(' + o.s + ') translate(' + (-x) + ' ' + (-y) + ')"' : '') + '><g class="m48-fig' + (o.cls ? ' ' + o.cls : '') + '"' + (o.d ? ' style="animation-delay:-' + o.d + 's"' : '') + '><ellipse cx="' + x + '" cy="' + (y + 1) + '" rx="7.5" ry="2.2" fill="rgba(43,29,20,.26)"/>';
-    s += L48(x - 2, y - 10, x - 3, y, sk, 2.6) + L48(x + 2, y - 10, x + 3, y, sk, 2.6);
-    if (o.f) s += P48('M' + (x - 4.5) + ' ' + (y - 22) + 'h9l2.2 19h-13.4z', c, K48t) + L48(x - 1.5, y - 19, x - 2.5, y - 4, 'rgba(43,29,20,.22)', 1) + L48(x + 1.5, y - 19, x + 2.5, y - 4, 'rgba(43,29,20,.22)', 1);
-    else s += '<rect x="' + (x - 4) + '" y="' + (y - 23) + '" width="8" height="11" rx="3" fill="' + sk + '"' + K48t + '/>' + P48('M' + (x - 5) + ' ' + (y - 13) + 'h10l1.4 6h-12.8z', c, K48t) + L48(x - 5, y - 13, x + 5, y - 13, o.band || '#D9A43A', 1.4);
-    if (o.band || o.f) s += '<path d="M' + (x - 3.6) + ' ' + (y - 22) + 'q3.6 3.5 7.2 0" fill="none" stroke="' + (o.band || '#D9A43A') + '" stroke-width="1.6"/>';
-    const up = o.prop === 'jar';
-    s += L48(x - 4, y - 21, x - 6.5, y - 12, sk, 2.4) + (up ? L48(x + 4, y - 21, x + 5, y - 31, sk, 2.4) : L48(x + 4, y - 21, x + 6.5, y - 12, sk, 2.4));
-    s += '<circle cx="' + x + '" cy="' + (y - 27) + '" r="4.6" fill="' + sk + '"' + K48t + '/><circle cx="' + (x - 1.4) + '" cy="' + (y - 27) + '" r=".75" fill="' + INK + '"/><circle cx="' + (x + 1.6) + '" cy="' + (y - 27) + '" r=".75" fill="' + INK + '"/>';
-    s += P48('M' + (x - 5) + ' ' + (y - 26) + 'q0 -7.5 5 -7.5q5 0 5 7.5v3.5h-2v-3.5h-6v3.5h-2z', o.hair || '#1C1620', K48t);
-    if (o.band) s += L48(x - 5, y - 29, x + 5, y - 29, o.band, 1.6);
-    if (up) s += jar48(x + 1, y - 37, o.pc || '#B7412E');
-    if (o.prop === 'basket') s += basket48(x + 9, y - 12, o.pc || '#D9A43A');
-    return s + '</g></g>';
+    o = o || {};
+    const fig = miniFigSVG(x, y, {
+      s: o.s || 1, sk: o.sk || '#A86C44', tunic: o.c || '#F4ECD8', robe: o.f,
+      band: o.band, sash: o.band || '#D9A43A', collar: o.band || o.f,
+      hair: o.hair || '#1C1620', head: 'bob',
+      load: o.prop === 'jar' ? 'jar' : null, pc: o.pc,
+      lArm: [-4, 8], rArm: o.prop === 'basket' ? [8, 9] : [4, 8],
+      cls: 'm48-fig' + (o.cls ? ' ' + o.cls : ''), delay: o.d ? '-' + o.d + 's' : ''
+    });
+    if (o.prop !== 'basket') return fig;
+    const sc = o.s || 1;
+    return '<g>' + fig + '<g transform="translate(' + (x + 9 * sc).toFixed(1) + ' ' + (y - 12 * sc).toFixed(1) + ') scale(' + sc + ')">' + basket48(0, 0, o.pc || '#D9A43A') + '</g></g>';
   }
   function mk48Pic(o) {
     const nt = o.night, u = 'm48' + (++uid), sea = SEASONS[o.si] || SEASONS[1];
-    const sky = nt ? ['#16264A', '#2E4170'] : ['#F6D79A', '#FBEFD0'], far = nt ? '#2E4A40' : o.si === 0 ? '#7FB59A' : o.si === 2 ? '#C9B260' : '#8FBF6A';
+    const sky = nt ? ['#0D1634', '#1E305D', '#324878'] : o.si === 0 ? ['#79B4D4', '#C6E2E0', '#F7E7BE'] : ['#F2B86A', '#F6D99C', '#FCF0CF'];
+    const far = nt ? '#1E332D' : o.si === 0 ? '#74AE92' : o.si === 2 ? '#C5AD5C' : '#80B462';
+    const riv = nt ? ['#182E54', '#284A7A'] : o.si === 0 ? ['#4D99BA', '#377C9C'] : ['#4E9EC4', '#2F799D'];
     let s = '<svg class="m48-svg" viewBox="0 0 360 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true" data-season="' + sea.id + '"><defs>' +
-      '<linearGradient id="' + u + 's" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + sky[0] + '"/><stop offset="1" stop-color="' + sky[1] + '"/></linearGradient>' +
-      '<linearGradient id="' + u + 'g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + (nt ? '#5A5A6E' : '#EED29A') + '"/><stop offset="1" stop-color="' + (nt ? '#3E3E52' : '#D9AE6A') + '"/></linearGradient></defs>';
+      '<linearGradient id="' + u + 's" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + sky[0] + '"/><stop offset=".55" stop-color="' + sky[1] + '"/><stop offset="1" stop-color="' + sky[2] + '"/></linearGradient>' +
+      '<linearGradient id="' + u + 'r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + riv[0] + '"/><stop offset="1" stop-color="' + riv[1] + '"/></linearGradient>' +
+      '<radialGradient id="' + u + 'sun"><stop offset="0" stop-color="' + (nt ? '#FFF6D0' : '#FFFBE0') + '"/><stop offset=".4" stop-color="' + (nt ? '#D6DFEE' : '#FFE084') + '" stop-opacity=".65"/><stop offset="1" stop-color="#F2B83A" stop-opacity="0"/></radialGradient>' +
+      '<linearGradient id="' + u + 'g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + (nt ? '#5E596A' : '#F2D8A0') + '"/><stop offset=".6" stop-color="' + (nt ? '#484556' : '#E3BC78') + '"/><stop offset="1" stop-color="' + (nt ? '#353242' : '#CE9F58') + '"/></linearGradient></defs>';
     s += '<rect width="360" height="180" fill="url(#' + u + 's)"/>';
-    if (nt) s += '<path d="M300 22a12 12 0 1 0 9 19a10 10 0 0 1 -9 -19z" fill="#F5EBC8"/>' + [[40, 18], [90, 34], [150, 14], [220, 30], [260, 12], [340, 40]].map(([a, b]) => '<circle class="m48-star" cx="' + a + '" cy="' + b + '" r="1.3" fill="#F5EBC8"/>').join('');
-    else s += '<circle cx="306" cy="28" r="20" fill="#FFE7A8" opacity=".45"/><circle cx="306" cy="28" r="12" fill="#FFE29A"/>' +
-      '<g class="m48-birds"><path d="M20 30q4 -4 8 0q4 -4 8 0M48 22q3 -3 6 0q3 -3 6 0M34 40q3 -3 6 0q3 -3 6 0" fill="none" stroke="' + INK + '" stroke-width="1.6" stroke-linecap="round"/></g>';
-    /* the far bank, a little pyramid, the river with ducks and our boat at the jetty */
-    s += P48('M150 66l22 -24 22 24z', nt ? '#4E5068' : '#E2C27E', K48t) + P48('M172 42l22 24h-12z', nt ? '#3E4058' : '#C9A060', ' stroke="none"');
+    /* distant desert escarpment haze */
+    s += P48('M0 64L52 50L106 58L150 48L206 59L270 47L328 56L360 52V70H0Z', nt ? '#232F4D' : 'rgba(218,176,118,.42)', ' stroke="none"');
+    if (nt) s += '<circle cx="304" cy="28" r="24" fill="url(#' + u + 'sun)" opacity=".45"/><path d="M300 20a11 11 0 1 0 9 18a9 9 0 0 1 -9 -18z" fill="#FBF3D5"/>' + [[40, 18], [90, 34], [150, 14], [220, 30], [260, 12], [340, 40], [190, 22]].map(([a, b]) => '<circle class="m48-star" cx="' + a + '" cy="' + b + '" r="1.25" fill="#F9F1D6"/>').join('');
+    else s += '<circle cx="306" cy="28" r="32" fill="url(#' + u + 'sun)"/><circle cx="306" cy="28" r="11" fill="#FFF3BD"/>' +
+      '<g class="m48-birds"><path d="M22 30q4 -4 8 0q4 -4 8 0M48 22q3 -3 6 0q3 -3 6 0M36 40q3 -3 6 0q3 -3 6 0" fill="none" stroke="' + INK + '" stroke-width="1.6" stroke-linecap="round"/></g>';
+    /* twin distant pyramids + lush far Nile shore + distant felucca */
+    s += P48('M146 66l23 -25 23 25z', nt ? '#4E5068' : '#E5C682', K48t) + P48('M169 41l23 25h-13z', nt ? '#3A3C52' : '#C69A58', ' stroke="none"');
+    s += P48('M186 66l15 -16 15 16z', nt ? '#44465C' : '#DEC07C', K48t) + P48('M201 50l15 16h-9z', nt ? '#34364A' : '#BC9150', ' stroke="none"');
     s += P48('M0 66Q60 56 120 64T240 62T360 64V80H0z', far, ' stroke="none"');
-    for (let i = 0; i < 9; i++) { const x = 14 + i * 41 + (i % 3) * 7; s += '<path d="M' + x + ' 66v-8M' + (x - 5) + ' 59q5 -4 10 0" stroke="' + (nt ? '#203830' : '#2F7346') + '" stroke-width="2" fill="none" stroke-linecap="round"/>'; }
-    s += '<rect y="72" width="360" height="34" fill="' + (nt ? '#24406A' : o.si === 0 ? '#5BA3BF' : '#4F9CC2') + '"/>';
-    s += '<g class="m48-wave"><path d="M10 82h14M70 90h18M130 80h12M200 92h16M250 84h12M310 94h16M40 98h12M170 100h14" stroke="' + (nt ? '#4A6E9A' : '#BFE3EE') + '" stroke-width="2" stroke-linecap="round"/></g>';
+    for (let i = 0; i < 9; i++) { const x = 14 + i * 41 + (i % 3) * 7; s += '<path d="M' + x + ' 66v-8M' + (x - 5) + ' 59q5 -4 10 0" stroke="' + (nt ? '#1D332B' : '#2D6C40') + '" stroke-width="2" fill="none" stroke-linecap="round"/>'; }
+    s += '<rect y="72" width="360" height="35" fill="url(#' + u + 'r)"/>';
+    /* shimmering sunlight/moonlight reflection track & distant sail */
+    s += '<ellipse cx="304" cy="89" rx="18" ry="12" fill="' + (nt ? 'rgba(245,235,200,.14)' : 'rgba(255,244,194,.28)') + '"/>';
+    s += '<g opacity=".85"><path d="M268 78l11 -22 3 22z" fill="' + (nt ? '#B8C0D0' : '#FBF3DF') + '"' + K48t + '/><path d="M261 78q11 4 24 0l-2 3.5h-20z" fill="#7A4F2B"' + K48t + '/></g>';
+    s += '<g class="m48-wave"><path d="M10 82h14M70 90h18M130 80h12M200 92h16M250 84h12M310 94h16M40 98h12M170 100h14" stroke="' + (nt ? '#5A7DAE' : '#C9EFF8') + '" stroke-width="2" stroke-linecap="round"/></g>';
     if (!nt) s += '<g class="m48-duck">' + [0, 14].map(d => '<g transform="translate(' + (230 + d) + ' ' + (88 + d / 5) + ')"><path d="M0 0q6 4 12 0q-1 -5 -5 -3q0 -4 3 -4l2 -1h-4q-3 0 -3 4z" fill="#FBF3DF"' + K48t + '/><path d="M12 -8l3 1" stroke="#E07A2E" stroke-width="2"/></g>').join('') + '</g>';
-    /* the near bank */
+    /* the near earth bank & shadow under quay */
     s += P48('M0 104Q90 96 180 102T360 100V180H0z', 'url(#' + u + 'g)', ' stroke="none"');
     s += '<path d="M0 104Q90 96 180 102T360 100" stroke="' + INK + '" stroke-width="2" fill="none"/>';
-    /* the jetty and the boat (a patched sail if it was torn) */
-    s += P48('M64 98l36 -5 8 12 -36 6z', '#A8743A') + '<path d="M73 97l7 11M82 95.6l7 11M91 94.4l7 11" stroke="' + INK + '" stroke-width="1.2"/>';
-    s += '<g class="m48-boat">' + P48('M6 84Q48 96 96 80L90 92Q50 104 12 94z', '#8A5A30') + '<path d="M12 90Q50 99 92 86" stroke="#D9A43A" stroke-width="2.4" fill="none"/>' +
-      L48(50, 90, 50, 24, INK, 3) + '<g class="m48-sail">' + L48(22, 40, 86, 18, INK, 2.6) + P48('M24 40L84 20L56 82z', nt ? '#C9C2B0' : '#F4ECD8') +
-      (o.torn ? '<path d="M52 46l4 6 -3 5 5 6" stroke="' + INK + '" stroke-width="1.8" fill="none"/>' : o.patched ? '<rect x="50" y="44" width="11" height="13" fill="#D9A43A" stroke="' + INK + '" stroke-width="1.4" stroke-dasharray="2 1.6" transform="rotate(-12 55 50)"/>' : '<path d="M40 38l20 -7M44 50l20 -6" stroke="rgba(43,29,20,.2)" stroke-width="1.4"/>') + '</g></g>';
-    /* a mud-brick hut and the date palms */
-    s += P48('M300 104l30 -12 26 10 -30 12z', nt ? '#6E5A48' : '#C9935A') + P48('M300 104v-26l26 10v28z', nt ? '#5A4838' : '#B07A44') + P48('M326 88l30 -12v26l-30 14z', nt ? '#7A6650' : '#D6A468') + P48('M300 78l30 -12 26 10 -30 12z', nt ? '#8A7660' : '#E2B97A');
-    s += P48('M336 111v-15l9 -4v15z', nt ? '#F7A34A' : '#3A2614', K48t) + P48('M313 94l7 3v-7l-7 -3z', nt ? '#F7A34A' : '#3A2614', K48t);
+    /* weathered timber jetty & our trading vessel moored alongside */
+    s += P48('M63 100l38 -6 9 13 -37 7z', '#9E6E36') + '<path d="M72 99l8 12M81 97.6l8 12M90 96.4l8 12M65 103v6M99 109v6" stroke="' + INK + '" stroke-width="1.3"/>';
+    s += '<g class="m48-boat">' + P48('M6 84Q48 97 97 80L91 93Q50 106 12 95z', '#8A5A30') + '<path d="M12 90Q50 100 92 86" stroke="#E2B248" stroke-width="2.5" fill="none"/>' +
+      '<circle cx="86" cy="87" r="1.8" fill="#1F5FA8"/><rect x="34" y="83" width="12" height="5" rx="1" fill="#C99658"' + K48t + '/>' +
+      L48(50, 86, 50, 23, INK, 3) + '<g class="m48-sail">' + L48(50, 23, 86, 82, '#5A4632', 1.2) + L48(22, 40, 86, 18, INK, 2.6) + P48('M24 40L84 20L56 82z', nt ? '#C9C2B0' : '#F7EFE0') + L48(24, 40, 56, 82, INK, 1.5) +
+      (o.torn ? '<path d="M52 46l4 6 -3 5 5 6" stroke="' + INK + '" stroke-width="1.8" fill="none"/>' : o.patched ? '<rect x="50" y="44" width="11" height="13" fill="#D9A43A" stroke="' + INK + '" stroke-width="1.4" stroke-dasharray="2 1.6" transform="rotate(-12 55 50)"/>' : '<path d="M40 38l20 -7M44 50l20 -6M49 62l16 -5" stroke="rgba(43,29,20,.18)" stroke-width="1.4"/>') + '</g></g>';
+    /* mudbrick storehouse with roof beams, lit arch, date palms */
+    s += P48('M298 106l32 -12 28 11 -32 13z', nt ? '#6E5A48' : '#C9935A') + P48('M298 106v-28l28 11v29z', nt ? '#564536' : '#AF7742') + P48('M326 89l32 -12v28l-32 14z', nt ? '#7A6650' : '#D9A76A') + P48('M298 78l32 -12 28 11 -32 12z', nt ? '#8E7962' : '#E8C082');
+    s += '<path d="M304 82l4 1.5M314 86l4 1.5M323 89.5l3 1.2" stroke="#5A361C" stroke-width="2" stroke-linecap="round"/>';
+    s += P48('M337 112v-16l9 -4v16z', nt ? '#F7A34A' : '#3A2614', K48t) + P48('M312 94l8 3v-7l-8 -3z', nt ? '#F7A34A' : '#3A2614', K48t);
     s += palm48(120, 104, 70, -10) + palm48(352, 110, 78, -14) + palm48(14, 112, 54, 6);
-    /* a clay oven with smoke */
-    s += '<g transform="translate(250 160)">' + P48('M-12 0q0 -18 12 -18q12 0 12 18z', nt ? '#7A4E34' : '#B5622F') + '<ellipse cx="0" cy="-6" rx="4" ry="5" fill="' + (nt ? '#F7A34A' : '#3A2614') + '"/>' +
-      '<g class="m48-smoke"><circle cx="0" cy="-22" r="4" fill="rgba(255,255,255,.7)"/><circle cx="2" cy="-22" r="5" fill="rgba(255,255,255,.6)"/><circle cx="-1" cy="-22" r="3.5" fill="rgba(255,255,255,.7)"/></g></g>';
-    /* the stalls: the seller stands behind the middle one */
-    const aw = nt ? [['#3A3A6A', '#8A8AB0'], ['#5A2A3A', '#B08A9A'], ['#2A4A4A', '#8AB0A8']] : [['#B7412E', '#F4ECD8'], ['#1F5FA8', '#F4ECD8'], ['#2BA59A', '#F7E7A6']];
+    /* domed clay bread oven with ember glow and swirling smoke */
+    s += '<g transform="translate(248 160)"><ellipse cx="1" cy="2" rx="14" ry="3.5" fill="rgba(43,29,20,.2)"/>' +
+      P48('M-13 0q0 -20 13 -20q13 0 13 20z', nt ? '#7A4E34' : '#BA6532') +
+      '<ellipse cx="0" cy="-6.5" rx="4.5" ry="5.5" fill="' + (nt ? '#FF9838' : '#4A2B18') + '"/><ellipse cx="0" cy="-5" rx="2.5" ry="2.8" fill="#FFE082" opacity="' + (nt ? '.95' : '.65') + '"/>' +
+      '<g class="m48-smoke"><circle cx="0" cy="-23" r="4" fill="rgba(255,250,240,.72)"/><circle cx="2" cy="-23" r="5" fill="rgba(255,250,240,.58)"/><circle cx="-1" cy="-23" r="3.5" fill="rgba(255,250,240,.68)"/></g></g>';
+    /* colorful bazaar stalls and merchant behind the central booth */
+    const aw = nt ? [['#3A3A6A', '#9A9AC4'], ['#682E42', '#C29AB0'], ['#2A5252', '#8ABBB2']] : [['#C0422D', '#F7F0DE'], ['#1F5FA8', '#F7F0DE'], ['#2BA59A', '#F9EBB0']];
     s += fig48(222, 124, { sk:'#B07448', c:'#F4ECD8', band:'#B7412E', cls:'m48-seller', s:1.15 });
     s += stall48(176, 116, aw[0][0], aw[0][1], [['b', '#D9A43A'], ['b', '#B7412E'], ['j', '#2BA59A']], 0, nt);
     s += stall48(112, 140, aw[1][0], aw[1][1], [['b', '#3E8E5A'], ['j', '#C98A2E'], ['b', '#E07A2E']], 1, nt);
     s += stall48(268, 136, aw[2][0], aw[2][1], [['j', '#B7412E'], ['b', '#F2D27A'], ['b', '#6E3F86']], 2, nt);
-    /* villagers going about their day */
+    /* lively villagers & market child */
     s += fig48(96, 170, { f:1, sk:'#C38955', c:'#F4ECD8', prop:'jar', pc:'#B5622F', d:0.4, s:1.3 });
     s += fig48(196, 172, { sk:'#9C5A30', c:'#F4ECD8', prop:'basket', pc:'#3E8E5A', d:1.1, s:1.3 });
     s += fig48(338, 172, { f:1, sk:'#A8754D', c:'#C9A86E', band:'#2BA59A', d:0.7, s:1.3 });
@@ -186,16 +212,21 @@
     nodeChoices = ch.map(wrap); nodeType = t;
     /* the sheet */
     let s = hdr48(t, NODES[t].ico, sm ? 'Kaçakçı iskelesi' : 'Köy pazarı', day48() + ' · ' + CITIES[p.from].name + ' → ' + CITIES[p.dest].name);
+    const fk = sm ? 'tv7' : 'folk', fm = sm ? 'thinking' : 'happy';
+    const face = (CH40.has(fk) && CH40.icon(fk, fm)) || '';
+    const fA = typeof CH3D !== 'undefined' && CH3D.attrs ? CH3D.attrs(fk, { mood:fm, frame:'face', size:84, seed:si }) : '';
+    s += '<div class="m48-lay"><div class="m48-side">';
     s += '<div class="m48-pic' + (sm ? ' nt' : '') + '">' + mk48Pic({ night:sm, si, torn:VG.torn, patched:MK.patched }) + '</div>';
-    const face = (CH40.has(sm ? 'tv7' : 'folk') && CH40.icon(sm ? 'tv7' : 'folk', sm ? 'thinking' : 'happy')) || '';
-    s += '<div class="m48-say"><span class="m48-face">' + face + '</span><p><b>' + (sm ? 'Kaçakçı' : 'Pazarcı') + ':</b> "' + esc(MK.hi) + '"</p></div>';
+    s += '<div class="m48-say"><span class="m48-face"' + fA + '>' + face + '</span><p><b>' + (sm ? 'Kaçakçı' : 'Pazarcı') + ':</b> "' + esc(MK.hi) + '"</p></div>';
     s += '<div class="m48-turns" aria-label="' + MK.left + ' tezgâh hakkın kaldı"><span>' + (MK.left === 2 ? 'Gün kısa: <b>iki tezgâha</b> uğrayabilirsin' : 'Bir tezgâha daha uğrayabilirsin') + '</span>' + [0, 1].map(k => '<i class="' + (k < MK.left ? 'on' : '') + '">' + ico('i-sun', 14) + '</i>').join('') + '<em>' + ico('i-coin', 14) + fmt(S.cash) + '</em></div>';
+    s += '</div><div class="m48-main">';
     s += '<div class="m48-stalls">' + ch.map((o, k) => o.id === 'go' ? '' :
       '<button type="button" class="m48-card s-' + o.id + '" data-nchoice="' + k + '"' + (k === 0 ? ' data-first' : '') + (o.off ? ' disabled' : '') + '><span class="m48-aw2"></span><span class="m48-st">' + esc(o.st) + '</span>' +
       '<span class="m48-ci">' + ico(o.ico, 28) + '</span><b>' + esc(o.label) + '</b><small>' + esc(o.off || o.sub) + '</small><span class="m48-pr' + (o.plus ? ' plus' : o.price === 'Bedava' ? ' free' : '') + '">' + (o.price === 'Bedava' ? 'Bedava' : ico('i-coin', 14) + esc(o.price)) + '</span></button>').join('') + '</div>';
     const gi = ch.findIndex(o => o.id === 'go');
     s += '<button type="button" class="btn wide m48-go" data-nchoice="' + gi + '"' + (gi === 0 ? ' data-first' : '') + '>' + ico('i-boat', 18) + (MK.txt.length ? 'Pazardan ayrıl, yola devam' : 'Bir şey almadan yola devam') + '</button>';
-    sheet48(s);
+    s += '</div></div>';
+    sheet48(s, true);
   }
 
   /* ---------------- the rock tomb: a short adventure with seven different layouts ---------------- */

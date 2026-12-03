@@ -63,9 +63,11 @@
     }
     function stormBg() {
       return bgCanvas('storm', () => {
-        const hor = H * 0.3, sk = cx.createLinearGradient(0, 0, 0, hor); sk.addColorStop(0, '#1E2540'); sk.addColorStop(1, '#4A5878'); cx.fillStyle = sk; cx.fillRect(0, 0, W, hor);
-        cx.fillStyle = '#5E6B6A'; cx.fillRect(0, hor - 14, W, 16); cx.fillStyle = '#3F4A44'; cx.beginPath(); cx.moveTo(0, hor - 14); for (let x = 0; x <= W; x += 30) cx.lineTo(x, hor - 16 - (x * 7 % 9)); cx.lineTo(W, hor + 2); cx.lineTo(0, hor + 2); cx.closePath(); cx.fill();
-        cx.fillStyle = '#7B6A4E'; cx.fillRect(0, hor - 2, W, 5); cx.strokeStyle = C.ink; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(0, hor + 3); cx.lineTo(W, hor + 3); cx.stroke();
-        const wg = cx.createLinearGradient(0, hor, 0, H); wg.addColorStop(0, '#2B527C'); wg.addColorStop(1, '#1C3C62'); cx.fillStyle = wg; cx.fillRect(0, hor + 3, W, H - hor);
+        const hor = H * 0.3, sk = cx.createLinearGradient(0, 0, 0, hor); sk.addColorStop(0, '#13192D'); sk.addColorStop(0.58, '#2C395A'); sk.addColorStop(0.9, '#6C5954'); sk.addColorStop(1, '#B6834D'); cx.fillStyle = sk; cx.fillRect(0, 0, W, hor);
+        /* distant sandstone escarpments silhouetted against the copper storm break */
+        cx.fillStyle = '#4B3E3B'; cx.beginPath(); cx.moveTo(0, hor); for (let x = 0; x <= W; x += 28) cx.lineTo(x, hor - 16 - ((x * 13) % 14)); cx.lineTo(W, hor + 2); cx.lineTo(0, hor + 2); cx.closePath(); cx.fill();
+        cx.fillStyle = '#332C28'; cx.beginPath(); cx.moveTo(0, hor); for (let x = 0; x <= W; x += 22) cx.lineTo(x, hor - 7 - ((x * 7) % 6)); cx.lineTo(W, hor + 2); cx.lineTo(0, hor + 2); cx.closePath(); cx.fill();
+        cx.fillStyle = '#6E5A42'; cx.fillRect(0, hor - 2, W, 5); cx.strokeStyle = C.ink; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(0, hor + 3); cx.lineTo(W, hor + 3); cx.stroke();
+        const wg = cx.createLinearGradient(0, hor, 0, H); wg.addColorStop(0, '#274E78'); wg.addColorStop(0.45, '#1B3B61'); wg.addColorStop(1, '#102642'); cx.fillStyle = wg; cx.fillRect(0, hor + 3, W, H - hor);
       });
     }

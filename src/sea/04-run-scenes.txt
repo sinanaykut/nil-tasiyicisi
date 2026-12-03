@@ -97,24 +97,26 @@
       const r = Math.max(150, Math.min(W, H) * 0.32) * (1 - k * 0.12), hx = bx + st.wind * 10, hy = by - 40;
       blot(spr('hole', '0,0,0'), hx, hy, r, 0.95, d);
       cx.drawImage(hz, 0, 0, W, H);
-      /* rolling dust clouds */
-      for (let i = 0; i < 5; i++) {
-        const span = W + 500, x = ((hash(i * 5.3) * span + st.t * (60 + Math.abs(st.wind) * 260) * (st.wind >= 0 ? 1 : -1)) % span + span) % span - 250, y = ((hash(i * 2.1) * (H + 300) + st.t * st.v * 0.35) % (H + 300)) - 150;
-        cx.fillStyle = i % 2 ? 'rgba(120,62,28,.13)' : 'rgba(255,230,190,.12)'; cx.beginPath(); cx.ellipse(x, y, 170 + i * 20, 60 + i * 8, 0.15, 0, Math.PI * 2); cx.ellipse(x + 90, y + 30, 110, 46, 0.1, 0, Math.PI * 2); cx.fill();
+      /* rolling dusty amber clouds with warm lit bellies */
+      for (let i = 0; i < 6; i++) {
+        const span = W + 520, x = ((hash(i * 5.3) * span + st.t * (75 + Math.abs(st.wind) * 280) * (st.wind >= 0 ? 1 : -1)) % span + span) % span - 260, y = ((hash(i * 2.1) * (H + 300) + st.t * st.v * 0.35) % (H + 300)) - 150;
+        cx.fillStyle = i % 2 ? 'rgba(130,66,28,.16)' : 'rgba(255,222,165,.14)'; cx.beginPath(); cx.ellipse(x, y, 180 + i * 20, 62 + i * 8, 0.14, 0, Math.PI * 2); cx.ellipse(x + 90, y + 28, 120, 48, 0.08, 0, Math.PI * 2); cx.fill();
+        cx.fillStyle = 'rgba(255,244,210,.09)'; cx.beginPath(); cx.ellipse(x - 24, y - 18, 95, 22, 0.14, 0, Math.PI * 2); cx.fill();
       }
-      /* blowing sand streaks */
-      const wv = st.wind, sp = 160 + Math.abs(wv) * 700, dirx = wv >= 0 ? 1 : -1;
+      /* blowing sand streaks and swirling dust grains */
+      const wv = st.wind, sp = 180 + Math.abs(wv) * 740, dirx = wv >= 0 ? 1 : -1;
       cx.lineCap = 'round';
-      for (let i = 0; i < 46; i++) {
-        const span = W + 200, x = ((hash(i * 3.7) * span + st.t * sp * dirx) % span + span) % span - 100;
-        const y = ((hash(i * 9.1) * (H + 80) + st.t * (st.v * 0.5 + 40)) % (H + 80)) - 40, l = 18 + hash(i * 1.3) * 46 * (0.4 + Math.abs(wv));
-        cx.strokeStyle = i % 3 ? 'rgba(255,236,200,' + (0.25 + Math.abs(wv) * 0.3).toFixed(2) + ')' : 'rgba(150,80,40,.3)'; cx.lineWidth = i % 4 ? 1.6 : 2.6;
-        cx.beginPath(); cx.moveTo(x, y); cx.lineTo(x - dirx * l, y - l * 0.12); cx.stroke();
+      for (let i = 0; i < 56; i++) {
+        const span = W + 220, x = ((hash(i * 3.7) * span + st.t * sp * dirx) % span + span) % span - 110;
+        const y = ((hash(i * 9.1) * (H + 80) + st.t * (st.v * 0.5 + 42)) % (H + 80)) - 40, l = 22 + hash(i * 1.3) * 52 * (0.4 + Math.abs(wv));
+        cx.strokeStyle = i % 3 ? 'rgba(255,236,195,' + (0.28 + Math.abs(wv) * 0.34).toFixed(2) + ')' : 'rgba(148,74,34,.34)'; cx.lineWidth = i % 4 ? 1.6 : 2.8;
+        cx.beginPath(); cx.moveTo(x, y); cx.lineTo(x - dirx * l, y - l * 0.11); cx.stroke();
       }
       cx.lineCap = 'butt';
-      /* a dim sun through the dust */
+      /* diffused desert sun glow halo through airborne dust */
       const sxp = W * (st.tod < 0.5 ? 0.2 : 0.8), syp = H * 0.12;
-      cx.beginPath(); cx.arc(sxp, syp, 22, 0, Math.PI * 2); cx.fillStyle = 'rgba(255,236,190,' + (0.45 - k * 0.25).toFixed(2) + ')'; cx.fill();
+      blot(spr('sunHaze', '255,226,162'), sxp, syp, 54, 0.42 - k * 0.18);
+      cx.beginPath(); cx.arc(sxp, syp, 18, 0, Math.PI * 2); cx.fillStyle = 'rgba(255,244,210,' + (0.5 - k * 0.25).toFixed(2) + ')'; cx.fill();
     }
     /* gust telegraph: arrow on the side it blows from + an instruction above the caravan (HUD, so a 3D view shows it too) */
     function drawGust() {
@@ -144,6 +146,29 @@
       }
     }
     function pill(x, y, w, h, fill) { cx.beginPath(); cx.roundRect ? cx.roundRect(x, y, w, h, h / 2) : cx.rect(x, y, w, h); cx.fillStyle = fill; cx.fill(); cx.lineWidth = 2; cx.strokeStyle = C.ink; cx.stroke(); }
+    function drawTouchReticle(s) {
+      if (!s || s.end || s.count > 0) return;
+      if (s.tapFx && s.kind === 'dive') {
+        const age = s.t - s.tapFx.t0;
+        if (age >= 0 && age < 0.45) {
+          const p = age / 0.45;
+          cx.save(); cx.globalAlpha = 1 - p; cx.strokeStyle = '#8FD3E0'; cx.lineWidth = 2.4;
+          cx.beginPath(); cx.arc(s.tapFx.x, s.tapFx.y, 10 + p * 26, 0, Math.PI * 2); cx.stroke(); cx.restore();
+        }
+      }
+      if (pointerX != null && pointerY != null) {
+        cx.save();
+        if (s.kind === 'dive') {
+          cx.strokeStyle = 'rgba(242,198,90,.85)'; cx.lineWidth = 2; cx.setLineDash([4, 4]);
+          cx.beginPath(); cx.arc(pointerX, pointerY, 16, 0, Math.PI * 2); cx.stroke();
+        } else if (s.cfg && !s.race) {
+          cx.fillStyle = 'rgba(242,198,90,.28)'; cx.strokeStyle = 'rgba(255,248,236,.85)'; cx.lineWidth = 2;
+          cx.beginPath(); cx.arc(pointerX, pointerY, 16, 0, Math.PI * 2); cx.fill(); cx.stroke();
+          cx.beginPath(); cx.arc(pointerX, pointerY, 4, 0, Math.PI * 2); cx.fillStyle = '#FFF8EC'; cx.fill();
+        }
+        cx.restore();
+      }
+    }
     function drawHud() {
       const pad = 12;
       pill(pad, pad, W - pad * 2, 12, 'rgba(43,29,20,.55)');
@@ -188,19 +213,21 @@
       if (st.desert && st.water) { const wx = lx + hullW + 6, wy = pad + 18 + (st.hhMax ? 26 : 0); cx.font = '800 13px Nunito, sans-serif'; cx.textAlign = 'left'; const t = st.water + ' su', tw = cx.measureText(t).width + 30; pill(wx, wy, tw, 22, '#BFE6EC'); cx.beginPath(); cx.moveTo(wx + 12, wy + 4); cx.quadraticCurveTo(wx + 18, wy + 14, wx + 12, wy + 17); cx.quadraticCurveTo(wx + 6, wy + 14, wx + 12, wy + 4); cx.fillStyle = '#3E86A8'; cx.fill(); cx.fillStyle = C.ink; cx.fillText(t, wx + 22, wy + 16); }
       if (st.kind === 'sandstorm') drawGust();
       if (st.race) drawRaceHud();
+      drawTouchReticle(st);
       if (st.msgT > 0 && st.msg && !(st.race && st.race.phase === 'fin')) {
         cx.save(); cx.globalAlpha = Math.min(1, st.msgT * 2); cx.font = '800 22px Nunito, sans-serif'; cx.textAlign = 'center'; cx.lineWidth = 5; cx.strokeStyle = C.ink; cx.fillStyle = C.white;
         const yy = H * 0.36 - (1.6 - st.msgT) * 10;
         cx.strokeText(st.msg.text, W / 2, yy); cx.fillText(st.msg.text, W / 2, yy); cx.restore();
       }
       if (st.count > 0) {
+        const ty0 = st.kind === 'storm' ? H * 0.17 : H * 0.42;
         cx.save(); cx.font = '800 54px Cinzel, Georgia, serif'; cx.textAlign = 'center'; cx.lineWidth = 7; cx.strokeStyle = C.ink; cx.fillStyle = C.gold;
         const t = st.race ? (st.count > 1.8 ? '3' : st.count > 1.2 ? '2' : st.count > 0.6 ? '1' : 'Kürek!') : st.count > 0.7 ? (st.cfg ? st.cfg.title : SCN[st.kind].title) : 'Başla!';
-        cx.strokeText(t, W / 2, H * 0.42); cx.fillText(t, W / 2, H * 0.42);
-        if (st.race) { cx.font = '800 24px Cinzel, Georgia, serif'; cx.lineWidth = 5; cx.fillStyle = C.white; cx.strokeText(st.cfg.title, W / 2, H * 0.42 - 62); cx.fillText(st.cfg.title, W / 2, H * 0.42 - 62); cx.fillStyle = C.gold; }
+        cx.strokeText(t, W / 2, ty0); cx.fillText(t, W / 2, ty0);
+        if (st.race) { cx.font = '800 24px Cinzel, Georgia, serif'; cx.lineWidth = 5; cx.fillStyle = C.white; cx.strokeText(st.cfg.title, W / 2, ty0 - 62); cx.fillText(st.cfg.title, W / 2, ty0 - 62); cx.fillStyle = C.gold; }
         cx.font = '700 14px Nunito, sans-serif'; cx.lineWidth = 4; cx.fillStyle = C.white;
         const hint = ((st.cfg ? st.cfg.hint : SCN[st.kind] && SCN[st.kind].hint) || ['', ''])[coarse ? 1 : 0];
-        cx.strokeText(hint, W / 2, H * 0.42 + 34); cx.fillText(hint, W / 2, H * 0.42 + 34);
+        cx.strokeText(hint, W / 2, ty0 + 34); cx.fillText(hint, W / 2, ty0 + 34);
         cx.restore();
       }
     }
@@ -232,10 +259,10 @@
     let view = null;
     const API = () => ({ W, H, dpr, sx, sy, centerX, halfW, boatY, hash, C, RIVAL, P, RV, coarse });
     function draw() {
-      if (st.cfg && view && view.wants && view.wants(st)) {
+      if ((st.cfg || st.kind === 'dive') && view && view.wants && view.wants(st)) {
         cx.clearRect(0, 0, W, H);
         let ok = false; try { ok = view.draw(st, API()) !== false; } catch (e) { ok = false; try { console.warn('3D view off:', e); } catch (e2) {} if (view.hide) try { view.hide(); } catch (e3) {} view = null; }
-        st.v3 = ok; if (ok) { fullTags3(); drawHud(); return; }
+        st.v3 = ok; if (ok) { if (st.kind === 'dive' && SC.dive.hud3) SC.dive.hud3(st); else fullTags3(); drawHud(); return; }
       }
       if (view && view.hide) try { view.hide(); } catch (e) {}
       st.v3 = false;
@@ -382,7 +409,7 @@
         const ty = dy - rim - K - 14;
         if (r.combo >= 2) { const t = 'x' + r.combo + ' seri'; cx.font = '800 15px Nunito, sans-serif'; const tw = cx.measureText(t).width + 18, px = D.pad ? Math.min(W - tw - 8, dx + rim + 10) : dx - tw / 2, py = D.pad ? dy - rim - 30 : dy + R0 + 12; pill(px, py, tw, 22, r.combo >= 8 ? '#F2C65A' : '#FBF3DF'); cx.fillStyle = C.ink; cx.textAlign = 'center'; cx.fillText(t, px + tw / 2, py + 16); }
         if (r.fbT > 0 && r.fb) { cx.save(); cx.globalAlpha = Math.min(1, r.fbT * 2.5); textC(r.fb, dx, ty - (0.9 - r.fbT) * 14, 19, r.fbC); cx.restore(); }
-        else if (st.t < 7) textC(coarse ? 'Halka düğmeye değince: Çek!' : 'Halka davula değince: Boşluk', dx, ty, 14, C.white);
+        else if (st.count <= 0 && st.t < 7) textC(coarse ? 'Halka düğmeye değince: Çek!' : 'Halka davula değince: Boşluk', dx, ty, 14, C.white);
         if (D.pad && r.combo !== r.padC) { r.padC = r.combo; try { padB.textContent = r.combo >= 2 ? 'Çek! x' + r.combo : 'Çek!'; } catch (e) {} }
       }
       /* camera flash at the line, falling petals, then the judge's picture */

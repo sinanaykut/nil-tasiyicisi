@@ -15,6 +15,7 @@
       <button class="ib" type="button" data-open="prices"><svg class="ico" width="22" height="22" aria-hidden="true"><use href="#i-stall"/></svg><span class="lab">Fiyatlar</span></button>
       <button class="ib" type="button" data-open="ship"><svg class="ico" width="22" height="22" aria-hidden="true"><use href="#i-anchor"/></svg><span class="lab">Tersane</span></button>
       <button class="ib" type="button" data-open="music" id="btnMusic"></button>
+      <button class="ib" type="button" data-act="full" id="btnFull" aria-label="Tam ekran" aria-pressed="false" title="Tam ekran (F)"><svg class="ico" width="22" height="22" aria-hidden="true"><use href="#i-full"/></svg><span class="lab">Tam ekran</span></button>
       <button class="ib menuB" type="button" data-open="menu"><svg class="ico" width="22" height="22" aria-hidden="true"><use href="#i-menu"/></svg><span class="lab">Menü</span></button>
     </nav>
   </header>

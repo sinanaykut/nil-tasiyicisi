@@ -305,6 +305,24 @@
       if (mode === 'sea') return { sail:0.6 };
       return { [mode]: mode === 'dive' ? 0.6 : 0.62 };
     }
+    let fadeUntil = 0;
+    function holdGain(g, t) {
+      const cur = g.value;
+      try { if (g.cancelAndHoldAtTime) { g.cancelAndHoldAtTime(t); return g.value; } } catch (e) {}
+      g.cancelScheduledValues(t); g.setValueAtTime(cur, t); return cur;
+    }
+    function sCurveFade(g, from, to, start, dur) {
+      dur = Math.max(0.18, dur);
+      try {
+        const N = 24, curve = new Float32Array(N);
+        for (let i = 0; i < N; i++) { const k = 0.5 - 0.5 * Math.cos(Math.PI * i / (N - 1)); curve[i] = Math.max(0, Math.min(1, from + (to - from) * k)); }
+        g.setValueAtTime(from, start);
+        g.setValueCurveAtTime(curve, start, dur);
+      } catch (e) {
+        g.setValueAtTime(from, start);
+        g.linearRampToValueAtTime(to, start + dur);
+      }
+    }
     function stopSrc(k) { if (srcs[k]) { srcs[k].stop(); delete srcs[k]; } }
     function apply(tc) {
       if (!ac || !started) return;
@@ -315,19 +333,28 @@
       const live = k => bufs[k] || (names.length === 1 && streams[k] && streams[k].segs.length >= SEGMIN);
       const missing = names.filter(k => !live(k) && !srcs[k]);
       if (missing.length) { missing.forEach(k => ensure(k, true).then(() => apply())); return; }
-      const t = ac.currentTime, ts = t + 0.06;
+      const t = ac.currentTime, ts = t + 0.04, dur = Math.max(0.35, tc || 1.4);
+      const hasOut = Object.keys(TRACKS).some(k => gains[k] && !(k in d) && srcs[k] && gains[k].gain.value > 0.01);
+      fadeUntil = t + dur + 0.35;
       const fresh = names.filter(k => !srcs[k] && live(k));
-      /* a new source must start silent, but the "start at 0" event has to sit BEFORE the fade-in on the timeline, or it cancels the fade */
+      /* a new source starts silent on the timeline before the smooth S-curve crossfade begins */
       fresh.forEach(k => { const g = gainOf(k).gain; g.cancelScheduledValues(t); g.setValueAtTime(0, t); const P = player(k, ts); if (P) srcs[k] = P; clearTimeout(stopT[k]); stopT[k] = 0; });
       Object.keys(TRACKS).forEach(k => {
         if (!gains[k]) return;
-        const g = gains[k].gain, inD = k in d;
-        if (!fresh.includes(k)) { g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); }
-        /* fading out starts a little later than fading in, so the change of tune has no dip */
-        g.setTargetAtTime(d[k] || 0, inD ? t : t + Math.min(0.5, (tc || 0.7) * 0.4), tc || 0.7);
-        /* a faded-out tune is stopped once its fade is over (the timer is not re-armed by later changes) */
-        if (!inD && srcs[k]) { if (!stopT[k]) stopT[k] = setTimeout(() => { stopT[k] = 0; if (!(k in desired()) && srcs[k]) { stopSrc(k); evict(); } }, 4000 + (tc || 0.7) * 1500); }
-        else if (inD) { clearTimeout(stopT[k]); stopT[k] = 0; }
+        const g = gains[k].gain, inD = k in d, target = d[k] || 0;
+        const cur = fresh.includes(k) ? 0 : holdGain(g, t);
+        if (inD) {
+          /* incoming track swells in alongside the outgoing fade-out with zero energy hole */
+          const inStart = hasOut && fresh.includes(k) ? t + Math.min(0.28, dur * 0.14) : t;
+          const inDur = hasOut ? Math.max(0.45, dur * 0.92) : dur;
+          sCurveFade(g, cur, target, inStart, inDur);
+          clearTimeout(stopT[k]); stopT[k] = 0;
+        } else {
+          /* outgoing track lingers briefly as incoming enters, then curves smoothly down to silence */
+          const outDur = dur;
+          sCurveFade(g, cur, 0, t, outDur);
+          if (srcs[k] && !stopT[k]) stopT[k] = setTimeout(() => { stopT[k] = 0; if (!(k in desired()) && srcs[k]) { stopSrc(k); evict(); } }, Math.ceil((outDur + 0.65) * 1000));
+        }
       });
       if (mode === 'port') armRotation(); else { clearTimeout(rotT); rotT = null; rotTrack = ''; }
       ambSync();
@@ -374,22 +401,25 @@
       }
       ambGain.gain.setTargetAtTime(0.038, t, 0.8);
     }
-    /* in automatic mode the port tune rotates once per full play without resetting on UI re-renders */
+    /* in automatic mode the port tune aligns its crossfade to the natural end of the track's full phrase cycle */
     function armRotation() {
       const active = spotTrack || curPort;
       if (!auto || spotTrack) { clearTimeout(rotT); rotT = null; rotTrack = ''; return; }
       if (rotT && rotTrack === active) return;
       clearTimeout(rotT); rotTrack = active;
-      rotT = setTimeout(() => { rotT = null; rotTrack = ''; if (mode === 'port' && auto && !spotTrack) next(true); }, TRACKS[curPort].sec * 1000);
+      const period = (bufs[active] && bufs[active].duration) || TRACKS[curPort].sec;
+      const P = srcs[active], elapsed = P && ac ? Math.max(0, ac.currentTime - P.t0) % period : 0;
+      const waitMs = Math.max(2500, Math.round((period - elapsed - 1.4) * 1000));
+      rotT = setTimeout(() => { rotT = null; rotTrack = ''; if (mode === 'port' && auto && !spotTrack) next(true); }, waitMs);
     }
     function next(quiet) {
       spotTrack = null; clearTimeout(rotT); rotT = null; rotTrack = '';
       const i = PORTS.indexOf(curPort); curPort = PORTS[(i + 1) % PORTS.length]; if (mode === 'menu') menuTrack = curPort;
       if (!quiet) lsSet(MUS + '-t', curPort);
-      if (mode === 'port' || mode === 'menu') apply(1.4); else if (onChange) onChange();
+      if (mode === 'port' || mode === 'menu') apply(2.6); else if (onChange) onChange();
       return curPort;
     }
-    function pick(name) { if (!PORTS.includes(name)) return; spotTrack = null; clearTimeout(rotT); rotT = null; rotTrack = ''; curPort = name; menuTrack = name; lsSet(MUS + '-t', name); if (mode === 'port' || mode === 'menu') apply(1.2); else if (onChange) onChange(); }
+    function pick(name) { if (!PORTS.includes(name)) return; spotTrack = null; clearTimeout(rotT); rotT = null; rotTrack = ''; curPort = name; menuTrack = name; lsSet(MUS + '-t', name); if (mode === 'port' || mode === 'menu') apply(2.2); else if (onChange) onChange(); }
     const CITY_TRACK = ['port2', 'port1', 'port3', 'menu', 'port4', 'port4', 'port4', 'port4'];
     function city(ci) {
       if (ci == null || !CITY_TRACK[ci]) return;
@@ -400,17 +430,17 @@
       const want = CITY_TRACK[ci];
       if (curPort === want) return;
       curPort = want; clearTimeout(rotT); rotT = null; rotTrack = '';
-      if (mode === 'port' && !spotTrack) apply(1.4); else if (onChange) onChange();
+      if (mode === 'port' && !spotTrack) apply(2.6); else if (onChange) onChange();
     }
     function spot(name) {
       if (!auto || !TRACKS[name] || spotTrack === name) return;
       spotTrack = name; clearTimeout(rotT); rotT = null; rotTrack = '';
-      if (mode === 'port') apply(0.9); else if (onChange) onChange();
+      if (mode === 'port') apply(1.8); else if (onChange) onChange();
     }
     function clearSpot() {
       if (!spotTrack) return;
       spotTrack = null;
-      if (mode === 'port') apply(1.1); else if (onChange) onChange();
+      if (mode === 'port') apply(2.2); else if (onChange) onChange();
     }
     function setAuto(on) { auto = !!on; lsSet(MUS + '-a', on ? '1' : '0'); if (mode === 'port') armRotation(); if (onChange) onChange(); }
     function init() {
@@ -442,11 +472,11 @@
       try { const b = ac.createBuffer(1, 1, ac.sampleRate), s = ac.createBufferSource(); s.buffer = b; s.connect(ac.destination); s.start(0); } catch (e) {}
       try { const pr = ac.resume(); if (pr && pr.then) pr.then(() => { if (started) apply(0.4); ambSync(); changed(); }).catch(() => {}); } catch (e) {}
     }
-    /* if a wanted track is ready but nothing is sounding, start it */
+    /* if a wanted track is ready but nothing is sounding, start it (without interrupting an active crossfade) */
     function watchdog() {
-      if (!ac || !started || !pref.music || ac.state !== 'running') return;
+      if (!ac || !started || !pref.music || ac.state !== 'running' || ac.currentTime < fadeUntil) return;
       const d = desired();
-      if (Object.keys(d).some(k => d[k] > 0 && (bufs[k] || streams[k]) && (!srcs[k] || gains[k].gain.value < 0.02))) apply(0.5);
+      if (Object.keys(d).some(k => d[k] > 0 && (bufs[k] || streams[k]) && (!srcs[k] || gains[k].gain.value < 0.02))) apply(0.9);
     }
     function startMusic() {
       if (!ac || !pref.music) return;
@@ -471,8 +501,8 @@
       clearTimeout(raceT);
       if (m === 'race') { grid = null; raceT = setTimeout(() => { if (mode === 'race' && grid == null && ac) { grid = ac.currentTime; apply(0.3); } }, 1500); }
       if (m !== 'sea' && atSea()) ensure(m, true);
-      /* into a chase or the race at once; a scene ends with a longer fade back to the sail tune */
-      apply(m === 'chase' || m === 'race' ? 0.25 : m === 'rough' ? 0.5 : m === 'dive' ? 0.9 : was === 'chase' || was === 'race' || was === 'rough' ? 1.2 : 0.8);
+      /* into a chase or the race briskly; calmer transitions swell smoothly across port/sea/dive */
+      apply(m === 'chase' || m === 'race' ? 0.65 : m === 'rough' ? 0.95 : m === 'dive' ? 1.5 : was === 'chase' || was === 'race' || was === 'rough' ? 1.8 : 2.1);
       ambSync();
     }
     let lastSea = 'sea';

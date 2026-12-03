@@ -27,12 +27,12 @@
         const ok = () => { const t = window.THREE; if (t && t.WebGLRenderer && t.ShaderMaterial) { T = t; return true; } return false; };
         if (!available()) { done(false); return; }
         if (ok()) { done(true); return; }
-        const urls = [CDN, 'three.min.js'];
+        const urls = location.protocol === 'file:' ? ['three.min.js', '../site/three.min.js', CDN] : [CDN, 'three.min.js'];
         const next = i => {
           if (i >= urls.length) { done(false); return; }
           const s = document.createElement('script'); let fin = false, tm = 0;
           const end = good => { if (fin) return; fin = true; clearTimeout(tm); if (good && ok()) done(true); else { try { s.remove(); } catch (e) {} next(i + 1); } };
-          tm = setTimeout(() => end(false), 15000);
+          tm = setTimeout(() => end(false), 5000);
           s.async = true; s.onload = () => end(true); s.onerror = () => end(false); s.src = urls[i];
           document.head.appendChild(s);
         };
@@ -107,8 +107,11 @@ void main() {
 #ifdef INK
   vec3 c = vec3(0.169, 0.114, 0.078);
 #else
-  float d = dot(normalize(vN), uSun), k = d > 0.22 ? 1.0 : d > -0.3 ? 0.62 : 0.34;
-  vec3 c = vC * mix(uShade, uSunCol, k);
+  vec3 nn = normalize(vN);
+  float d = dot(nn, uSun), k = d > 0.22 ? 1.0 : d > -0.3 ? 0.62 : 0.34;
+  float r0 = clamp(1.0 - abs(nn.y), 0.0, 1.0), rim = r0 * r0 * max(0.0, d) * 0.14;
+  vec3 c = vC * mix(uShade, uSunCol, k) + uSunCol * rim;
+  c *= mix(0.84, 1.0, smoothstep(0.0, 5.5, max(0.0, vW.y)));
 #endif
   gl_FragColor = vec4(finish(c, vW), 1.0);
 }`;
@@ -181,10 +184,12 @@ void main() {
         }
       }
     }
-    if (ax < hw + 26.0) c = mix(c, vec3(0.353, 0.275, 0.157), 0.16);
-    if (ax < hw + 10.0) c = uEdge;
+    if (ax < hw + 26.0) c = mix(c, vec3(0.353, 0.275, 0.157), 0.16 + 0.08 * ln(ax, hw + 14.0));
+    if (ax < hw + 10.0) c = mix(uEdge, vec3(0.28, 0.21, 0.14), 0.28 * ln(abs(ax - hw), 3.0));
     if (ax < hw) {
       c = mix(uDeep, uWater, ln(ax, hw - 14.0));
+      float flowBand = 0.5 + 0.5 * sin(wy * 0.032 - uT * 2.2 + sin(x * 0.024) * 2.0);
+      c = mix(c, uWater * 1.12, 0.12 * flowBand * (1.0 - smoothstep(0.0, hw * 0.8, ax)));
       c = mix(c, vec3(1.0), uSheen * ln(abs(dx - sin(wy * 0.01) * 10.0), 0.32 * hw));
       float rw = floor(wy / 34.0 + 0.5), ly = wy - rw * 34.0, off = (mod(rw, 2.0) > 0.5 ? 9.0 : 0.0) + mod(uT * 18.0, 18.0), xs = dx + hw - 16.0 - off;
       if (xs > 0.0 && dx < hw - 16.0) { float f = fract(xs / 18.0), tr = 16.0 * abs(f - 0.5) - 4.0; c = mix(c, uZig, 0.5 * ln(abs(-ly - tr) * 0.49, 1.0)); }
@@ -192,7 +197,8 @@ void main() {
       vec2 gp = vec2(x, wy) - (gc + vec2(0.2 + 0.6 * g1, 0.2 + 0.6 * g2)) * vec2(120.0, 110.0);
       float ga = max(0.0, sin(uT * 2.4 + g1 * 40.0));
       if (ga > 0.2 && ax < hw * 0.85) c = mix(c, vec3(1.0, 0.98, 0.88), 0.7 * ga * max(ln(abs(gp.y), 0.8) * step(abs(gp.x), 5.0 * ga), ln(abs(gp.x), 0.8) * step(abs(gp.y), 3.0 * ga)));
-      c = mix(c, uFoam, ln(abs(ax - hw + 6.0), 1.1) * step(fract((wy - uDist * 0.5) / 24.0), 0.42));
+      c = mix(c, uFoam, ln(abs(ax - hw + 6.0), 1.3) * step(fract((wy - uDist * 0.5) / 24.0), 0.48));
+      c = mix(c, uFoam, 0.28 * ln(abs(ax - hw + 13.0), 1.0) * smoothstep(0.3, 0.9, sin(wy * 0.06 - uT * 1.4)));
       if (uRap > 0.5) {
         float rr = floor(wy / 46.0 + 0.5) * 46.0, yl = wy - rr;
         for (int k = 0; k < 4; k++) {
@@ -231,9 +237,11 @@ void main() {
       if (G) return G;
       _M = new T.Matrix4(); _M2 = new T.Matrix4(); _Q = new T.Quaternion(); _E = new T.Euler(); _V = new T.Vector3(); _S = new T.Vector3(); _N3 = new T.Matrix3(); _U = new T.Vector3(0, 1, 0); _JC = new T.Color();
       const C = (rt, rb, s, o) => new T.CylinderGeometry(rt, rb, 1, s, 1, !!o);
-      G = { box:new T.BoxGeometry(1, 1, 1), c4:C(1, 1, 4), c6:C(1, 1, 6), c8:C(1, 1, 8), c12:C(1, 1, 12), tap:C(0.7, 1, 4), cone3:new T.ConeGeometry(1, 1, 3), cone4:new T.ConeGeometry(1, 1, 4), cone6:new T.ConeGeometry(1, 1, 6),
-        sph:new T.SphereGeometry(1, 8, 6), sph5:new T.SphereGeometry(1, 6, 4), hemi:new T.SphereGeometry(1, 14, 5, 0, Math.PI * 2, 0, Math.PI / 2), ico:new T.IcosahedronGeometry(1, 0), dod:new T.DodecahedronGeometry(1, 0),
-        tor:new T.TorusGeometry(1, 0.22, 5, 14), ring:new T.RingGeometry(0.9, 1, 20, 1), disc:new T.CircleGeometry(1, 16), half:new T.RingGeometry(0.92, 1, 12, 1, Math.PI * 0.1, Math.PI * 0.8) };
+      const vs = new T.Shape(); vs.moveTo(-1, 0); vs.absarc(0, 0, 1, Math.PI, 0, true); vs.lineTo(-1, 0);
+      const vg = new T.ExtrudeGeometry(vs, { depth:1, bevelEnabled:false, curveSegments:8 }); vg.translate(0, 0, -0.5); vg.rotateY(Math.PI / 2);
+      G = { box:new T.BoxGeometry(1, 1, 1), c4:C(1, 1, 4), c6:C(1, 1, 6), c8:C(1, 1, 8), c12:C(1, 1, 12), tap:C(0.7, 1, 4), tap8:C(0.72, 1, 10), cone3:new T.ConeGeometry(1, 1, 3), cone4:new T.ConeGeometry(1, 1, 4), cone6:new T.ConeGeometry(1, 1, 6), cone8:new T.ConeGeometry(1, 1, 8),
+        vault:vg, sph:new T.SphereGeometry(1, 14, 10), sph5:new T.SphereGeometry(1, 10, 7), hemi:new T.SphereGeometry(1, 18, 9, 0, Math.PI * 2, 0, Math.PI / 2), ico:new T.IcosahedronGeometry(1, 1), dod:new T.DodecahedronGeometry(1, 0),
+        tor:new T.TorusGeometry(1, 0.22, 8, 22), tor8:new T.TorusGeometry(1, 0.22, 5, 8), ring:new T.RingGeometry(0.9, 1, 28, 1), disc:new T.CircleGeometry(1, 24), half:new T.RingGeometry(0.92, 1, 14, 1, Math.PI * 0.1, Math.PI * 0.8) };
       [G.ring, G.disc, G.half].forEach(g => g.rotateX(-Math.PI / 2));
       /* crease edges of the box-like templates (unit space) for the hand-drawn ink lines; round things get rims only */
       const ed = [], E = (a, b) => ed.push(a[0], a[1], a[2], b[0], b[1], b[2]);
@@ -246,7 +254,8 @@ void main() {
       [G.box, G.c4, G.tap].forEach(g => { g.userData.edS = true; });
       set(G.c6, () => prism(6, 1, 1, false)); set(G.c8, () => prism(8, 1, 1, false)); set(G.c12, () => prism(12, 1, 1, false));
       set(G.cone4, () => { const b = ring(4, 1, -0.5); poly(b); b.forEach(p => E(p, [0, 0.5, 0])); });
-      set(G.cone6, () => poly(ring(6, 1, -0.5)));
+      set(G.cone6, () => poly(ring(6, 1, -0.5))); set(G.cone8, () => poly(ring(8, 1, -0.5)));
+      set(G.vault, () => { E([-0.5, 0, -1], [-0.5, 0, 1]); E([0.5, 0, -1], [0.5, 0, 1]); E([-0.5, 1, 0], [0.5, 1, 0]); });
       return G;
     }
     function mtx(x, y, z, sx, sy, sz, rx, ry, rz) { _E.set(rx || 0, ry || 0, rz || 0); _Q.setFromEuler(_E); _V.set(x, y, z); _S.set(sx, sy == null ? sx : sy, sz == null ? sx : sz); return _M.compose(_V, _Q, _S); }
@@ -384,6 +393,7 @@ void main() {
       if (GLS.r) return GLS.r;
       const cv = document.createElement('canvas'); cv.className = 'v3-cv v3-gl'; cv.setAttribute('aria-hidden', 'true');
       const r = new T.WebGLRenderer({ canvas:cv, antialias:!weak() && mapTable.opt.aa !== false, alpha:true, premultipliedAlpha:true, powerPreference:'high-performance' });
+      r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap;
       r.setClearColor(0, 0);
       cv.addEventListener('webglcontextlost', e => { e.preventDefault(); GLS.dead = true; const o = GLS.owner; GLS.owner = null; GLS.subs.forEach(f => { try { f(); } catch (e2) {} }); if (o && o.onLost) try { o.onLost(); } catch (e3) {} }, false);
       GLS.r = r; GLS.cv = cv; return r;
@@ -405,11 +415,21 @@ void main() {
     function person(k, x, z, cloth, o) { const e0 = k.ed; k.ed = false; person0(k, x, z, cloth, o); k.ed = e0; }
     function person0(k, x, z, cloth, o) {
       o = o || {}; const y = o.y || 0, s = o.s || 1;
-      k.add('tap', cloth, x, y + 6 * s, z, 3.6 * s, 12 * s, 3 * s, 0, Math.PI / 4);
-      k.add('sph5', SKIN, x, y + 15 * s, z, 3.4 * s);
-      k.add('sph5', HAIR, x, y + 16.4 * s, z - 0.4, 3.5 * s, 2.4 * s, 3.5 * s);
-      if (o.wave) k.stick([x + 2.5 * s, y + 10 * s, z], [x + 6 * s, y + 18 * s, z], 1.1 * s, SKIN);
-      if (o.stick) k.stick([x + 3 * s, y + 9 * s, z], [x + 9 * s, y + 1, z - 6 * s], 0.8, K.wood2);
+      /* sculpted legs, pleated schenti skirt, bare shaded shoulders, broad gold collar & layered wig */
+      [-1.3, 1.3].forEach(lx => k.stick([x + lx * s, y + 4 * s, z], [x + lx * s, y, z], 1.05 * s, SKIN, 'c8'));
+      k.add('tap8', cloth, x, y + 6.4 * s, z, 3.6 * s, 5.4 * s, 3 * s);
+      k.add('c8', K.gold, x, y + 9.2 * s, z, 2.75 * s, 1 * s, 2.3 * s);
+      k.add('c8', SKIN, x, y + 11.4 * s, z, 2.7 * s, 3.6 * s, 2.2 * s);
+      k.add('sph5', SKIN, x, y + 12.6 * s, z, 3.5 * s, 1.4 * s, 2.4 * s);
+      k.add('c12', K.gold, x, y + 13.4 * s, z, 2.6 * s, 0.7 * s, 2.2 * s);
+      k.stick([x, y + 13.4 * s, z], [x, y + 15.2 * s, z], 1.15 * s, SKIN, 'c8');
+      k.add('sph5', SKIN, x, y + 16.2 * s, z, 2.8 * s, 3.1 * s, 2.8 * s);
+      k.add('sph5', HAIR, x, y + 17.1 * s, z - 0.35 * s, 3.15 * s, 2.5 * s, 3.15 * s);
+      k.add('c8', HAIR, x, y + 15.6 * s, z - 0.5 * s, 3.1 * s, 2.2 * s, 2.8 * s);
+      k.stick([x - 3 * s, y + 12.6 * s, z], [x - 4.2 * s, y + 7.5 * s, z + 0.8 * s], 0.9 * s, SKIN, 'c6');
+      if (o.wave) k.stick([x + 3 * s, y + 12.6 * s, z], [x + 6.2 * s, y + 19 * s, z], 0.95 * s, SKIN, 'c6');
+      else k.stick([x + 3 * s, y + 12.6 * s, z], [x + 4.2 * s, y + 7.5 * s, z + 0.8 * s], 0.9 * s, SKIN, 'c6');
+      if (o.stick) k.stick([x + 3.6 * s, y + 10 * s, z], [x + 8.5 * s, y, z - 5 * s], 0.75 * s, K.wood2);
     }
     function papyrus(k, x, z, s) { const e0 = k.ed; k.ed = false; papyrus0(k, x, z, s); k.ed = e0; }
     function papyrus0(k, x, z, s) {
@@ -446,13 +466,23 @@ void main() {
       if (fx) { fx.alpha = 0.14; fx.add('disc', '#000000', x + 12 * s, 0.25, z + 4, 20 * s, 1, 9 * s); }
     }
     function house(k, x, z, w, h, col, door) {
-      /* the town look: whitewashed walls, a painted band under the parapet, a pale roof cap */
-      const bc = [K.red, K.lapis, '#2BA59A', K.gold][Math.abs(Math.round(x * 0.37 + z * 0.11 + w)) % 4];
-      k.add('box', col, x, h / 2, z, w, h, w * 0.75);
-      k.add('box', bc, x, h - 2.2, z, w + 1, 2.4, w * 0.75 + 1);
-      k.add('box', '#F0DCB0', x, h + 1, z, w + 4, 2.4, w * 0.75 + 4);
-      if (door !== false) k.add('box', K.mud, x, 5.5, z + w * 0.375 + 0.3, 6, 11, 0.8);
-      if (w > 22) k.add('box', K.mud, x + w / 2 - 6.5, h - 7, z + w * 0.375 + 0.3, 5, 5, 0.8);
+      /* the town look: whitewashed walls, corner pilasters, painted parapet band, roof coping, framed recessed openings */
+      const bc = [K.red, K.lapis, '#2BA59A', K.gold][Math.abs(Math.round(x * 0.37 + z * 0.11 + w)) % 4], d = w * 0.75;
+      k.add('box', col, x, h / 2, z, w, h, d);
+      k.add('box', K.stone2, x, 1.5, z, w + 0.6, 3, d + 0.6);
+      k.add('box', bc, x, h - 2.2, z, w + 1, 2.4, d + 1);
+      k.add('box', '#F0DCB0', x, h + 1, z, w + 3.6, 2.2, d + 3.6);
+      [[1, 1], [-1, 1], [1, -1]].forEach(([a, b]) => k.add('box', '#E5CFA0', x + a * (w / 2 + 0.2), h / 2, z + b * (d / 2 + 0.2), 1.8, h, 1.8));
+      [-1, 1].forEach(sd => k.add('box', '#F0DCB0', x + sd * (w / 2 + 0.6), h + 2.8, z, 1.4, 1.6, d + 2));
+      if (door !== false) {
+        k.add('box', '#F4E7C6', x, 5.8, z + d / 2 + 0.2, 7.6, 11.6, 0.8);
+        k.add('box', K.mud, x, 5.5, z + d / 2 + 0.45, 5.6, 10.6, 0.9);
+      }
+      if (w > 22) {
+        k.add('box', '#F4E7C6', x + w / 2 - 6.5, h - 7, z + d / 2 + 0.2, 6.2, 6.2, 0.8);
+        k.add('box', K.mud, x + w / 2 - 6.5, h - 7, z + d / 2 + 0.45, 4.4, 4.4, 0.9);
+        k.add('sph5', '#B86A3A', x - w / 4, h + 4.2, z, 2, 2.2, 2);
+      }
     }
     function village(k, x, z, side) {
       house(k, x, z, 30, 22, '#F4E7C6'); house(k, x + side * 30, z - 10, 24, 18, '#EAD3A0'); house(k, x - side * 6, z - 30, 20, 14, '#F1DDB0');
@@ -460,9 +490,10 @@ void main() {
     }
     function obelisk(k, x, z, s) {
       s = s || 1;
-      k.add('tap', K.stone, x, 30 * s, z, 7 * s, 60 * s, 7 * s, 0, Math.PI / 4);
-      k.add('cone4', K.gold, x, 64 * s, z, 5 * s, 8 * s, 5 * s, 0, Math.PI / 4);
-      for (let j = 0; j < 4; j++) k.add('box', K.stone2, x, 20 * s + j * 9 * s, z + 4.3 * s, 3 * s, 1.4, 0.5);
+      k.add('box', K.stone2, x, 3 * s, z, 11 * s, 6 * s, 11 * s);
+      k.add('tap', K.stone, x, 32 * s, z, 6.8 * s, 56 * s, 6.8 * s, 0, Math.PI / 4);
+      k.add('cone4', K.gold, x, 64 * s, z, 4.8 * s, 8 * s, 4.8 * s, 0, Math.PI / 4);
+      for (let j = 0; j < 4; j++) k.add('box', K.stone2, x, 20 * s + j * 9 * s, z + 4.2 * s, 3 * s, 1.4, 0.5);
     }
     function pylon(k, x, z) {
       [-1, 1].forEach(sd => {
@@ -475,22 +506,24 @@ void main() {
     function donkey(k, o) { const e0 = k.ed; k.ed = false; donkey0(k, o); k.ed = e0; }
     function donkey0(k, o) {
       o = o || {}; const b = o.body || '#8C7B6B', dk = '#5E5248', s = o.s || 1, legs = o.legs;
-      k.add('sph', b, 0, 12 * s, 0, 6 * s, 6 * s, 12 * s);
-      k.add('sph5', '#D8CFC4', 0, 9.5 * s, 0, 5 * s, 3.5 * s, 9 * s);
-      k.add('box', dk, 0, 17.5 * s, -3 * s, 1.6 * s, 1.6 * s, 16 * s);
-      k.stick([0, 14 * s, -9 * s], [0, 20 * s, -15 * s], 3.2 * s, b, 'c6');
-      k.add('sph5', b, 0, 20 * s, -18 * s, 3.4 * s, 3.4 * s, 6 * s, 0.5);
-      k.add('sph5', '#D8CFC4', 0, 18.4 * s, -22.5 * s, 2.4 * s, 2.2 * s, 2.6 * s);
-      [-1, 1].forEach(sd => k.add('cone4', b, sd * 2 * s, 26 * s, -16 * s, 1.2 * s, 7 * s, 1 * s, -0.3, 0, -sd * 0.25));
-      [-1, 1].forEach(sd => k.add('sph5', K.ink, sd * 2.7 * s, 21 * s, -19.5 * s, 0.9 * s));
-      k.stick([0, 14 * s, 11 * s], [0, 7 * s, 14 * s], 0.8 * s, dk);
+      k.add('sph', b, 0, 12.2 * s, 0, 6.2 * s, 6.2 * s, 12.2 * s);
+      k.add('sph5', '#D8CFC4', 0, 9.4 * s, 0, 5 * s, 3.6 * s, 9 * s);
+      k.add('c8', dk, 0, 17.6 * s, -3 * s, 0.85 * s, 14 * s, 0.85 * s, Math.PI / 2);
+      k.stick([0, 14 * s, -9 * s], [0, 20 * s, -15 * s], 3.1 * s, b, 'c8');
+      k.add('sph5', b, 0, 20 * s, -18 * s, 3.5 * s, 3.5 * s, 6 * s, 0.5);
+      k.add('sph5', '#D8CFC4', 0, 18.4 * s, -22.5 * s, 2.5 * s, 2.3 * s, 2.7 * s);
+      k.add('c8', dk, 0, 19.2 * s, -20.5 * s, 3.5 * s, 1 * s, 3.5 * s, 0.45);
+      [-1, 1].forEach(sd => k.add('cone6', b, sd * 2 * s, 26 * s, -16 * s, 1.2 * s, 7 * s, 0.9 * s, -0.3, 0, -sd * 0.25));
+      [-1, 1].forEach(sd => { k.add('sph5', '#FFF8EC', sd * 2.6 * s, 21 * s, -19.5 * s, 1.1 * s); k.add('sph5', K.ink, sd * 2.8 * s, 21 * s, -19.8 * s, 0.7 * s); });
+      k.stick([0, 14 * s, 11 * s], [0, 7 * s, 14 * s], 0.8 * s, dk, 'c6');
       [[-3, -7, 0], [3, -7, Math.PI], [-3, 7, Math.PI], [3, 7, 0]].forEach(([lx, lz, ph]) => {
         if (legs) k.swing(lx * s, 9 * s, lz * s, ph, 1, 0.45);
-        k.stick([lx * s, 9 * s, lz * s], [lx * s, 0, lz * s], 1.3 * s, b); k.add('box', dk, lx * s, 0.8, lz * s, 2.4 * s, 1.6, 2.6 * s);
+        k.stick([lx * s, 9 * s, lz * s], [lx * s, 0, lz * s], 1.3 * s, b, 'c6'); k.add('c6', dk, lx * s, 0.8, lz * s, 1.3 * s, 1.6, 1.4 * s);
         if (legs) k.swing();
       });
       if (o.pack) {
         k.add('box', o.saddle || K.red, 0, 18.5 * s, 0, 11 * s, 1.4, 9 * s);
+        k.add('box', K.gold, 0, 19.3 * s, 0, 11.2 * s, 0.4, 1.6 * s);
         [-1, 1].forEach((sd, j) => { const w = (o.pack + j) % 2; if (w) k.add('sph5', '#8E5A33', sd * 7 * s, 13 * s, 0, 3.4 * s, 5 * s, 5.5 * s); else k.add('box', '#E9CFA0', sd * 7 * s, 13 * s, 0, 4 * s, 7 * s, 8 * s); });
         if (o.pack > 1) k.add('box', '#C98E62', 0, 22 * s, 1, 7 * s, 5 * s, 7 * s);
       }
@@ -501,9 +534,12 @@ void main() {
       [0, 1].forEach(j => {
         const xx = x + side * j * 30, zz = z + j * 6, c = j ? '#FBF3DF' : '#8E5A33';
         k.add('sph', c, xx, 9, zz, 12, 7, 7);
-        [-1, 1].forEach(a => [-1, 1].forEach(b => k.stick([xx + a * 7, 6, zz + b * 3], [xx + a * 7, 0, zz + b * 3], 1.2, c)));
-        k.add('sph5', c, xx + side * 13, 11, zz, 4.8);
-        [-1, 1].forEach(b => k.stick([xx + side * 13, 14, zz + b * 2], [xx + side * 15, 19, zz + b * 5], 0.7, K.ink));
+        k.add('sph5', c, xx + side * 6, 12, zz, 5, 5, 5.5);
+        [-1, 1].forEach(a => [-1, 1].forEach(b => k.stick([xx + a * 7, 6, zz + b * 3], [xx + a * 7, 0, zz + b * 3], 1.2, c, 'c6')));
+        k.stick([xx + side * 8, 10, zz], [xx + side * 12.5, 11.5, zz], 3, c, 'c6');
+        k.add('sph5', c, xx + side * 13.5, 11.6, zz, 4.6, 4.2, 4.2);
+        k.add('sph5', '#D8CFC4', xx + side * 17.5, 10.6, zz, 2.4, 2.2, 2.4);
+        [-1, 1].forEach(b => k.stick([xx + side * 13.5, 14.6, zz + b * 2], [xx + side * 15, 19.5, zz + b * 5], 0.7, K.ink, 'c6'));
         if (!j) k.add('sph5', '#FBF3DF', xx - 3, 14.5, zz, 3.4, 1.4, 3.4);
       });
     }

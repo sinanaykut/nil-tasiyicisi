@@ -53,7 +53,7 @@ vm.runInContext(
   slice(portSrc, '  /* ================= port scene:', '  /* the merchant, standing') + '\n' +
   slice(facesSrc, '  const FACE0 =', '  /* Hesy, the Ba:') + '\n' +
   art27Src + '\n' + art28Src + '\n' +
-  slice(stopsSrc, '  const K48 =', '  function mk48Pic(') + '\n' +
+  slice(stopsSrc, '  const K48 =', '  const MK48_LOCAL =') + '\n' +
   slice(facesSrc, '  function baFace(', '  /* two bone dice') + '\n' +
   slice(facesSrc, '  function diceHtml(', '  /* ---------- the voyage receipt') + '\n' +
   slice(facesSrc, '  const EV_TILE =', '  function vstrip(') + '\n' +
@@ -62,7 +62,7 @@ vm.runInContext(
   slice(combatSrc, '  function ambushFigure(', '  let activeAmbushCombat = null;') + '\n' +
   slice(read('src/ui/08-puzzles.txt'), '  function balanceSVG(', '  /* animate the beam') + '\n' +
   read('src/chars40.txt') + '\n' +
-  'this.api = { baFace, diceHtml, evSceneSVG, EV_SCENES, VT, questSceneSVG, fig48, townScene, ambushFigure, ambushFxSVG, balanceSVG, CH40 };',
+  'this.api = { baFace, diceHtml, evSceneSVG, EV_SCENES, VT, questSceneSVG, fig48, mk48Pic, townScene, ambushFigure, ambushFxSVG, balanceSVG, CH40 };',
   artCtx
 );
 
@@ -99,6 +99,8 @@ assert.notEqual(bsvg1.match(/id="(bzP\d+)"/)[1], bsvg2.match(/id="(bzP\d+)"/)[1]
 assert.ok(!/faceRender[\s\S]*openSheet[\s\S]*portrait\(ci/.test(read('src/ui/09-haggle-story-board.txt')), 'faceRender prefers CH40.icon before portrait fallback');
 assert.ok(/heroKey[\s\S]*\|khepri\)\$\//.test(read('src/town29.txt')), 'town29 heroKey supports khepri -> h_khepri');
 assertCleanSvg('<svg viewBox="0 0 100 100">' + artCtx.api.fig48(40, 80, { mood: 'happy' }) + '</svg>', 'fig48 happy');
+assertCleanSvg(artCtx.api.mk48Pic({ night: false, si: 0 }), 'mk48Pic daylight');
+assertCleanSvg(artCtx.api.mk48Pic({ night: true, si: 2, torn: true }), 'mk48Pic night torn');
 console.log('  ok   all procedural scenes, tiles, quests, towns & khepri ambush render cleanly');
 
 // 3. Gameplay state: 5th hero (khepri), 5th quest (obelisk), blitz 15d mode, JSON export/import, help tabs, I18N

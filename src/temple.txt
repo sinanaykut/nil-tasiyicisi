@@ -134,26 +134,31 @@
     const a = it.o === 0 ? 45 : 135, cx = tmCX(it.x), cy = tmCX(it.y), u = PZ.uid;
     it.ang = a;
     let s = '<g transform="translate(' + cx + ' ' + cy + ')" id="' + id + '" class="tmm' + (it.fix ? ' fix' : '') + '">';
-    if (it.fix) s += '<rect x="-23" y="-23" width="46" height="46" rx="6" fill="#A79A82" stroke="' + INK + '" stroke-width="2"/><rect x="-17" y="-17" width="34" height="34" rx="3" fill="#BDB096" stroke="#7E725E" stroke-width="1.2"/>' + [[-17, -17], [17, -17], [-17, 17], [17, 17]].map(([x0, y0]) => '<circle cx="' + x0 + '" cy="' + y0 + '" r="2.4" fill="#5A4E3E"/>').join('');
-    else {
-      s += '<circle r="26" class="tm-aura" fill="#FFE89C" opacity="0"/>';
-      s += '<circle r="24.5" fill="#EDE0BD" stroke="#A68856" stroke-width="1.4"/><circle r="20" fill="#E3CE9E" opacity=".6"/>';
-      s += '<circle r="24.5" class="tmring" fill="none" stroke="#2BA59A" stroke-width="2.4" stroke-dasharray="6 5"/><path d="M15 -21.5a25 25 0 0 1 8.5 8.5" fill="none" stroke="#1E7D74" stroke-width="2.4" stroke-linecap="round"/><path d="M25.5 -15.5l-1 5.8-4.8-2.8z" fill="#1E7D74"/>';
-      s += '<circle r="9.5" fill="url(#tmBz' + u + ')" stroke="' + INK + '" stroke-width="1.8"/><circle r="4.2" fill="#2BA59A" stroke="' + INK + '" stroke-width="1.1"/>';
+    if (it.fix) {
+      s += '<rect x="-24" y="-24" width="48" height="48" rx="8" fill="#8C7E66" stroke="' + INK + '" stroke-width="2"/><rect x="-19" y="-19" width="38" height="38" rx="4" fill="#B5A68C" stroke="#6B5F4B" stroke-width="1.4"/><path d="M-16 16V-16H16" fill="none" stroke="#EDE2C8" stroke-width="1.2" opacity=".6"/>' + [[-16, -16], [16, -16], [-16, 16], [16, 16]].map(([x0, y0]) => '<circle cx="' + x0 + '" cy="' + y0 + '" r="2.3" fill="#D9A43A" stroke="' + INK + '" stroke-width="1"/>').join('');
+    } else {
+      s += '<circle r="27.5" class="tm-aura" fill="url(#tmGl' + u + ')" opacity="0"/>';
+      s += '<circle r="24.5" fill="#DFCA99" stroke="#8E6A3C" stroke-width="1.6"/><circle r="19.5" fill="#EFE0BA" stroke="#C9A86A" stroke-width="1"/><path d="M-19 0h38M0 -19v38" stroke="#C9A86A" stroke-width=".9" opacity=".55"/>';
+      s += '<circle r="24.5" class="tmring" fill="none" stroke="#2BA59A" stroke-width="2.2" stroke-dasharray="5 5"/><path d="M16 -21.5a25 25 0 0 1 8 8" fill="none" stroke="#1E7D74" stroke-width="2.4" stroke-linecap="round"/><path d="M26 -15.5l-1 5.8-4.8-2.8z" fill="#1E7D74"/>';
+      s += '<circle r="10.5" fill="url(#tmBz' + u + ')" stroke="' + INK + '" stroke-width="1.8"/><circle r="5" fill="#2BA59A" stroke="' + INK + '" stroke-width="1.2"/><circle cx="-1.5" cy="-1.5" r="1.4" fill="#C9F7F1" opacity=".85"/>';
     }
-    s += '<g class="tmrot" style="transform:rotate(' + a + 'deg)"><rect x="-26" y="-6" width="52" height="12" rx="6" fill="' + (it.fix ? '#8F7B5A' : 'url(#tmBz' + u + ')') + '" stroke="' + INK + '" stroke-width="2.2"/><path d="M-21 -1.8H21" stroke="' + (it.fix ? '#D9CBA8' : '#FFF7D6') + '" stroke-width="2.6" stroke-linecap="round"/><path d="M-19 2.4H19" stroke="' + (it.fix ? '#6A5B40' : '#1E7D74') + '" stroke-width="1.3" stroke-linecap="round" opacity=".65"/></g>';
+    s += '<g class="tmrot" style="transform:rotate(' + a + 'deg)"><rect x="-26" y="-6.5" width="52" height="13" rx="6.5" fill="' + (it.fix ? '#8F7B5A' : 'url(#tmBz' + u + ')') + '" stroke="' + INK + '" stroke-width="2.2"/><path d="M-21 -2H21" stroke="' + (it.fix ? '#EAE0C8' : '#FFFDF0') + '" stroke-width="2.8" stroke-linecap="round"/><path d="M-19 2.4H19" stroke="' + (it.fix ? '#5F5138' : '#1E7D74') + '" stroke-width="1.4" stroke-linecap="round" opacity=".72"/></g>';
     return s + '</g>';
   }
   function tmRoomSVG(R) {
     const n = R.n, T = n * TM_C + TM_W * 2, u = PZ.uid, E = R.entry, inner = TM_W, iw = n * TM_C;
     let s = '<svg viewBox="0 0 ' + T + ' ' + T + '" class="tmsvg" role="img" aria-label="Tapınak odası: güneş ışığı, aynalar ve altın heykel"><defs>';
-    s += grad('tmBz' + u, [[0, '#FFF1B8'], [0.45, '#D9A43A'], [1, '#8E5A22']], true);
-    s += '<radialGradient id="tmGl' + u + '"><stop offset="0" stop-color="#FFF8D8" stop-opacity="1"/><stop offset=".35" stop-color="#FFE08A" stop-opacity=".8"/><stop offset="1" stop-color="#FFD24A" stop-opacity="0"/></radialGradient>';
-    s += '<radialGradient id="tmFl' + u + '" cx="' + (tmCX(R.target.x) / T) + '" cy="' + (tmCX(R.target.y) / T) + '" r=".9"><stop offset="0" stop-color="#FFF6CF" stop-opacity=".95"/><stop offset=".5" stop-color="#FFE08A" stop-opacity=".55"/><stop offset="1" stop-color="#F2B640" stop-opacity=".25"/></radialGradient>';
+    s += grad('tmBz' + u, [[0, '#FFF5C4'], [0.45, '#DFAC3E'], [1, '#84501C']], true);
+    s += grad('tmWl' + u, [[0, '#CFA86E'], [0.55, '#B2844B'], [1, '#8C6232']], true);
+    s += grad('tmFlr' + u, [[0, '#EFE0B6'], [1, '#DCC38A']], true);
+    s += '<radialGradient id="tmGl' + u + '"><stop offset="0" stop-color="#FFFBE0" stop-opacity="1"/><stop offset=".38" stop-color="#FFE08A" stop-opacity=".82"/><stop offset="1" stop-color="#FFD24A" stop-opacity="0"/></radialGradient>';
+    s += '<radialGradient id="tmTor' + u + '"><stop offset="0" stop-color="#FFBE4A" stop-opacity=".42"/><stop offset=".55" stop-color="#F29428" stop-opacity=".16"/><stop offset="1" stop-color="#F29428" stop-opacity="0"/></radialGradient>';
+    s += '<radialGradient id="tmFl' + u + '" cx="' + (tmCX(R.target.x) / T) + '" cy="' + (tmCX(R.target.y) / T) + '" r=".9"><stop offset="0" stop-color="#FFF8D8" stop-opacity=".95"/><stop offset=".5" stop-color="#FFE08A" stop-opacity=".58"/><stop offset="1" stop-color="#F2B640" stop-opacity=".28"/></radialGradient>';
     s += '</defs>';
-    /* walls with a painted frieze of hieroglyphs and corner brass braziers */
-    s += '<rect x="1.5" y="1.5" width="' + (T - 3) + '" height="' + (T - 3) + '" rx="10" fill="#B98E55" stroke="' + INK + '" stroke-width="3"/>';
-    s += '<rect x="6" y="6" width="' + (T - 12) + '" height="' + (T - 12) + '" rx="6" fill="#D9B97E" stroke="#8E6A3C" stroke-width="1.4"/>';
+    /* carved sandstone perimeter walls, recessed inner molding, painted glyph frieze & torchlight corners */
+    s += '<rect x="1.5" y="1.5" width="' + (T - 3) + '" height="' + (T - 3) + '" rx="12" fill="url(#tmWl' + u + ')" stroke="' + INK + '" stroke-width="3"/>';
+    s += '<rect x="6" y="6" width="' + (T - 12) + '" height="' + (T - 12) + '" rx="8" fill="#DFBE82" stroke="#7A562B" stroke-width="1.6"/>';
+    s += '<path d="M10 ' + (T - 10) + 'V10H' + (T - 10) + '" fill="none" stroke="#F8E5B8" stroke-width="1.4" opacity=".55"/>';
     let gl = '', gi = 0;
     for (let i = 0; i < n; i++) {
       const p = tmCX(i);
@@ -162,44 +167,49 @@
         gl += '<path transform="translate(' + gx + ' ' + gy + ') scale(.95)" d="' + TM_GLYPH[(gi++ * 7 + sd * 3) % TM_GLYPH.length] + '"/>';
       });
     }
-    s += '<g class="tmg" fill="none" stroke="#7A5530" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + gl + '</g>';
-    /* 4 corner braziers */
-    [[14, 14], [T - 14, 14], [14, T - 14], [T - 14, T - 14]].forEach(([bx, by], k) => {
-      s += '<g class="tm-brazier" style="animation-delay:' + (k * -0.45) + 's" transform="translate(' + bx + ' ' + by + ')"><circle r="11" fill="#F7B84A" opacity=".28"/><circle r="6.5" fill="#8E5A33" stroke="' + INK + '" stroke-width="1.6"/><path class="tm-flame" d="M-3 0c0-5 2-8 3-10c1 2 3 5 3 10a3 3 0 0 1-6 0Z" fill="#FFD24A" stroke="#D96B27" stroke-width="1"/></g>';
-    });
-    /* the floor with subtle chamfered slab borders */
-    s += '<rect x="' + inner + '" y="' + inner + '" width="' + iw + '" height="' + iw + '" fill="#EBD8A9" stroke="' + INK + '" stroke-width="2.5"/>';
+    s += '<g class="tmg" fill="none" stroke="#6E4A24" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + gl + '</g>';
+    /* floor limestone slabs with chamfered bevels and central sun-rose inlay */
+    s += '<rect x="' + inner + '" y="' + inner + '" width="' + iw + '" height="' + iw + '" fill="url(#tmFlr' + u + ')" stroke="' + INK + '" stroke-width="2.6"/>';
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
       const sx0 = inner + x * TM_C, sy0 = inner + y * TM_C;
-      if ((x + y) % 2) s += '<rect x="' + sx0 + '" y="' + sy0 + '" width="' + TM_C + '" height="' + TM_C + '" fill="#E2CB94"/>';
-      s += '<path d="M' + (sx0 + 3) + ' ' + (sy0 + TM_C - 3) + 'V' + (sy0 + 3) + 'H' + (sx0 + TM_C - 3) + '" fill="none" stroke="#FFF6DB" stroke-width="1" opacity=".45"/>';
+      if ((x + y) % 2) s += '<rect x="' + sx0 + '" y="' + sy0 + '" width="' + TM_C + '" height="' + TM_C + '" fill="#DCC186" opacity=".68"/>';
+      s += '<path d="M' + (sx0 + 3) + ' ' + (sy0 + TM_C - 3) + 'V' + (sy0 + 3) + 'H' + (sx0 + TM_C - 3) + '" fill="none" stroke="#FFF9E4" stroke-width="1.1" opacity=".5"/>';
+      s += '<path d="M' + (sx0 + 4) + ' ' + (sy0 + TM_C - 2.5) + 'H' + (sx0 + TM_C - 2.5) + 'V' + (sy0 + 4) + '" fill="none" stroke="#A68752" stroke-width=".9" opacity=".38"/>';
     }
+    s += '<circle cx="' + (T / 2) + '" cy="' + (T / 2) + '" r="' + (iw * 0.28).toFixed(1) + '" fill="none" stroke="#C5A368" stroke-width="1.5" stroke-dasharray="6 4" opacity=".45"/>';
     let gr = ''; for (let i = 1; i < n; i++) gr += 'M' + (inner + i * TM_C) + ' ' + inner + 'v' + iw + 'M' + inner + ' ' + (inner + i * TM_C) + 'h' + iw;
-    s += pth(gr, 'none', 'stroke="#B99A62" stroke-width="1.2" opacity=".7"');
-    /* the gap where the sun comes in */
-    const gx = E.side === 1 ? T - TM_W - 2 : E.side === 3 ? 0 : tmCX(E.k) - TM_C * 0.34, gy = E.side === 0 ? 0 : E.side === 2 ? T - TM_W - 2 : tmCX(E.k) - TM_C * 0.34;
-    const gw = E.side % 2 ? TM_W + 2 : TM_C * 0.68, gh = E.side % 2 ? TM_C * 0.68 : TM_W + 2;
-    s += '<rect x="' + gx + '" y="' + gy + '" width="' + gw + '" height="' + gh + '" fill="#FFE9A6" stroke="' + INK + '" stroke-width="2"/>';
+    s += pth(gr, 'none', 'stroke="#9E7E48" stroke-width="1.2" opacity=".65"');
+    /* subtle inner cornice shadow + 4 corner glowing bronze braziers */
+    s += '<rect x="' + inner + '" y="' + inner + '" width="' + iw + '" height="5" fill="#2B1D14" opacity=".12"/><rect x="' + inner + '" y="' + inner + '" width="5" height="' + iw + '" fill="#2B1D14" opacity=".08"/>';
+    [[14, 14], [T - 14, 14], [14, T - 14], [T - 14, T - 14]].forEach(([bx, by], k) => {
+      s += '<g class="tm-brazier" style="animation-delay:' + (k * -0.45) + 's" transform="translate(' + bx + ' ' + by + ')"><circle r="22" fill="url(#tmTor' + u + ')"/><circle r="7.5" fill="#7D4C26" stroke="' + INK + '" stroke-width="1.7"/><circle r="5" fill="#D9822B"/><path class="tm-flame" d="M-3.5 0.5c0-5.5 2-9 3.5-11.5c1.5 2.5 3.5 6 3.5 11.5a3.5 3.5 0 0 1-7 0Z" fill="#FFD658" stroke="#D9621E" stroke-width="1"/><path d="M-1.5 0c0-3 1-5.5 1.5-6.5c.5 1 1.5 3.5 1.5 6.5z" fill="#FFFBE0"/></g>';
+    });
+    /* carved solar embrasure where the beam enters */
+    const gx = E.side === 1 ? T - TM_W - 2 : E.side === 3 ? 0 : tmCX(E.k) - TM_C * 0.36, gy = E.side === 0 ? 0 : E.side === 2 ? T - TM_W - 2 : tmCX(E.k) - TM_C * 0.36;
+    const gw = E.side % 2 ? TM_W + 2 : TM_C * 0.72, gh = E.side % 2 ? TM_C * 0.72 : TM_W + 2;
+    s += '<rect x="' + gx + '" y="' + gy + '" width="' + gw + '" height="' + gh + '" rx="3" fill="#FFF0BA" stroke="' + INK + '" stroke-width="2"/>';
     const sx = E.side === 1 ? T - TM_W / 2 : E.side === 3 ? TM_W / 2 : tmCX(E.k), sy = E.side === 0 ? TM_W / 2 : E.side === 2 ? T - TM_W / 2 : tmCX(E.k);
-    s += '<circle cx="' + sx + '" cy="' + sy + '" r="17" fill="none" stroke="#F2A81E" stroke-width="2.2" stroke-dasharray="3 4" class="tmsun"/><circle cx="' + sx + '" cy="' + sy + '" r="10" fill="#FFD24A" stroke="' + INK + '" stroke-width="2"/>';
-    /* the statue: a golden ankh on an altar */
+    s += '<circle cx="' + sx + '" cy="' + sy + '" r="19" fill="none" stroke="#F2A81E" stroke-width="2.2" stroke-dasharray="3 4" class="tmsun"/><circle cx="' + sx + '" cy="' + sy + '" r="10.5" fill="#FFD24A" stroke="' + INK + '" stroke-width="2"/><circle cx="' + sx + '" cy="' + sy + '" r="5" fill="#FFFCE6"/>';
+    /* gilded royal target altars (Ankh primary + lapis Scarab/Horus secondary) */
     const tx = tmCX(R.target.x), ty = tmCX(R.target.y);
-    s += '<g class="tmtgt" transform="translate(' + tx + ' ' + ty + ')"><circle r="46" fill="url(#tmGl' + u + ')" class="tmhalo"/><circle r="18" fill="none" stroke="#FFD24A" stroke-width="3" class="tm-wave"/>';
+    s += '<g class="tmtgt" transform="translate(' + tx + ' ' + ty + ')"><circle r="48" fill="url(#tmGl' + u + ')" class="tmhalo"/><circle r="19" fill="none" stroke="#FFD24A" stroke-width="3" class="tm-wave"/>';
     s += '<g class="tmrays" stroke="#FFD24A" stroke-width="3" stroke-linecap="round">' + Array.from({ length:12 }, (_, i) => { const a = i * Math.PI / 6; return '<path d="M' + (Math.cos(a) * 30).toFixed(1) + ' ' + (Math.sin(a) * 30).toFixed(1) + 'L' + (Math.cos(a) * 44).toFixed(1) + ' ' + (Math.sin(a) * 44).toFixed(1) + '"/>'; }).join('') + '</g>';
-    s += '<rect x="-22" y="-20" width="44" height="42" rx="5" fill="#1F5FA8" stroke="' + INK + '" stroke-width="2.2"/><rect x="-17" y="-15" width="34" height="32" rx="3" fill="#E9D7A8" stroke="' + INK + '" stroke-width="1.6"/>';
-    s += pth('M0 -2c-7 0 -7 -12 0 -12s7 12 0 12zM-9 -1h18M0 -2v15', 'none', 'stroke="' + INK + '" stroke-width="7" stroke-linecap="round"') + pth('M0 -2c-7 0 -7 -12 0 -12s7 12 0 12zM-9 -1h18M0 -2v15', 'none', 'class="tmank" stroke="#D9A43A" stroke-width="3.6" stroke-linecap="round"') + '</g>';
+    s += '<rect x="-23" y="-21" width="46" height="44" rx="6" fill="#1F5FA8" stroke="' + INK + '" stroke-width="2.2"/><rect x="-18" y="-16" width="36" height="34" rx="4" fill="#EFE0BA" stroke="#D9A43A" stroke-width="1.8"/><path d="M-13 -12l4 4M13 -12l-4 4M-13 13l4-4M13 13l-4-4" stroke="#2BA59A" stroke-width="1.6" stroke-linecap="round"/>';
+    s += pth('M0 -2c-7.2 0 -7.2 -12.5 0 -12.5s7.2 12.5 0 12.5zM-9.5 -1h19M0 -2v15.5', 'none', 'stroke="' + INK + '" stroke-width="7.2" stroke-linecap="round"') + pth('M0 -2c-7.2 0 -7.2 -12.5 0 -12.5s7.2 12.5 0 12.5zM-9.5 -1h19M0 -2v15.5', 'none', 'class="tmank" stroke="#E5B23E" stroke-width="3.8" stroke-linecap="round"') + '<path d="M-6 -1h12" stroke="#FFF6CA" stroke-width="1.2" stroke-linecap="round"/></g>';
     if (R.target2) {
       const bx = tmCX(R.target2.x), by = tmCX(R.target2.y);
-      s += '<g class="tmtgt b" transform="translate(' + bx + ' ' + by + ')"><circle r="40" fill="url(#tmGl' + u + ')" class="tmhalo"/><circle r="16" fill="none" stroke="#FFD24A" stroke-width="2.6" class="tm-wave"/>';
-      s += '<rect x="-20" y="-19" width="40" height="40" rx="5" fill="#D9A43A" stroke="' + INK + '" stroke-width="2.2"/><rect x="-15" y="-14" width="30" height="30" rx="3" fill="#E9D7A8" stroke="' + INK + '" stroke-width="1.6"/>';
-      s += pth('M-9 4c0 -8 4 -12 9 -12s9 4 9 12zM0 -8v-4M-11 8h22', '#1F5FA8', ink(2)) + '<circle cy="-1" r="2" fill="#FFD24A"/></g>';
+      s += '<g class="tmtgt b" transform="translate(' + bx + ' ' + by + ')"><circle r="42" fill="url(#tmGl' + u + ')" class="tmhalo"/><circle r="17" fill="none" stroke="#FFD24A" stroke-width="2.6" class="tm-wave"/>';
+      s += '<rect x="-21" y="-20" width="42" height="42" rx="6" fill="url(#tmBz' + u + ')" stroke="' + INK + '" stroke-width="2.2"/><rect x="-16" y="-15" width="32" height="32" rx="4" fill="#EFE0BA" stroke="' + INK + '" stroke-width="1.6"/>';
+      s += pth('M-9.5 4.5c0 -8.5 4.2 -13 9.5 -13s9.5 4.5 9.5 13zM0 -8.5v-4M-11.5 8.5h23', '#1F5FA8', ink(2)) + '<circle cy="-1" r="2.6" fill="#FFD24A" stroke="' + INK + '" stroke-width="1"/></g>';
     }
-    /* fluted papyrus-capital pillars, prisms and mirrors */
+    /* carved sandstone lotus columns, faceted turquoise prism crystals & mirrors */
     R.items.forEach((it, k) => {
       const cx = tmCX(it.x), cy = tmCX(it.y);
-      if (it.t === 'p') s += '<g transform="translate(' + cx + ' ' + cy + ')"><circle cx="3" cy="5" r="24" fill="#2B1D14" opacity=".2"/><circle r="23" fill="#D6B676" stroke="' + INK + '" stroke-width="2.2"/><circle r="16.5" fill="#C49A52" stroke="#8E6A3C" stroke-width="1.2"/><circle r="14" fill="#B7412E" stroke="' + INK + '" stroke-width="1.6"/>' + pth('M0 -14v28M-14 0h28M-10 -10l20 20M10 -10l-20 20', 'none', 'stroke="#E9C46A" stroke-width="1.6"') + '<circle r="5.5" fill="#2BA59A" stroke="' + INK + '" stroke-width="1.4"/><circle cx="-1.5" cy="-1.5" r="1.4" fill="#B7F4EB"/></g>';
-      else if (it.t === 'x') s += '<g transform="translate(' + cx + ' ' + cy + ')" id="tmI' + k + '" class="tmm fix"><rect x="-21" y="-21" width="42" height="42" rx="6" fill="#A79A82" stroke="' + INK + '" stroke-width="2"/>' + pth('M0 -17L17 0 0 17 -17 0Z', '#7FD6CF', ink(2.2)) + pth('M0 -17V17M-17 0H17', 'none', 'stroke="#E9FBF8" stroke-width="1.6"') + pth('M-6 -7l3 -3', 'none', 'stroke="#fff" stroke-width="2.4" stroke-linecap="round"') + '</g>';
-      else s += tmMirrorSVG(it, 'tmI' + k);
+      if (it.t === 'p') {
+        s += '<g transform="translate(' + cx + ' ' + cy + ')"><circle cx="3" cy="5.5" r="24.5" fill="#2B1D14" opacity=".22"/><circle r="23.5" fill="url(#tmFlr' + u + ')" stroke="' + INK + '" stroke-width="2.2"/><circle r="17.5" fill="#C49A52" stroke="#7A562B" stroke-width="1.3"/><circle r="14" fill="#B7412E" stroke="' + INK + '" stroke-width="1.6"/>' + pth('M0 -14v28M-14 0h28M-10 -10l20 20M10 -10l-20 20', 'none', 'stroke="#E9C46A" stroke-width="1.7"') + '<circle r="6" fill="#2BA59A" stroke="' + INK + '" stroke-width="1.4"/><circle cx="-1.6" cy="-1.6" r="1.6" fill="#D2FAF4"/></g>';
+      } else if (it.t === 'x') {
+        s += '<g transform="translate(' + cx + ' ' + cy + ')" id="tmI' + k + '" class="tmm fix"><rect x="-22" y="-22" width="44" height="44" rx="7" fill="#9A8C72" stroke="' + INK + '" stroke-width="2"/><rect x="-18" y="-18" width="36" height="36" rx="4" fill="#B8AA90" stroke="#766852" stroke-width="1"/>' + pth('M0 -17.5L17.5 0 0 17.5 -17.5 0Z', '#5FD0C7', ink(2.2)) + pth('M0 -17.5L9 -4 0 17.5 -9 -4Z', '#9AF1EA', 'opacity=".6"') + pth('M0 -17.5V17.5M-17.5 0H17.5', 'none', 'stroke="#F2FFFD" stroke-width="1.6"') + pth('M-7 -8l4 -4', 'none', 'stroke="#fff" stroke-width="2.4" stroke-linecap="round"') + '</g>';
+      } else s += tmMirrorSVG(it, 'tmI' + k);
     });
     s += '<rect class="tmflood" x="' + inner + '" y="' + inner + '" width="' + iw + '" height="' + iw + '" fill="url(#tmFl' + u + ')"/>';
     return s + '</svg>';
@@ -215,11 +225,11 @@
       else if (g.end === 'target') { bx -= g.dx * 20; by -= g.dy * 20; }
       d += 'M' + ax.toFixed(1) + ' ' + ay.toFixed(1) + 'L' + bx.toFixed(1) + ' ' + by.toFixed(1);
       const mx = ((ax + bx) * 0.5).toFixed(1), my = ((ay + by) * 0.5).toFixed(1);
-      motes += '<circle class="tm-mote" style="animation-delay:' + ((idx * 0.23) % 1).toFixed(2) + 's" cx="' + mx + '" cy="' + my + '" r="2.2" fill="#FFFCEB"/>';
-      if (g.end === 'turn') sparks += '<path class="tm-spark" d="M' + bx.toFixed(1) + ' ' + (by - 9).toFixed(1) + 'L' + (bx + 2.5).toFixed(1) + ' ' + (by - 2.5).toFixed(1) + 'L' + (bx + 9).toFixed(1) + ' ' + by.toFixed(1) + 'L' + (bx + 2.5).toFixed(1) + ' ' + (by + 2.5).toFixed(1) + 'L' + bx.toFixed(1) + ' ' + (by + 9).toFixed(1) + 'L' + (bx - 2.5).toFixed(1) + ' ' + (by + 2.5).toFixed(1) + 'L' + (bx - 9).toFixed(1) + ' ' + by.toFixed(1) + 'L' + (bx - 2.5).toFixed(1) + ' ' + (by - 2.5).toFixed(1) + 'Z" fill="#FFFCEB"/>';
-      if (g.end === 'wall' || g.end === 'pillar') ends += '<circle cx="' + bx + '" cy="' + by + '" r="12" fill="#FFC93C" opacity=".5"/><circle cx="' + bx + '" cy="' + by + '" r="5.5" fill="#FFFCEB" stroke="#F29A1E" stroke-width="1.5"/>';
+      motes += '<circle class="tm-mote" style="animation-delay:' + ((idx * 0.23) % 1).toFixed(2) + 's" cx="' + mx + '" cy="' + my + '" r="2.4" fill="#FFFCEB"/>';
+      if (g.end === 'turn') sparks += '<path class="tm-spark" d="M' + bx.toFixed(1) + ' ' + (by - 10).toFixed(1) + 'L' + (bx + 2.6).toFixed(1) + ' ' + (by - 2.6).toFixed(1) + 'L' + (bx + 10).toFixed(1) + ' ' + by.toFixed(1) + 'L' + (bx + 2.6).toFixed(1) + ' ' + (by + 2.6).toFixed(1) + 'L' + bx.toFixed(1) + ' ' + (by + 10).toFixed(1) + 'L' + (bx - 2.6).toFixed(1) + ' ' + (by + 2.6).toFixed(1) + 'L' + (bx - 10).toFixed(1) + ' ' + by.toFixed(1) + 'L' + (bx - 2.6).toFixed(1) + ' ' + (by - 2.6).toFixed(1) + 'Z" fill="#FFFDF0" stroke="#F29A1E" stroke-width="1"/>';
+      if (g.end === 'wall' || g.end === 'pillar') ends += '<circle cx="' + bx + '" cy="' + by + '" r="13" fill="#FFC93C" opacity=".45"/><circle cx="' + bx + '" cy="' + by + '" r="5.5" fill="#FFFCEB" stroke="#F29A1E" stroke-width="1.6"/>';
     });
-    return '<path d="' + d + '" fill="none" stroke="#F29A1E" stroke-width="17" stroke-linecap="round" opacity=".28"/><path d="' + d + '" fill="none" stroke="#FFC93C" stroke-width="8" stroke-linecap="round" opacity=".85"/><path d="' + d + '" fill="none" stroke="#FFFCEB" stroke-width="3.4" stroke-linecap="round"/><path class="tmdash" d="' + d + '" fill="none" stroke="#E07B00" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="3 13"/>' + sparks + motes + ends;
+    return '<path d="' + d + '" fill="none" stroke="#F29A1E" stroke-width="16" stroke-linecap="round" opacity=".26"/><path d="' + d + '" fill="none" stroke="#FFC93C" stroke-width="7.5" stroke-linecap="round" opacity=".88"/><path d="' + d + '" fill="none" stroke="#FFFDF4" stroke-width="3.4" stroke-linecap="round"/><path class="tmdash" d="' + d + '" fill="none" stroke="#E07B00" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="3 13"/>' + sparks + motes + ends;
   }
   function tmLegend(R) {
     const has = t => R.items.some(t), sw = (inner, lab) => '<span><svg viewBox="-26 -26 52 52" width="26" height="26" aria-hidden="true">' + inner + '</svg>' + lab + '</span>';
