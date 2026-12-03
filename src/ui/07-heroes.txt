@@ -18,7 +18,7 @@
     HERO_IDS.forEach(k => {
       const h = HEROES[k], on = k === heroSel, col = typeof CAST !== 'undefined' && CAST['h_' + k] ? CAST['h_' + k].color : '#D9A43A';
       const big = CH40.svg('h_' + k, { mood:on ? 'happy' : 'neutral', frame:'card' });
-      const ha = typeof CH3D !== 'undefined' && CH3D.attrs ? CH3D.attrs('h_' + k, { mood:on ? 'happy' : 'neutral', frame:'card', size:196 }) : '';
+      const ha = !on && typeof CH3D !== 'undefined' && CH3D.attrs ? CH3D.attrs('h_' + k, { mood:'neutral', frame:'card', size:164 }) : '';
       s += '<button type="button" class="hero' + (on ? ' on' : '') + '" data-hero="' + k + '" style="--hc:' + col + '" aria-pressed="' + on + '">' +
         '<span class="hbust" data-hb="' + k + '"' + ha + '>' + (big || heroPic(k, 96)) + '</span><b>' + esc(h.name) + '</b><small>' + esc(h.title) + '</small>' +
         '<span class="hlife" aria-label="' + (h.hearts || 3) + ' can">' + heartsHtml(h.hearts || 3, h.hearts || 3) + '</span><span class="hp1">' + ico('i-bolt', 14) + esc(h.passive) + '</span><span class="hp2"><em>' + ico('i-sun', 13) + ' ' + esc(h.power) + '</em>' + esc(h.pdesc) + '</span></button>';
@@ -152,5 +152,6 @@
     if (!on || !S || !S.hero) { if (el) el.hidden = true; return; }
     if (!el) { el = document.createElement('div'); el.id = 'heroOv'; el.className = 'heroOv'; const st = $('#stage'); if (st) st.appendChild(el); }
     el.innerHTML = heroPlate('scene'); el.hidden = false;
+    if (typeof CH3D !== 'undefined' && CH3D.hydrate) CH3D.hydrate(el);
   }
 

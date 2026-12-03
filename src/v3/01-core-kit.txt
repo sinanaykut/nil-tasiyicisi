@@ -403,6 +403,7 @@ void main() {
       if (GLS.dead) return null;
       const r = glsGet(); if (GLS.owner === v) return r;
       const prev = GLS.owner; if (prev && prev.lose) try { prev.lose(); } catch (e) {}
+      if (GLS.cv) GLS.cv.classList.add('v3-cv', 'v3-gl');
       GLS.owner = v; try { v.mount(GLS.cv); } catch (e) {}
       return r;
     }

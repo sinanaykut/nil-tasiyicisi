@@ -923,16 +923,17 @@ void main() {
       let cvRef = null;
       const owner = {
         mount(cv) {
-          cvRef = cv; cv.className = 'c3d-cv';
+          cvRef = cv; cv.classList.add('c3d-cv');
           wrap.appendChild(cv); snapCv.hidden = true; claimed = true;
           drawFrame(0.016);
         },
         lose() {
           claimed = false;
           if (X.glsSnap) X.glsSnap(snapCv);
+          if (cvRef) cvRef.classList.remove('c3d-cv');
           if (cvRef && cvRef.parentNode === wrap) cvRef.remove();
         },
-        onLost() { claimed = false; }
+        onLost() { claimed = false; if (cvRef) cvRef.classList.remove('c3d-cv'); }
       };
 
       function drawFrame(dt) {
@@ -1035,6 +1036,7 @@ void main() {
           wrap.removeEventListener('pointerleave', onLeave);
           wrap.removeEventListener('click', onTap);
           X.glsRelease(owner);
+          if (cvRef) cvRef.classList.remove('c3d-cv');
           if (cvRef && cvRef.parentNode === wrap) cvRef.remove();
           scene.remove(rig.root); rig.dispose();
         }
