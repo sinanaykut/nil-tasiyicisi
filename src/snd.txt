@@ -47,22 +47,26 @@
       for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); let lp = 0; const a = 1 - Math.exp(-2 * Math.PI * 3200 / c.sampleRate); for (let i = 0; i < len; i++) { lp += a * ((Math.random() * 2 - 1) - lp); d[i] = lp * 1.8 * Math.pow(1 - i / len, decay) * Math.min(1, i / (0.01 * c.sampleRate)); } }
       return b;
     }
-    const PORTS = ['port1', 'port2', 'port3', 'port4', 'menu'];
+    const PORTS = ['port1', 'port2', 'port3', 'port4', 'port5', 'port6', 'port7', 'port8', 'menu'];
     const TRACKS = {
-      menu:  { sec:24 * 4 * 60 / 76,  name:'Nil\'in Şafağı',   desc:'Ana menü teması · ney, kanun ve arp' },
-      port1: { sec:32 * 4 * 60 / 100, name:'Mennefer Limanı',  desc:'Sıcak liman çarşısı · ud, ney ve darbuka' },
-      port2: { sec:32 * 4 * 60 / 116, name:'Çarşı Davulları',  desc:'Hareketli pazar · kamış, ud ve el çırpma' },
-      port3: { sec:20 * 4 * 60 / 66,  name:'Tapınak Gölgesi',  desc:'Gizemli ve dingin · ney, arp, sistrum' },
-      port4: { sec:24 * 4 * 60 / 92,  name:'Vaha Kervanı',     desc:'Çöl ve sınır limanları · ud, kanun ve kervan davulu' },
-      sail:  { sec:32 * 4 * 60 / 104, name:'Yelkenler Açık',   desc:'Nehir yolculuğu · arp dalgaları ve ney' },
-      rough: { sec:24 * 4 * 60 / 112, name:'Dalgalı Su',       desc:'Çağlayan ve fırtına · bendir, ud ve ney', scene:true },
-      chase: { sec:28 * 4 * 60 / 132, name:'Pusu',             desc:'Takip · alçak davullar ve ud', scene:true },
-      race:  { sec:20 * 4 * 60 / 100, name:'Sethi ile Yarış',  desc:'Yarış · tabl, darbuka ve kamış', scene:true },
-      dive:  { sec:16 * 4 * 60 / 72,  name:'Batık',            desc:'Su altı · arp, kanun ve kâse', scene:true }
+      menu:  { sec:24 * 4 * 60 / 76,  name:'Nil\'in Şafağı',      desc:'Ana menü teması · ney, kanun ve arp' },
+      port1: { sec:32 * 4 * 60 / 100, name:'Mennefer Limanı',     desc:'Sıcak liman çarşısı · ud, ney ve darbuka' },
+      port2: { sec:32 * 4 * 60 / 116, name:'Çarşı Davulları',     desc:'Hareketli pazar · kamış, ud ve el çırpma' },
+      port3: { sec:20 * 4 * 60 / 66,  name:'Tapınak Gölgesi',     desc:'Gizemli ve dingin · ney, arp, sistrum' },
+      port4: { sec:24 * 4 * 60 / 92,  name:'Vaha Kervanı',        desc:'Çöl ve sınır limanları · ud, kanun ve kervan davulu' },
+      port5: { sec:24 * 4 * 60 / 88,  name:'Vaset Sarayı',        desc:'Teb ve Karnak · arp, koro, kanun ve bendir' },
+      port6: { sec:24 * 4 * 60 / 108, name:'Kızıldeniz Rıhtımı',  desc:'Baharat iskelesi · canlı kanun, ud ve riq' },
+      port7: { sec:24 * 4 * 60 / 114, name:'Meyhane Gecesi',      desc:'Senet masaları · Rast makamı ud, zil ve darbuka' },
+      port8: { sec:24 * 4 * 60 / 72,  name:'Nil\'de Gece',        desc:'Yıldızlı geçiş ve gece vahası · ney, arp ve koro' },
+      sail:  { sec:32 * 4 * 60 / 104, name:'Yelkenler Açık',      desc:'Nehir yolculuğu · arp dalgaları ve ney' },
+      rough: { sec:24 * 4 * 60 / 112, name:'Dalgalı Su',          desc:'Çağlayan ve fırtına · bendir, ud ve ney', scene:true },
+      chase: { sec:28 * 4 * 60 / 132, name:'Pusu',                desc:'Takip · alçak davullar ve ud', scene:true },
+      race:  { sec:20 * 4 * 60 / 100, name:'Sethi ile Yarış',     desc:'Yarış · tabl, darbuka ve kamış', scene:true },
+      dive:  { sec:16 * 4 * 60 / 72,  name:'Batık',               desc:'Su altı · arp, kanun ve kâse', scene:true }
     };
-    /* the scene kinds of Sea.play and the tune each one gets (calm water and the night crossing keep the sail tune) */
-    const SCENE = { calm:'sea', night:'sea', rapids:'rough', storm:'rough', sandstorm:'rough', chase:'chase', race:'race', dive:'dive' };
-    const MODE = { menu:1, port:1, sea:1, rough:1, chase:1, race:1, dive:1 };
+    /* the scene kinds of Sea.play and the tune each one gets (calm water keeps the sail tune, night crossings play Nil'de Gece) */
+    const SCENE = { calm:'sea', night:'night', rapids:'rough', storm:'rough', sandstorm:'rough', chase:'chase', race:'race', dive:'dive' };
+    const MODE = { menu:1, port:1, sea:1, rough:1, chase:1, race:1, dive:1, night:1 };
     /* the race tune is locked to the race drum (0.6 s a beat): the first drum stroke of the countdown is bar 0 */
     const RACE_BEAT = 0.6;
     let grid = null;
@@ -295,7 +299,7 @@
     function prefetch() {
       const soon = [menuTrack, curPort, 'sail'];
       soon.forEach(k => ensure(k));
-      db().then(() => ['rough', 'race', 'chase', 'dive', 'port1', 'port2', 'port3', 'port4', 'menu'].forEach(k => { if (!stored[k]) ensure(k); }));
+      db().then(() => ['rough', 'race', 'chase', 'dive', 'port8', 'port1', 'port2', 'port3', 'port4', 'port5', 'port6', 'port7', 'menu'].forEach(k => { if (!stored[k]) ensure(k); }));
     }
     const atSea = () => mode !== 'menu' && mode !== 'port';
     function gainOf(k) { if (!gains[k]) { gains[k] = ac.createGain(); gains[k].gain.value = 0; gains[k].connect(mGain); } return gains[k]; }
@@ -303,6 +307,7 @@
       if (mode === 'menu') return { [menuTrack]:0.6 };
       if (mode === 'port') return { [spotTrack || curPort]:0.62 };
       if (mode === 'sea') return { sail:0.6 };
+      if (mode === 'night') return { port8:0.58 };
       return { [mode]: mode === 'dive' ? 0.6 : 0.62 };
     }
     let fadeUntil = 0;
@@ -420,7 +425,7 @@
       return curPort;
     }
     function pick(name) { if (!PORTS.includes(name)) return; spotTrack = null; clearTimeout(rotT); rotT = null; rotTrack = ''; curPort = name; menuTrack = name; lsSet(MUS + '-t', name); if (mode === 'port' || mode === 'menu') apply(2.2); else if (onChange) onChange(); }
-    const CITY_TRACK = ['port2', 'port1', 'port3', 'menu', 'port4', 'port4', 'port4', 'port4'];
+    const CITY_TRACK = ['port2', 'port1', 'port3', 'port5', 'port4', 'port4', 'port8', 'port6'];
     function city(ci) {
       if (ci == null || !CITY_TRACK[ci]) return;
       const changed = lastCity !== ci;

@@ -675,6 +675,89 @@
       B.wind(B.T(4, 0), 'd5:3 c#5:1 | bb4:2 a4:2 | c#5:3 d5:.5 c#5:.5 | a4:4', 0.36, { vib:1.3 });
       B.wind(B.T(12, 0), 'a4:2 bb4:2 | c#5:2 d5:1 e5:1 | f5:2 e5:1 d5:1 | c#5:4', 0.38, { vib:1.3 });
     }
+    /* port 5: "Vaset Sarayı" — G Nahawand (G A Bb C D Eb F / F#), 88 bpm, 24 bars: royal Karnak harbor — stately harp, choir, kanun & bendir */
+    function composeThebes(B) {
+      const R = [43, 43, 48, 48, 46, 46, 50, 50,  43, 48, 50, 43, 46, 44, 50, 50,  48, 48, 46, 50, 43, 48, 50, 43];
+      const TH = { 43:3, 48:3, 46:4, 50:4, 44:4 };
+      for (let k = 0; k < 24; k++) {
+        const rt = R[k], t0 = B.T(k, 0), th = TH[rt] || 3, mid = k >= 8 && k < 16, br = k >= 16 && k < 20;
+        if (k % 2 === 0 || R[k - 1] !== rt) B.pad([rt - 12, rt - 5, rt], t0, B.BAR * (R[k + 1] === rt && k % 2 === 0 ? 2 : 1) - 0.15, 0.042, { timbre:br ? 'choir' : 'str', vowel:'a', cut:br ? 1300 : 1700, att:1.1, rel:1.5, wide:1 });
+        B.bass(t0, rt - 12, 0.72, { off:B.BEAT * (br ? 2 : 1.4) });
+        if (!br) B.bass(B.T(k, 2), rt - 5, 0.54, { off:B.BEAT * 1.2 });
+        if (k % 2 === 0) [rt + 12, rt + 19, rt + 12 + th, rt + 24].forEach((m, j) => B.harp(B.T(k, j * 0.75), m, 0.34, { ring:1.25 }));
+        if (k >= 4 && !br && k < 23) { B.rhythm(k % 4 === 3 ? 'B...L...B.b.L.ll' : 'B...L...b...L...', k, mid ? 0.68 : 0.54); if (mid) B.rhythm('..r...r...r...r.', k, 0.25); }
+        else if (br) B.rhythm('B.......b.......', k, 0.42);
+      }
+      B.drum('G', B.T(0, 0), 0.36, { tune:1.0 }); B.drum('Z', B.T(8, 0), 0.38); B.drum('Z', B.T(20, 0), 0.4);
+      B.wind(B.T(1, 0), 'd5:2 eb5:1 d5:1 | c5:1.5 bb4:.5 a4:1 g4:1 | a4:4', 0.48, { vib:1.15 });
+      B.line('kanun', 'g4:.5 a4:.5 bb4:.5 c5:.5 d5:1 eb5:1 | d5:.5 c5:.5 bb4:.5 a4:.5 g4:2', 5, 0, 0.52, { trem:2 });
+      B.wind(B.T(8, 0), 'g4:1 bb4:1 d5:1.5 c5:.5 | eb5:1 d5:1 c5:1 bb4:1 | f5:1.5 eb5:.5 d5:1 c5:1 | d5:2 a4:2', 0.56, { vib:1.2 });
+      B.line('oud', 'g3:1 bb3:1 d4:1.5 c4:.5 | eb4:1 d4:1 c4:1 bb3:1 | d4:1 bb3:1 c4:1 eb4:1 | d4:2 f#4:2', 12, 0, 0.6, { trem:2 });
+      B.line('kanun', 'g5:.5 f5:.5 eb5:.5 d5:.5 c5:1 eb5:1 | d5:.5 c5:.5 bb4:.5 a4:.5 g4:2', 16, 0, 0.46, { trem:2 });
+      B.wind(B.T(20, 0), 'bb4:1 d5:1 g5:2 | eb5:1 c5:1 d5:2 | c5:1 bb4:1 a4:1 f#4:1 | g4:4', 0.54, { vib:1.25 });
+    }
+    /* port 6: "Kızıldeniz Rıhtımı" — E Kurd (E F G A B C D), 108 bpm, 24 bars: Red Sea spice harbor — breezy kanun, oud & maritime hand-drum */
+    function composeRedSea(B) {
+      const R = [52, 52, 55, 55, 53, 53, 52, 52,  57, 57, 55, 53, 52, 53, 52, 52,  48, 50, 53, 52, 52, 55, 53, 52];
+      const SAIL = 'D..tT..kD..tT.tk';
+      for (let k = 0; k < 24; k++) {
+        const rt = R[k], t0 = B.T(k, 0), br = k >= 16 && k < 20;
+        if (k % 2 === 0 || R[k - 1] !== rt) B.pad(fifth(rt - 12), t0, B.BAR * (R[k + 1] === rt && k % 2 === 0 ? 2 : 1) - 0.15, 0.036, { timbre:br ? 'choir' : 'str', vowel:'o', cut:1650, att:0.5, rel:1.1, wide:1 });
+        if (!br) {
+          B.bass(t0, rt - 12, 0.74, { off:B.BEAT * 1.1 }); B.bass(B.T(k, 1.5), rt - 12, 0.45, { off:B.BEAT * 0.4 }); B.bass(B.T(k, 2), rt - 5, 0.62, { off:B.BEAT * 0.9 });
+          B.rhythm(SAIL, k, 0.62, { swing:0.06 }); B.rhythm('R.r.R.r.R.r.R.rr', k, 0.28, { swing:0.06 });
+          if (k >= 8 && k < 16) B.rhythm('..C...C...C...C.', k, 0.28);
+        } else {
+          B.bass(t0, rt - 12, 0.56, { off:B.BAR * 0.8 });
+          if (k < 19) B.rhythm('B.......b...f...', k, 0.42);
+        }
+        [0, 1, 2, 3].forEach(b => B.kanun(B.T(k, b + 0.5), rt + 12 + (b % 2 ? 7 : 0), br ? 0.24 : 0.3, { off:0.12 }));
+      }
+      B.drum('Z', B.T(0, 0), 0.36); B.drum('Z', B.T(8, 0), 0.4); B.roll('T', B.T(19, 2), B.BEAT * 2, 8, 0.2, 0.68);
+      B.line('oud', 'e4:.5 f4:.5 g4:.5 a4:.5 b4:1 a4:.5 g4:.5 | f4:1 g4:1 e4:2', 0, 0, 0.64, { trem:2 });
+      B.wind(B.T(4, 0), 'b4:1.5 c5:.5 d5:1 b4:1 | c5:.5 b4:.5 a4:1 b4:2', 0.5);
+      B.line('kanun', 'e5:.5 d5:.5 c5:.5 b4:.5 a4:1 c5:1 | b4:.5 a4:.5 g4:.5 f4:.5 e4:2', 8, 0, 0.56, { trem:2 });
+      B.wind(B.T(10, 0), 'g4:1 a4:1 b4:1.5 c5:.5 | d5:1 c5:1 b4:1 a4:1 | b4:2 e4:2', 0.52);
+      B.line('oud', 'c4:1 e4:1 g4:2 | d4:1 f4:1 a4:2 | f4:1 e4:1 d4:1 c4:1 | b3:2 e4:2', 16, 0, 0.58);
+      B.wind(B.T(20, 0), 'e5:1 d5:1 c5:1 b4:1 | d5:1 c5:1 b4:1 a4:1 | g4:.5 f4:.5 g4:1 a4:1 b4:1 | e4:4', 0.52, { vib:1.2 });
+    }
+    /* port 7: "Meyhane Gecesi" — microtonal D Rast (D E F+ G A B C+ / C), 114 bpm, 24 bars: warm riverside tavern & Senet board */
+    function composeTavern(B) {
+      const R = [50, 50, 45, 50, 43, 45, 50, 50,  55, 55, 50, 45, 43, 45, 50, 50,  48, 48, 45, 50, 50, 43, 45, 50];
+      const PAT = 'D.tkT.tkD.T.tkT.';
+      for (let k = 0; k < 24; k++) {
+        const rt = R[k], t0 = B.T(k, 0), br = k >= 16 && k < 20;
+        if (k % 2 === 0 || R[k - 1] !== rt) B.pad([rt - 12, rt - 5], t0, B.BAR - 0.12, 0.03, { timbre:'reed', cut:1400, att:0.35, rel:0.8 });
+        [0, 1, 2, 3].forEach(b => B.bass(B.T(k, b), rt - 12 + (b === 2 ? 7 : 0), b % 2 ? 0.48 : 0.78, { off:B.BEAT * 0.55 }));
+        B.rhythm(br ? 'D...T...d...T...' : PAT, k, br ? 0.5 : 0.66, { swing:0.08 });
+        if (!br) { B.rhythm('r.r.R.r.r.r.R.rr', k, 0.28); if (k >= 8) B.rhythm('....C.......C...', k, 0.34); }
+        if (k % 2 === 0) [rt + 12, rt + 19].forEach((m, j) => B.kanun(B.T(k, j + 1.5), m, 0.3, { off:0.15 }));
+      }
+      B.drum('Z', B.T(0, 0), 0.38); B.drum('Z', B.T(8, 0), 0.42); B.drum('Z', B.T(20, 0), 0.4);
+      B.line('oud', 'd4:.5 e4:.5 f+4:.5 g4:.5 a4:1 g4:.5 f+4:.5 | e4:.5 f+4:.5 g4:.5 f+4:.5 e4:1 d4:1', 0, 0, 0.68, { stac:true });
+      B.line('oud', 'd4:.5 f+4:.5 a4:.5 c+5:.5 d5:1 b4:1 | a4:.5 g4:.5 f+4:.5 e4:.5 d4:2', 4, 0, 0.66, { trem:2 });
+      B.wind(B.T(8, 0), 'g5:1 f+5:.5 e5:.5 d5:1 c+5:1 | d5:.5 e5:.5 f+5:.5 g5:.5 a5:2', 0.48, { sep:0.02 });
+      B.line('kanun', 'd5:.5 e5:.5 f+5:.5 g5:.5 a5:1 f+5:1 | g5:.5 f+5:.5 e5:.5 d5:.5 c5:1 a4:1', 12, 0, 0.54, { trem:2 });
+      B.line('oud', 'c4:.5 d4:.5 e4:.5 g4:.5 a4:2 | e4:.5 g4:.5 a4:.5 c5:.5 d5:2', 16, 0, 0.6, { trem:2 });
+      B.wind(B.T(20, 0), 'a4:1 b4:1 c+5:1 d5:1 | b4:1 a4:1 g4:1 f+4:1 | e4:1 g4:1 f+4:1 e4:1 | d4:4', 0.5, { vib:1.1 });
+    }
+    /* port 8: "Nil'de Gece" — A Bayati moonlight & stars (A B~ C D E F G), 72 bpm, 24 bars: starry crossing & midnight river calm */
+    function composeNight(B) {
+      const R = [45, 45, 50, 50, 48, 48, 45, 45,  53, 53, 52, 52, 50, 48, 45, 45,  48, 50, 52, 45, 45, 50, 52, 45];
+      const TH = { 45:3, 50:3, 48:4, 53:4, 52:3 };
+      for (let k = 0; k < 24; k++) {
+        const rt = R[k], t0 = B.T(k, 0), th = TH[rt] || 3, ch = [rt + 12, rt + 19, rt + 12 + th, rt + 24, rt + 12 + th, rt + 19];
+        if (k % 2 === 0 || R[k - 1] !== rt) B.pad([rt - 12, rt - 5, rt], t0, B.BAR * (R[k + 1] === rt && k % 2 === 0 ? 2 : 1) - 0.2, 0.045, { timbre:k >= 8 && k < 20 ? 'choir' : 'str', vowel:'u', cut:1150, att:1.8, rel:2.2, wide:1.25 });
+        B.bass(t0, rt - 12, 0.62, { off:B.BAR * 0.9 });
+        ch.forEach((m, j) => B.harp(B.T(k, j * 0.66), m, j === 0 ? 0.36 : 0.24, { ring:1.3 }));
+        if (k % 2 === 0) B.rhythm('B...............b.......', k, 0.44);
+        if (k % 4 === 0) B.drum('G', t0, 0.3, { tune:k === 12 ? 0.85 : 1 });
+      }
+      B.line('oud', 'a3:1.5 b~3:.5 c4:1 e4:1 | d4:2 c4:1 b~3:1 | a3:4', 2, 0, 0.56, { soft:true, trem:2 });
+      B.wind(B.T(8, 0), 'e5:2 f5:1 e5:1 | d5:1.5 c5:.5 b~4:2 | c5:1 d5:1 e5:2 | d5:1 c5:1 b~4:1 a4:1', 0.48, { vib:1.4 });
+      B.line('kanun', 'e5:.5 d5:.5 c5:.5 b~4:.5 a4:2 | g4:.5 a4:.5 b~4:.5 c5:.5 e5:2', 16, 0, 0.42, { trem:2 });
+      B.wind(B.T(20, 0), 'a4:2 c5:2 | b~4:2 a4:2 | g4:1.5 f4:.5 e4:2 | a4:4', 0.46, { vib:1.35 });
+    }
     /* bpb = beats per bar; ir = reverb; mix = bus gains/sends and optional EQ (dB trims are measured, see docs/qa44-muzik and qa47-muzik NOTES.md) */
     const TRACKS = {
       menu:  { bpm:76,  bars:24, make:composeMenu,   seed:31, ir:{ len:2.6, t60:2.4, hi:4800, lo:900, pre:.024, er:9 }, wet:.32, mix:{ wind:{ g:0.64 }, harp:{ g:0.98 }, oud:{ g:2.01 }, drum:{ g:1 }, bass:{ g:1.54 }, pad:{ g:1.16 }, metal:{ g:2.41 } }, trim:-0.7 },
@@ -682,6 +765,10 @@
       port2: { bpm:116, bars:32, make:composeBazaar, seed:53, ir:{ len:1.4, t60:1.1, hi:5600, lo:1200, pre:.01, er:12, erg:1.2 }, wet:.24, mix:{ wind:{ g:0.63 }, oud:{ g:1.93 }, drum:{ g:1 }, bass:{ g:1.07 }, harp:{ g:1.82 }, pad:{ g:1.05 }, metal:{ g:2.54 } }, trim:-2.4 },
       port3: { bpm:66,  bars:20, make:composeTemple, seed:61, ir:{ len:3.8, t60:3.6, hi:4200, lo:700, pre:.035, er:6, erg:.8 }, wet:.42, mix:{ wind:{ g:0.41 }, pad:{ g:0.78 }, harp:{ g:0.84 }, drum:{ g:1 }, metal:{ g:2.85 }, bass:{ g:1.46 } }, trim:3.2 },
       port4: { bpm:92,  bars:24, make:composeOasis,  seed:107, ir:{ len:2.0, t60:1.7, hi:4800, lo:950, pre:.02, er:8 }, wet:.28, mix:{ oud:{ g:1.75 }, wind:{ g:0.55 }, harp:{ g:1.15 }, drum:{ g:1 }, bass:{ g:1.1 }, pad:{ g:0.95 }, metal:{ g:2.5 } }, trim:-1.0 },
+      port5: { bpm:88,  bars:24, make:composeThebes, seed:113, ir:{ len:2.4, t60:2.1, hi:4800, lo:900, pre:.022, er:9 }, wet:.3, mix:{ oud:{ g:1.7 }, wind:{ g:0.54 }, harp:{ g:1.1 }, drum:{ g:1 }, bass:{ g:1.15 }, pad:{ g:1.0 }, metal:{ g:2.4 } }, trim:-0.8 },
+      port6: { bpm:108, bars:24, make:composeRedSea, seed:127, ir:{ len:1.6, t60:1.3, hi:5200, lo:1050, pre:.014, er:9 }, wet:.25, mix:{ oud:{ g:1.75 }, wind:{ g:0.54 }, harp:{ g:1.25 }, drum:{ g:1 }, bass:{ g:1.05 }, pad:{ g:0.95 }, metal:{ g:2.45 } }, trim:-1.1 },
+      port7: { bpm:114, bars:24, make:composeTavern, seed:131, ir:{ len:1.5, t60:1.2, hi:5400, lo:1100, pre:.012, er:11 }, wet:.24, mix:{ oud:{ g:1.85 }, wind:{ g:0.52 }, harp:{ g:1.3 }, drum:{ g:1 }, bass:{ g:1.05 }, pad:{ g:0.9 }, metal:{ g:2.5 } }, trim:-1.5 },
+      port8: { bpm:72,  bars:24, make:composeNight,  seed:139, ir:{ len:3.2, t60:3.0, hi:4200, lo:800, pre:.028, er:7 }, wet:.38, mix:{ oud:{ g:1.5 }, wind:{ g:0.48 }, harp:{ g:1.15 }, drum:{ g:0.9 }, bass:{ g:1.15 }, pad:{ g:1.05 } }, trim:1.2 },
       sail:  { bpm:104, bars:32, make:composeSail,   seed:71, ir:{ len:2.0, t60:1.8, hi:5000, lo:1000, pre:.02, er:5 }, wet:.3, mix:{ wind:{ g:0.46 }, harp:{ g:0.77 }, oud:{ g:1.58 }, drum:{ g:1 }, bass:{ g:0.92 }, pad:{ g:1.0 }, metal:{ g:3.09 } }, trim:0.55 },
       chase: { bpm:132, bars:28, make:composeChase,  seed:79, ir:{ len:1.4, t60:1.1, hi:4600, lo:900, pre:.012, er:8 }, wet:.22, mix:{ drum:{ g:1 }, oud:{ g:1.19 }, bass:{ g:0.97 }, wind:{ g:0.37 }, harp:{ g:1.47 }, pad:{ g:1.57 }, metal:{ g:6 } }, trim:-1.2 },
       race:  { bpm:100, bars:20, make:composeRace,   seed:83, ir:{ len:1.3, t60:1.0, hi:5200, lo:1100, pre:.01, er:10 }, wet:.2, mix:{ drum:{ g:1 }, oud:{ g:1.52 }, bass:{ g:0.74 }, wind:{ g:0.52 }, harp:{ g:1.41 }, pad:{ g:0.93 }, metal:{ g:2.82 } }, trim:-1.5 },
