@@ -182,6 +182,7 @@
     function update(st, api) {
       frame++;
       const now = performance.now(); dtNow = Math.min(0.05, Math.max(0.001, (now - (lastNow || now)) / 1000)) || 0.016; lastNow = now; clock += dtNow;
+      if (st && st.kind === 'dive') return updDive(st, api);
       U.uTime.value = clock; ground.userData.u.uT.value = clock; U.uDist.value = st.dist;
       light(st, api);
       const W = api.W, H = api.H, hw = api.halfW(), bx = api.sx(st.u, st.dist), bz = -st.dist;
@@ -318,11 +319,235 @@
       g.attributes.position.needsUpdate = true; g.attributes.aCol.needsUpdate = true; g.attributes.aA.needsUpdate = true; g.attributes.aS.needsUpdate = true;
     }
 
+    /* ---------- underwater 3D wreck dive diorama (SC.dive) ---------- */
+    function startDive(st, api) {
+      clearScene(); tpl(); cur = st;
+      Object.assign(K, api.C || {});
+      scene = new T.Scene(); cam = new T.PerspectiveCamera(34, 1, 20, 2600); scene.add(cam);
+      U = mkU(); MT = mats(U, own); MT.T = MT.toon(); MT.I = MT.ink(); MT.F = MT.fx(false); MT.A = MT.fx(true);
+      const W = api.W, H = api.H, seaY = H - st.sea, flY = H - st.floor;
+      const bgU = { uSeaY:{ value:seaY }, uFloorY:{ value:flY }, uH:{ value:H }, uTime:{ value:0 }, uSun:{ value:new T.Vector2(W * 0.72, seaY + 75) } };
+      const bg = mesh(keep(new T.PlaneGeometry(W * 2.2, H * 1.9)), keep(new T.ShaderMaterial({ uniforms:bgU, vertexShader:SH_QUAD_V, fragmentShader:DIVE_BG_F, depthWrite:false })), scene);
+      bg.position.set(W / 2, H / 2, -260); bg.renderOrder = -10;
+      const flGeo = keep(new T.PlaneGeometry(W * 1.9, 330, 42, 12).rotateX(-Math.PI / 2));
+      { const p = flGeo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); p.setY(i, Math.sin(x * 0.022) * 3.5 + Math.cos(z * 0.045) * 2.2); } flGeo.computeVertexNormals(); }
+      const fl = mesh(flGeo, keep(new T.ShaderMaterial({ uniforms:{ uTime:bgU.uTime, uSeaY:{ value:seaY } }, vertexShader:SH_QUAD_V, fragmentShader:DIVE_FLOOR_F })), scene);
+      fl.position.set(W / 2, flY, -95); fl.renderOrder = -4;
+      const soilK = new Kit(); soilK.add('box', '#B88D56', W / 2, flY - 8, 52, W * 1.5, 16, 12); soilK.add('box', '#946E3C', W / 2, flY - 30, 52, W * 1.5, 28, 12); soilK.add('box', '#6E4F2C', W / 2, flY - 94, 52, W * 1.5, 100, 12);
+      { const sg0 = keep(soilK.bake()); const sm0 = new T.Mesh(sg0, MT.T); scene.add(sm0); }
+      const sfGeo = keep(new T.PlaneGeometry(W * 1.9, 310, 44, 6).rotateX(-Math.PI / 2));
+      const sf = mesh(sfGeo, keep(new T.ShaderMaterial({ uniforms:{ uTime:bgU.uTime }, vertexShader:SH_QUAD_V, fragmentShader:DIVE_SURF_F, transparent:true, depthWrite:false, side:T.DoubleSide })), scene);
+      sf.position.set(W / 2, seaY, -100); sf.renderOrder = 4;
+      const envK = new Kit();
+      for (let i = 0; i < 5; i++) { const px = (i + 0.35) * W / 5; if (Math.abs(px - st.boatX) > 105) { const pk = envK.at(px, seaY + 2, -165, 0, 1); palm(pk, 0, 0, 0.62 + (i % 2) * 0.16); envK.at(); } }
+      [[0.06, 18], [0.42, 12], [0.94, 20]].forEach(([fx, r]) => { rockKit(envK.at(W * fx, flY - 2, -10, fx * 5, r), '#7E8A8E', '#5E686C'); envK.at(); });
+      if (st.ledge) {
+        const L = st.ledge, ly = H - L.y; envK.add('box', '#7E8A8E', L.x * 0.42, ly - 18, -6, L.x + 68, 38, 44);
+        rockKit(envK.at(L.x, ly - 2, 2, 0.5, 22), '#96A2A4', '#727E82'); envK.at();
+      }
+      if (envK.p.length) { const eg0 = keep(envK.bake()); scene.add(new T.Mesh(eg0, MT.T)); scene.add(new T.Mesh(eg0, MT.I)); }
+      const kelpK = new Kit();
+      for (let i = 0; i < 12; i++) {
+        const kx = (i + 0.4) * W / 12, h = 44 + (i % 3) * 18; kelpK.sway = 3.2;
+        kelpK.add('tap', i % 2 ? '#2F7346' : '#4C9A62', kx, flY + h * 0.5, -18 - (i % 3) * 12, 3.2, h, 3.2); kelpK.sway = 0;
+      }
+      if (st.ledge) for (let i = 0; i < 3; i++) { kelpK.sway = 2.6; kelpK.add('tap', '#3F8654', st.ledge.x - 18 + i * 16, H - st.ledge.y + 18, -4, 2.8, 36, 2.8); kelpK.sway = 0; }
+      { const kg = keep(kelpK.bake()); scene.add(new T.Mesh(kg, MT.T)); scene.add(new T.Mesh(kg, MT.I)); }
+
+      /* 3D Sunken Cedar Wreck */
+      const ws = Math.min(W * (W > 700 ? 0.44 : 0.47) / 200, (st.floor - st.sea) * 0.36 / 120, 1.3);
+      const wf = { x:W > 700 ? W * 0.6 : W * 0.5, y:st.floor - 14 * ws, ws, a:-0.07 };
+      const wk = new Kit(), wood = '#6B4A30', wood2 = '#4E3523', dark = '#241812';
+      wk.add('box', dark, 0, 20, -26, 340, 86, 6);
+      for (let r = -6; r <= 6; r++) {
+        const rx = r * 27, top = 62 + Math.abs(r) * 3 - (r % 2) * 5, bot = -22 + Math.abs(r) * 1.8;
+        wk.stick([rx, top, -20], [rx + (r < 0 ? -8 : 8), (top + bot) / 2, -6], 4.5, r % 3 ? wood : '#7D5838', 'c8');
+        wk.stick([rx + (r < 0 ? -8 : 8), (top + bot) / 2, -6], [rx, bot, 8], 4.5, wood, 'c8');
+      }
+      wk.add('box', wood2, 0, -24, -4, 250, 8, 42);
+      wk.add('box', '#B49A6C', 0, -28, 4, 410, 18, 52);
+      /* split deck with open central breach + golden splintered teeth */
+      wk.add('box', wood, -96, 60, -4, 210, 10, 38, 0, 0, -0.1);
+      wk.add('box', wood, 150, 72, -4, 92, 10, 38, 0, 0, 0.14);
+      wk.add('box', K.gold, 10, 56, 2, 14, 7, 30, 0, 0, 0.35);
+      wk.add('box', K.gold, 104, 62, 2, 14, 7, 30, 0, 0, -0.35);
+      /* stern painted cabin */
+      wk.add('box', '#5B4030', 144, 88, -6, 60, 34, 34, 0, 0, 0.14);
+      for (let i = 0; i < 4; i++) wk.add('box', i % 2 ? '#FBF3DF' : K.red, 120 + i * 14, 86 + i * 2, 12, 7, 22, 2, 0, 0, 0.14);
+      /* bow lotus & stern finial + tilted mast */
+      wk.add('cone4', '#4E7A5A', -202, 92, -4, 16, 24, 14, 0, 0, 0.55);
+      wk.add('cone4', '#9A6070', 200, 100, -4, 14, 22, 14, 0, 0, -0.45);
+      wk.stick([-34, 42, -10], [-148, 148, -10], 4.5, '#8E6A44', 'c6');
+      wk.add('box', '#F0E2BE', -96, 98, -8, 48, 22, 2, 0, 0, -0.78);
+      /* eel caves & toppled spilled jars */
+      [[-88, 4], [96, 8], [124, 90]].forEach(([ex, ey]) => wk.add('c12', '#120C0A', ex, ey, -14, 11, 6, 9, Math.PI / 2));
+      [[-100, -4], [-76, -8], [72, -6]].forEach(([px, py]) => wk.add('sph5', '#8A4A34', px, py, -10, 8, 12, 8, 0, 0, 0.7));
+      const wreckG = new T.Group(); wreckG.position.set(wf.x, H - wf.y, 0); wreckG.rotation.z = -wf.a; wreckG.scale.setScalar(wf.ws);
+      const wg = keep(wk.bake()); wreckG.add(new T.Mesh(wg, MT.T)); wreckG.add(new T.Mesh(wg, MT.I)); scene.add(wreckG);
+
+      /* volumetric god-ray shafts (including one right down through the deck breach) */
+      const rays = [];
+      for (let i = 0; i < 7; i++) {
+        const rx = i === 6 && st.gate ? st.gate.x : (i + 0.35) * W / 6.3, rw = i === 6 ? 95 : 46 + (i % 3) * 26;
+        const m = mesh(keep(new T.PlaneGeometry(rw, Math.max(80, st.floor - st.sea + 40))), keep(new T.ShaderMaterial({ uniforms:{ uTime:bgU.uTime, uIdx:{ value:i } }, vertexShader:SH_QUAD_V, fragmentShader:DIVE_RAY_F, transparent:true, depthWrite:false, blending:T.AdditiveBlending, side:T.DoubleSide })), scene);
+        m.position.set(rx + 25, (seaY + flY) / 2, i === 6 ? -18 : -65 - i * 12); m.rotation.z = -0.2; m.renderOrder = 3;
+        rays.push({ m, x:rx + 25 });
+      }
+
+      /* surface ship */
+      const sp = boatSpec(st); sp.oar = 0; const sBoat = mkBoat(sp);
+      sBoat.g.rotation.y = Math.PI / 2; sBoat.g.scale.setScalar(Math.max(0.58, Math.min(0.9, W / 880))); sBoat.g.position.set(st.boatX, seaY - 2, 0);
+
+      /* 3D Articulated Diver customized to active hero identity */
+      const hk = (typeof S !== 'undefined' && S && S.hero) || 'paneb';
+      const DP = {
+        ahmose:{ sk:'#9C643E', cl:'#F4EEDD', bd:'#1F5FA8', hr:'#18121E', hair:'cap', sash:'#1F5FA8' },
+        neferet:{ sk:'#C98E62', cl:'#C8402C', bd:'#E5B23E', hr:'#18121E', hair:'long', sash:'#E5B23E', f:1 },
+        sitre:{ sk:'#B97C4E', cl:'#F6F1E4', bd:'#2BA59A', hr:'#1D182C', hair:'bob', lotus:1, sash:'#2BA59A', f:1 },
+        bakenre:{ sk:'#9A5A32', cl:'#E9DCC0', bd:null, hr:'#1B1522', hair:'crop', amulet:1 },
+        khepri:{ sk:'#A5693C', cl:'#D48332', bd:'#C98B32', hr:'#F0DEC0', hair:'keff', sash:'#2BA59A' },
+        paneb:{ sk:'#B8733F', cl:'#FBF3DF', bd:K.red, hr:'#1E1A26', hair:'cap' }
+      }[hk] || { sk:'#B8733F', cl:'#FBF3DF', bd:K.red, hr:'#1E1A26', hair:'cap' };
+      const dk = new Kit(), skin = DP.sk;
+      dk.add('sph5', skin, 1, 1, 0, 13, DP.f ? 6.2 : 6.8, DP.f ? 6.8 : 7.5);
+      dk.add('box', DP.cl, -5.5, 0.5, 0, DP.f ? 15 : 11, DP.f ? 10 : 11, DP.f ? 10 : 10.5);
+      if (DP.sash) dk.add('box', DP.sash, -1, 1.5, 0, 10, 2.2, 11.4, 0, 0, 0.35);
+      if (DP.amulet) dk.add('sph5', '#2BA59A', 5, 2.4, 6.2, 2.2, 2.2, 1.2);
+      dk.add('box', '#E5B23E', 10, 1, 0, 3.2, 12.2, 11.2); /* gold collar */
+      dk.add('sph5', skin, 19, 3, 0, 7.2, 7.2, 7.2);
+      if (DP.hair === 'long') {
+        dk.add('sph5', DP.hr, 18, 6, 0, 8, 5.4, 7.8);
+        [-1, 1].forEach(z => dk.add('sph5', DP.hr, 9, 4.5, z * 5.2, 9.5, 2.5, 2.5, 0, z * 0.2, 0.25));
+      } else if (DP.hair === 'bob') {
+        dk.add('sph5', DP.hr, 18, 5.8, 0, 8.2, 5.8, 8.2);
+      } else if (DP.hair === 'keff') {
+        dk.add('sph5', '#F4ECD6', 17, 6.2, 0, 8.4, 6.2, 8.4);
+        dk.add('box', '#F4ECD6', 7, 5, 0, 9, 3, 9, 0, 0, 0.22);
+      } else {
+        dk.add('sph5', DP.hr, 18, 6, 0, 7.7, 5, 7.5);
+      }
+      if (DP.bd) dk.add('box', DP.bd, 19, 6.2, 0, 12.4, 2.2, 8.4);
+      if (DP.lotus) dk.add('cone4', '#F29BB0', 22.5, 9.5, 0, 2.6, 4, 2.6, 0, 0, -0.6);
+      dk.add('sph5', '#FBF4E8', 24, 3, 3.6, 2, 1.3, 1.5); dk.add('sph5', '#2B1D14', 24.6, 3, 4.4, 1, 1, 1);
+      const dGrp = new T.Group(), dBody = new T.Group(); dGrp.add(dBody); scene.add(dGrp);
+      { const g0 = keep(dk.bake()); dBody.add(new T.Mesh(g0, MT.T)); dBody.add(new T.Mesh(g0, MT.I)); }
+      const limbG = keep((() => { const lk = new Kit(); lk.stick([0, 0, 0], [-14, 0, 0], 2.3, skin, 'c6'); return lk.bake(); })());
+      const dLimbs = [];
+      for (let i = 0; i < 4; i++) {
+        const lg = new T.Group(); lg.add(new T.Mesh(limbG, MT.T)); lg.add(new T.Mesh(limbG, MT.I));
+        lg.position.set(i < 2 ? -10 : 7, i < 2 ? -2 : 0, i % 2 ? -4.5 : 4.5);
+        dBody.add(lg); dLimbs.push(lg);
+      }
+
+      /* 3D Lifeline Rope + Pooled Loot/Eels/Fish + Bubbles */
+      const RN = 14, rPos = new Float32Array(RN * 3), rGeo = keep(new T.BufferGeometry()); rGeo.setAttribute('position', new T.BufferAttribute(rPos, 3));
+      const rope = new T.Line(rGeo, keep(new T.LineBasicMaterial({ color:'#E9D9B4', transparent:true, opacity:0.85 }))); scene.add(rope);
+      const bN = 120, bGeo = keep(new T.BufferGeometry()), bP = new Float32Array(bN * 3), bC = new Float32Array(bN * 3), bA = new Float32Array(bN), bS = new Float32Array(bN);
+      ['position', 'aCol', 'aA', 'aS'].forEach((a, i) => bGeo.setAttribute(a, new T.BufferAttribute([bP, bC, bA, bS][i], i < 2 ? 3 : 1)));
+      const bPts = new T.Points(bGeo, MT.pts()); bPts.frustumCulled = false; bPts.renderOrder = 6; scene.add(bPts);
+
+      const lootGeo = {
+        amphora: (() => { const q = new Kit(); q.add('sph5', '#B7412E', 0, 0, 0, 10, 15, 10); q.add('c8', '#B7412E', 0, 14, 0, 4.5, 6, 4.5); q.add('c8', '#E9CFA0', 0, 1, 0, 10.3, 2, 10.3); [-1, 1].forEach(s => q.stick([s * 4, 15, 0], [s * 10, 5, 0], 1.5, '#B7412E', 'c6')); return keep(q.bake()); })(),
+        chest: (() => { const q = new Kit(); q.add('box', '#8E5A33', 0, -2, 0, 32, 18, 22); q.add('c8', '#A8743F', 0, 8, 0, 11, 32, 11, 0, 0, Math.PI / 2); [-11, 11].forEach(x => q.add('box', K.gold, x, 2, 0, 3, 22, 23)); q.add('box', K.gold, 0, 0, 11.5, 6, 7, 1.5); return keep(q.bake()); })(),
+        mask: (() => { const q = new Kit(); q.add('box', K.lapis, 0, 0, -2, 30, 26, 12); q.add('sph5', K.gold, 0, 2, 4, 11, 14, 8); q.add('box', K.gold, 0, -14, 5, 4, 8, 4); [-4, 4].forEach(x => q.add('sph5', K.ink, x, 5, 11, 2, 1.2, 1)); return keep(q.bake()); })(),
+        coins: (() => { const q = new Kit(); q.add('sph5', '#C9A06A', 0, -2, 0, 10, 11, 10); q.add('c8', K.red, 0, 8, 0, 5, 2, 5); for (let i = 0; i < 4; i++) q.add('c12', K.gold, (i - 1.5) * 6, -10 + (i % 2) * 3, 7, 5, 2, 5, Math.PI / 2); return keep(q.bake()); })(),
+        special: (() => { const q = new Kit(); q.add('sph5', '#A0622E', 0, -8, 0, 11, 13, 6); q.add('c8', K.ink, 0, -8, 6.2, 3.5, 0.8, 3.5, Math.PI / 2); q.add('box', '#8E5A33', 0, 14, 0, 4.5, 24, 3); q.add('box', '#2BA59A', 0, -14, 6.2, 10, 3, 1.5); return keep(q.bake()); })()
+      };
+      const glowMat = keep(new T.MeshBasicMaterial({ color:'#FFECAA', transparent:true, opacity:0.28, depthWrite:false, blending:T.AdditiveBlending }));
+      const glowDisk = keep(new T.CircleGeometry(24, 18));
+      const itemMap = new Map();
+      st.items.forEach(it => {
+        const g = new T.Group(); scene.add(g);
+        const geo = lootGeo[it.special ? 'special' : it.t] || lootGeo.coins;
+        const mt = keep(MT.toon()), mi = keep(MT.ink());
+        const gl = new T.Mesh(glowDisk, glowMat); gl.position.z = -12; g.add(gl);
+        const core = new T.Group(); g.add(core); core.add(new T.Mesh(geo, mt)); core.add(new T.Mesh(geo, mi));
+        itemMap.set(it, { g, core, gl, mt });
+      });
+
+      const eelSegG = keep(new T.SphereGeometry(6.5, 8, 6)), eelHeadG = keep((() => { const ek = new Kit(); ek.add('sph5', '#6E8A3A', 0, 0, 0, 9, 6.5, 6.5); ek.add('sph5', '#F2C65A', 4, 3.5, 4.5, 2.2); ek.add('cone4', '#FFF8EC', 7, -1, 0, 2, 5, 2, 0, 0, -Math.PI / 2); return ek.bake(); })());
+      const eels3 = st.eels.map(e => {
+        const eg = new T.Group(); scene.add(eg); const segs = [];
+        for (let k = 0; k < 6; k++) { const sm = model(eelSegG, false, eg); sm.scale.setScalar(0.72 + (k / 5) * 0.35); segs.push(sm); }
+        const hd = model(eelHeadG, false, eg); return { e, eg, segs, hd };
+      });
+      const fishG = keep((() => { const fk = new Kit(); fk.add('sph5', '#F2C65A', 0, 0, 0, 10, 5.2, 3.5); fk.add('cone4', '#E86A7E', -12, 0, 0, 4, 8, 2, 0, 0, Math.PI / 2); return fk.bake(); })());
+      const fishes3 = st.fish.map(f => { const m = model(fishG, false, scene); return { f, m }; });
+
+      dive = { bgU, rays, sBoat, dGrp, dBody, dLimbs, rope, bGeo, bP, bC, bA, bS, bPts, itemMap, eels3, fishes3, D:0, seaY, flY };
+      gW = gH = 0; sizeDive(st, api);
+    }
+    function sizeDive(st, api) {
+      const W = api.W, H = api.H;
+      if (W === gW && H === gH && dive && dive.D) return;
+      if (gW && gH && (W !== gW || H !== gH)) return startDive(st, api);
+      gW = W; gH = H; ren.setPixelRatio(prR); ren.setSize(W, H, false);
+      const fov = 34, D = (H / 2) / Math.tan(fov * Math.PI / 360);
+      cam.fov = fov; cam.aspect = W / H; cam.near = Math.max(20, D * 0.25); cam.far = D + 900;
+      cam.rotation.set(0, 0, 0); cam.position.set(W / 2, H / 2, D); cam.updateProjectionMatrix();
+      const dS = D / (D + 260);
+      dive.bgU.uSeaY.value = H / 2 + (dive.seaY - H / 2) * dS;
+      dive.bgU.uFloorY.value = H / 2 + (dive.flY - H / 2) * dS - 36;
+      dive.D = D; U.uFocal.value = D; U.uPR.value = prR; U.uVig.value.set(W / 2, H * 0.45, Math.min(W, H) * 0.35, Math.max(W, H) * 0.8);
+    }
+    function updDive(st, api) {
+      if (!dive) startDive(st, api);
+      const W = api.W, H = api.H, dv = dive;
+      U.uTime.value = clock; dv.bgU.uTime.value = clock;
+      U.uSun.value.set(-0.32, 0.86, 0.38).normalize();
+      U.uSunCol.value.setRGB(0.86, 0.96, 1.0); U.uShade.value.setRGB(0.32, 0.56, 0.72); U.uFogCol.value.setRGB(0.11, 0.36, 0.54);
+      U.uDist.value = 0; U.uFogA.value = 110; U.uFogB.value = 440; U.uNight.value = 0; U.uTintA.value = 0; U.uVigA.value = 0.14; U.uStorm.value = 0; U.uInk.value = 0.9;
+      let shx = 0, shy = 0;
+      if (st.shake > 0) { shx = (Math.random() * 10 - 5) * st.shake * 2; shy = (Math.random() * 10 - 5) * st.shake * 2; }
+      cam.position.set(W / 2 + shx, H / 2 + shy, dv.D);
+      for (let i = 0; i < dv.rays.length; i++) dv.rays[i].m.position.x = dv.rays[i].x + Math.sin(clock * 0.4 + i) * 14;
+      dv.sBoat.g.position.set(st.boatX, H - st.sea - 2 + Math.sin(clock * 2.1) * 2.5, 0);
+      dv.sBoat.g.rotation.z = Math.sin(clock * 1.4) * 0.04;
+      const d = st.dv, sz = Math.max(1.25, Math.min(1.65, H / 460, W / 290));
+      dv.dGrp.position.set(d.x, H - d.y, 0); dv.dGrp.scale.set(d.face * sz, sz, sz);
+      dv.dBody.rotation.z = -Math.max(-0.9, Math.min(0.9, Math.atan2(d.vy, Math.abs(d.vx) + 20))) * 0.8;
+      dv.dGrp.visible = !(st.inv > 0 && Math.floor(st.inv * 10) % 2);
+      const sw = Math.sin(d.kick || 0), k1 = Math.sin((d.kick || 0) * 2) * 0.5;
+      dv.dLimbs[0].rotation.z = k1; dv.dLimbs[1].rotation.z = -k1;
+      dv.dLimbs[2].rotation.z = d.item ? Math.PI - 0.55 : Math.PI + sw * 0.65; dv.dLimbs[3].rotation.z = d.item ? Math.PI - 0.45 : Math.PI - sw * 0.55;
+      /* rope */
+      const rp = dv.rope.geometry.attributes.position.array, bx = st.boatX + 14, by = H - st.sea - 2, dx2 = d.x - d.face * 8, dy2 = H - d.y - 2, sag = Math.max(by, dy2) + 46;
+      for (let i = 0; i < 14; i++) { const t = i / 13, u = 1 - t; rp[i * 3] = bx * u + dx2 * t; rp[i * 3 + 1] = u * u * by + 2 * u * t * Math.min(by, dy2) - Math.sin(Math.PI * t) * 32 + t * t * dy2; rp[i * 3 + 2] = 0; }
+      dv.rope.geometry.attributes.position.needsUpdate = true; void sag;
+      /* loot items */
+      dv.itemMap.forEach((v, it) => {
+        v.g.visible = !it.banked; if (it.banked) return;
+        v.g.position.set(it.x, H - it.y + (it === d.item ? 0 : Math.sin(it.ph * 2.5) * 2.5), it === d.item ? 6 : 0);
+        v.core.rotation.y = clock * 1.1 + it.ph; v.core.scale.setScalar(it.full ? 1.05 : 1.2);
+        v.gl.visible = !it.full && it !== d.item;
+        v.mt.uniforms.uTintA.value = it.full ? 0.55 : 0; if (it.full) v.mt.uniforms.uTint.value.set('#5A6D7E');
+      });
+      /* eels */
+      for (let i = 0; i < dv.eels3.length; i++) {
+        const { e, segs, hd } = dv.eels3[i], ex0 = e.x - e.dir * 6, ey0 = H - e.y, ex1 = e.hx, ey1 = H - e.hy, dx = ex1 - ex0, dy = ey1 - ey0, L = Math.hypot(dx, dy) || 1;
+        for (let k = 0; k < segs.length; k++) { const f = k / segs.length, w = Math.sin(e.ph * 8 - k) * (e.st === 'strike' ? 2 : 4) * Math.sin(f * Math.PI); segs[k].position.set(ex0 + dx * f - dy / L * w, ey0 + dy * f + dx / L * w, -2 + f * 4); }
+        hd.position.set(ex1, ey1, 2); hd.rotation.z = L > 4 ? Math.atan2(dy, dx) : (e.dir > 0 ? 0 : Math.PI);
+        hd.scale.setScalar(e.st === 'strike' ? 1.3 : e.st === 'warn' ? 1.15 : 1);
+      }
+      /* fish */
+      for (let i = 0; i < dv.fishes3.length; i++) {
+        const { f, m } = dv.fishes3[i]; m.position.set(f.x, H - (f.y + Math.sin(f.ph * 2) * 3), -12 - (i % 3) * 14);
+        m.scale.set(f.vx > 0 ? 1 : -1, 1, 1); m.rotation.y = Math.sin(f.ph * 8) * 0.22;
+      }
+      /* bubbles & marine snow */
+      let n = 0; const cap = dv.bA.length;
+      for (let i = 0; i < st.bubbles.length && n < cap; i++) { const b = st.bubbles[i]; dv.bP[n * 3] = b.x; dv.bP[n * 3 + 1] = H - b.y; dv.bP[n * 3 + 2] = 10; dv.bC[n * 3] = 0.85; dv.bC[n * 3 + 1] = 0.98; dv.bC[n * 3 + 2] = 1; dv.bA[n] = 0.72; dv.bS[n] = b.r * 3.2; n++; }
+      for (let i = 0; i < st.snow.length && n < cap; i++) { const p = st.snow[i]; dv.bP[n * 3] = p.x; dv.bP[n * 3 + 1] = H - p.y; dv.bP[n * 3 + 2] = -25 - (i % 4) * 20; dv.bC[n * 3] = 0.9; dv.bC[n * 3 + 1] = 0.96; dv.bC[n * 3 + 2] = 0.98; dv.bA[n] = 0.32; dv.bS[n] = p.r * 2.2; n++; }
+      dv.bGeo.setDrawRange(0, n);
+      ['position', 'aCol', 'aA', 'aS'].forEach(a => { dv.bGeo.attributes[a].needsUpdate = true; });
+    }
+
     const river = {
       wants(st) {
         if (fr.ep !== VIS.epoch) { fr.ep = VIS.epoch; fr.n = 0; fr.avg = 16; if (slow || prR < Math.min(1.5, window.devicePixelRatio || 1)) { slow = false; prR = Math.min(1.5, window.devicePixelRatio || 1); gW = 0; } }
-        if (!T || dead || slow || !st || !st.cfg || !st.plan || st.kind === 'dive') return false;
-        if (!Array.isArray(st.obs) || !Array.isArray(st.picks) || !Array.isArray(st.parts) || !Array.isArray(st.trail) || !Array.isArray(st.streams)) return false;
+        if (!T || dead || slow || !st || !(st.cfg || st.kind === 'dive')) return false;
+        if (st.cfg && (!st.plan || !Array.isArray(st.obs) || !Array.isArray(st.picks) || !Array.isArray(st.parts) || !Array.isArray(st.trail) || !Array.isArray(st.streams))) return false;
+        if (st.kind === 'dive' && (!st.dv || !Array.isArray(st.items) || !Array.isArray(st.eels) || !Array.isArray(st.fish))) return false;
         if (st.kind === 'race' && !(st.rival && isFinite(st.rival.u) && isFinite(st.rival.y))) return false;
         return true;
       },

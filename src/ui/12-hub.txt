@@ -54,7 +54,9 @@
   function merchHead() {
     const m = MERCHANTS[S.city], lv = trustLv(S), hb = hagB(S);
     const tags = (S.edge === S.city ? '<i class="edge" title="Sethi\'den önce vardın">+%8</i>' : '') + (hb ? '<i class="edge hagl" title="Pazarlık">%' + Math.round(hb * 100) + '</i>' : '') + (fameB(S) ? '<i class="edge" title="Tayfanın şöhreti">+%5</i>' : '');
-    return '<button type="button" class="mhd" data-act="talk" aria-label="' + esc(m.name) + ' ile konuş"><span class="pt' + (moodBoost > 0 ? ' glad' : moodBoost < 0 ? ' sour' : '') + '" data-pk="' + S.city + '">' + (CH40.icon(S.city, moodBoost > 0 ? 'happy' : moodBoost < 0 || hgMad(S) ? 'angry' : 'neutral') || portrait(S.city, Math.max(0, Math.min(3, lv + moodBoost)))) + '</span><span class="mhn"><b>' + esc(m.name) + ' <i class="tl" title="' + TRUST[lv].name + '">' + hearts(lv) + '</i>' + tags + '</b><small>' + esc(line) + '</small></span><span class="mhk">' + ico('i-whisper', 18) + '<em>Konuş</em></span></button>';
+    const mhMood = moodBoost > 0 ? 'happy' : moodBoost < 0 || hgMad(S) ? 'angry' : 'neutral';
+    const mhA = typeof CH3D !== 'undefined' && CH3D.attrs ? CH3D.attrs(S.city, { mood:mhMood, frame:'face', size:96 }) : '';
+    return '<button type="button" class="mhd" data-act="talk" aria-label="' + esc(m.name) + ' ile konuş"><span class="pt' + (moodBoost > 0 ? ' glad' : moodBoost < 0 ? ' sour' : '') + '" data-pk="' + S.city + '"' + mhA + '>' + (CH40.icon(S.city, mhMood) || portrait(S.city, Math.max(0, Math.min(3, lv + moodBoost)))) + '</span><span class="mhn"><b>' + esc(m.name) + ' <i class="tl" title="' + TRUST[lv].name + '">' + hearts(lv) + '</i>' + tags + '</b><small>' + esc(line) + '</small></span><span class="mhk">' + ico('i-whisper', 18) + '<em>Konuş</em></span></button>';
   }
   /* the action bar: what you can do with the good you tapped */
   function abarHtml() {
@@ -86,7 +88,9 @@
     const qb = g.craft ? { n:0, cost:0 } : quoteBuy(S, g.id, qty), qs = quoteSell(S, g.id, qty);
     if (hgSide && hgSide.g === g.id) return hgBar(g);
     const hgOk = canHaggle28(S, g.id), why = hgMad(S) ? 'Tüccar küs' : !hgOk ? 'Bugün oldu' : '';
+    const tMax = Math.max(hgMax(g.id, 'buy'), hgMax(g.id, 'sell'));
     if (!CITIES.some((c, i) => canGo(S, i))) s += '<div class="ab3">' + (S.day < S.days ? '<button type="button" class="btn sm" data-act="wait">Bir gün bekle</button>' : '') + '<button type="button" class="btn gold" data-act="finish">Seferi bitir</button></div>';
+    if (typeof tradeRangeControl === 'function') s += tradeRangeControl(tradeAmount(qty, tMax), tMax, 'trade');
     const sProf = qs.n ? Math.round(qs.rev - avg * qs.n) : 0;
     return s + '<div class="ab2">' +
       '<button type="button" class="btn buy" data-buy="' + g.id + '"' + (qb.n ? '' : ' disabled') + ' aria-label="' + esc(g.name) + ' al"><b>Al' + (qb.n ? ' ' + qb.n : '') + '</b><small>' + (qb.n ? '−' + fmt(qb.cost) : g.craft ? 'satmaz' : qb.reason === 'cap' ? 'ambar dolu' : qb.reason === 'stock' ? 'tezgâh boş' : 'para yok') + '</small></button>' +
@@ -123,15 +127,17 @@
     if (DLG && DLG.tm) clearInterval(DLG.tm);
     DLG = { who, lines:[].concat(lines || []).filter(Boolean), i:0, o:opts, tm:0, typing:false };
     const nm = whoName(who);
-    const s = '<div class="dlg' + (typeof who === 'number' ? ' m' : ' c-' + who) + '"><div class="dlg-art" id="dlgArt">' + (CH40.has(who) ? '' : bustHtml(who, { mood:opts.mood || 'neutral', tell:opts.tell || null, lv:opts.lv, talk:false })) + '</div>' +
+    const can3 = (typeof CH3D !== 'undefined' && CH3D.on && CH3D.on() && CH3D.has(who)) || CH40.has(who);
+    const s = '<div class="dlg' + (typeof who === 'number' ? ' m' : ' c-' + who) + '"><div class="dlg-art" id="dlgArt">' + (can3 ? '' : bustHtml(who, { mood:opts.mood || 'neutral', tell:opts.tell || null, lv:opts.lv, talk:false })) + '</div>' +
       '<div class="dlg-side"><div class="dlg-np"><b id="shTitle">' + esc(nm[0]) + '</b><small>' + esc(opts.sub || nm[1]) + '</small></div>' +
       '<button type="button" class="dlg-box" data-act="dlgNext" aria-live="polite"><span id="dlgTxt"></span><i class="dlg-more" aria-hidden="true">▼</i></button>' +
       '<div class="dlg-ch" id="dlgCh"></div><div class="dlg-x" id="dlgX"></div></div>' + (opts.lock ? '' : xBtn) + '</div>';
     openSheet(s, !!opts.lock, 'say', true);
     $('#sheet').classList.add('talk28');
-    /* v40: everyone is a code-drawn character that breathes, blinks and talks (CH40) */
-    DLG.h3 = CH40.stage($('#dlgArt'), who, { mood:opts.mood || 'neutral', tell:opts.tell || null, frame:'bust' });
+    /* live 3D Three.js character bust stage (or 2D CH40 stage fallback) */
+    DLG.h3 = (typeof CH3D !== 'undefined' && CH3D.mountStage) ? CH3D.mountStage($('#dlgArt'), who, { mood:opts.mood || 'neutral', tell:opts.tell || null, frame:'bust' }) : CH40.stage($('#dlgArt'), who, { mood:opts.mood || 'neutral', tell:opts.tell || null, frame:'bust' });
     if (DLG.h3) H3.push(DLG.h3);
+    else if (can3 && $('#dlgArt') && !$('#dlgArt').innerHTML) { $('#dlgArt').innerHTML = bustHtml(who, { mood:opts.mood || 'neutral', tell:opts.tell || null, lv:opts.lv, talk:false }); }
     dlgLine();
   }
   function dlgTalk(on) { if (DLG && DLG.h3) { try { DLG.h3.update({ talk:on }); } catch (e) {} } }
@@ -285,7 +291,7 @@
     if (!st || !st.el) { box.hidden = true; tutArrow(null); return; }
     st.el.classList.add('tut-target'); tutArrow(st.el);
     /* the same tip is not re-drawn on every render (no flicker, no portrait rebuild) */
-    if (box.dataset.k !== st.text || !box.firstChild) { box.dataset.k = st.text; box.innerHTML = tutInner('Paneb', st.text); }
+    if (box.dataset.k !== st.text || !box.firstChild) { box.dataset.k = st.text; box.innerHTML = tutInner('Paneb', st.text); if (typeof CH3D !== 'undefined' && CH3D.hydrate) CH3D.hydrate(box); }
     tutBind(box, () => tutDo(st));
     box.hidden = false;
     positionTutorBox(st.el);
@@ -476,13 +482,23 @@
     /* keep pins on screen and apart */
     const job = workAt(S, S.city), bc = boardCount();
     const nm = k => k === 'ship' && !isRiver(S.city) ? 'Kervan · yola çık' : SPOT_NAME[k];
-    out.forEach(o => { const hw = o.tag ? (nm(o.k).replace(' · yola çık', '').length * 7 + 22 + (o.off ? 12 : 0)) / 2 + 4 : 38; o.x = Math.max(hw, Math.min(sr.width - hw, o.x)); o.y = Math.max(small ? 62 : 70, Math.min(sr.height - 30, o.y)); });
+    const dockOn = small && window.innerWidth < 900;
+    out.forEach(o => { const hw = o.tag ? (nm(o.k).replace(' · yola çık', '').length * 7 + 22 + (o.off ? 12 : 0)) / 2 + 4 : 38; o.x = Math.max(hw, Math.min(sr.width - hw, o.x)); o.y = Math.max(small ? 62 : 70, Math.min(dockOn ? sr.height - 116 : sr.height - 30, o.y)); });
     /* a tag is a small plaque: its width follows its text; a pin is a round button with a label under it */
     out.forEach(o => { o.w = o.tag ? nm(o.k).replace(' · yola çık', '').length * 7 + 22 + (o.off ? 12 : 0) : 70; o.h = o.tag ? 26 : 46; });
-    out.sort((a, b) => a.y - b.y).forEach((o, i) => { for (let pass = 0; pass < 3; pass++) for (let j = 0; j < i; j++) { const p = out[j]; if (Math.abs(p.x - o.x) < (p.w + o.w) / 2 + 4 && Math.abs(p.y - o.y) < (p.h + o.h) / 2) o.y = Math.min(sr.height - 12, p.y + (p.h + o.h) / 2 + 2); } });
+    const cartEl = $('#cart'), cr = cartEl && cartEl.getBoundingClientRect();
+    if (cr && cr.width) {
+      const cl = cr.left - sr.left - 4, crr = cr.right - sr.left + 4, cb = cr.bottom - sr.top + 4;
+      out.forEach(o => {
+        const halfW = o.w / 2, topY = o.tag ? o.y - o.h : o.y - o.h / 2;
+        if (o.x + halfW > cl && o.x - halfW < crr && topY < cb) o.y = Math.min(dockOn ? sr.height - 116 : sr.height - 30, cb + (o.tag ? o.h + 2 : o.h / 2 + 2));
+      });
+    }
+    out.sort((a, b) => a.y - b.y).forEach((o, i) => { for (let pass = 0; pass < 3; pass++) for (let j = 0; j < i; j++) { const p = out[j]; if (Math.abs(p.x - o.x) < (p.w + o.w) / 2 + 4 && Math.abs(p.y - o.y) < (p.h + o.h) / 2) o.y = Math.min(dockOn ? sr.height - 104 : sr.height - 12, p.y + (p.h + o.h) / 2 + 2); } });
     const note = k => k === 'board' && bc ? '<i class="pn">' + bc + '</i>' : k === 'work' && job && S.day >= job.ready ? '<i class="pn">!</i>' : k === 'hapu' && (canContra(S) && contraOffer(S)) ? '<i class="pn">!</i>' : '';
     box.innerHTML = out.map(o => '<button type="button" class="' + (o.tag ? 'stag' : 'pin') + (o.off ? ' off' + o.off : '') + ' sp-' + o.k + ((k => (k === 'temple' && !canTemple(S)) || (k === 'tavern' && !canTavern(S) && !(typeof quickLeft === 'function' && quickLeft(S, S.city))))(o.k) ? ' dim' : '') + '" data-spot="' + o.k + '" style="left:' + Math.round(o.x) + 'px;top:' + Math.round(o.y) + 'px" aria-label="' + esc(nm(o.k)) + '">' + (o.tag ? '' : '<span class="pi">' + ico(o.k === 'ship' && !isRiver(S.city) ? 'i-donkey' : SPOT_ICO[o.k], 24) + '</span>') + (o.off === 'l' ? '<i class="sarr" aria-hidden="true">‹</i>' : '') + '<b>' + esc(o.tag ? nm(o.k).replace(' · yola çık', '') : nm(o.k)) + '</b>' + (o.off === 'r' ? '<i class="sarr" aria-hidden="true">›</i>' : '') + note(o.k) + '</button>').join('');
     placeHold(ship ? { left:ship.left - sr.left, top:ship.top - sr.top, right:ship.right - sr.left, bottom:ship.bottom - sr.top } : null, sr);
+    renderDock(dockOn, here, job, bc);
   }
   /* the hold, right next to the ship (or the donkeys) */
   /* v45: the hold card: big goods icons with counts (the bulkiest first, '+N' for the rest), a fill bar, tap for the full list */
@@ -568,6 +584,65 @@
   function tapFx(k) {
     document.querySelectorAll('[data-spot="' + k + '"]').forEach(el => { el.classList.remove('tap'); void el.getBoundingClientRect(); el.classList.add('tap'); setTimeout(() => el.classList.remove('tap'), 420); });
   }
+  const DOCK_ORDER = ['market', 'board', 'ship', 'caravan', 'yard', 'work', 'tavern', 'temple', 'well', 'hapu'];
+  const DOCK_SHORT = { market:'Pazar', ship:'Tekne', caravan:'Kervan', board:'Sipariş', yard:'Tersane', work:'Atölye', tavern:'Meyhane', temple:'Tapınak', well:'Kuyu', hapu:'Hapu' };
+  const DOCK_PAN = { temple:0.05, hapu:0.2, caravan:0.1, market:0.18, board:0.36, tavern:0.45, work:0.5, well:0.52, yard:0.62, ship:0.92 };
+  let panX = 0.5, panCity = -1, panBound = false;
+  function applyPan28() {
+    const port = $('#port'), stg = $('#stage'); if (!port || !stg) return;
+    if (S && S.city !== panCity) { panX = 0.5; panCity = S.city; }
+    const sv = port.querySelector('.pscene svg'); if (!sv) { stg.classList.remove('pan28'); return; }
+    if (!useTS || town3On()) { stg.classList.remove('pan28'); return; }
+    const sr = stg.getBoundingClientRect(), visW = Math.min(1000, Math.max(260, Math.round(560 * (sr.width / Math.max(1, sr.height))))), ov = Math.max(0, 1000 - visW);
+    if (sr.width < 720 && ov > 180) {
+      stg.classList.add('pan28');
+      panX = Math.max(0, Math.min(1, panX));
+      sv.setAttribute('viewBox', Math.round(panX * ov) + ' 0 ' + visW + ' 560');
+      sv.setAttribute('preserveAspectRatio', 'xMidYMax slice');
+    } else {
+      stg.classList.remove('pan28');
+      sv.setAttribute('viewBox', '0 0 1000 560');
+      sv.setAttribute('preserveAspectRatio', 'xMidYMax slice');
+    }
+  }
+  function panBind() {
+    if (panBound || !document) return;
+    const port = $('#port'), stg = $('#stage'); if (!port || !stg) return;
+    panBound = true;
+    let active = false, startX = 0, startPan = 0, dragged = false, suppress = 0, raf = 0;
+    port.addEventListener('pointerdown', e => {
+      if (!stg.classList.contains('pan28') || town3On() || !$('#veil').hidden || departing || e.button > 0) return;
+      active = true; startX = e.clientX; startPan = panX; dragged = false;
+    });
+    window.addEventListener('pointermove', e => {
+      if (!active) return;
+      const dx = e.clientX - startX;
+      if (!dragged && Math.abs(dx) > 7) { dragged = true; port.classList.add('panning'); }
+      if (!dragged) return;
+      const sr = stg.getBoundingClientRect(), visW = Math.min(1000, Math.max(260, 560 * (sr.width / Math.max(1, sr.height)))), ovPx = Math.max(80, sr.width * (1000 - visW) / visW);
+      panX = Math.max(0, Math.min(1, startPan - dx / ovPx));
+      if (!raf) raf = requestAnimationFrame(() => { raf = 0; applyPan28(); layoutStage(); });
+    }, { passive:true });
+    const end = () => {
+      if (!active) return; active = false; port.classList.remove('panning');
+      if (dragged) { suppress = performance.now() + 260; applyPan28(); layoutStage(); }
+    };
+    window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
+    port.addEventListener('click', e => { if (performance.now() < suppress) { e.preventDefault(); e.stopPropagation(); } }, true);
+  }
+  function renderDock(on, here, job, bc) {
+    const stg = $('#stage'); if (!stg) return;
+    let d = $('#pdock');
+    if (!d) { d = document.createElement('div'); d.id = 'pdock'; d.className = 'pdock'; d.setAttribute('aria-label', 'Liman mekânları'); stg.appendChild(d); }
+    if (!on || !S || phase !== 'port' || !here) { d.innerHTML = ''; return; }
+    const badge = k => k === 'board' && bc ? '<i class="dpn">' + bc + '</i>' : k === 'work' && job && S.day >= job.ready ? '<i class="dpn">!</i>' : k === 'hapu' && (canContra(S) && contraOffer(S)) ? '<i class="dpn">!</i>' : '';
+    const dim = k => (k === 'temple' && !canTemple(S)) || (k === 'tavern' && !canTavern(S) && !(typeof quickLeft === 'function' && quickLeft(S, S.city)));
+    d.innerHTML = DOCK_ORDER.filter(k => here[k]).map(k => {
+      const icoId = k === 'ship' && !isRiver(S.city) ? 'i-donkey' : SPOT_ICO[k];
+      const label = k === 'ship' && !isRiver(S.city) ? 'Kervan' : DOCK_SHORT[k];
+      return '<button type="button" class="dpill' + (k === 'ship' ? ' ship' : '') + (dim(k) ? ' dim' : '') + '" data-dock="' + k + '">' + ico(icoId, 15) + '<span>' + esc(label) + '</span>' + badge(k) + '</button>';
+    }).join('');
+  }
   /* open a place in town */
   function openSpot(k) {
     if (!S || S.over || phase !== 'port') return false;
@@ -583,7 +658,7 @@
     else if (k === 'yard') guideOnce('yard', PANEB.yard, showYard);
     else if (k === 'hapu') showHapu();
     else if (k === 'board') guideOnce('board', PANEB.board, showBoard);
-    else if (k === 'well') { const n = S.caravan ? buyWater(S, 2) : 0; if (n) { toast('Tulumlar kuyudan doldu: +' + n + ' günlük su.'); play('splash'); save(); renderAll(); } else toast(S.caravan ? 'Tulumlar dolu.' : 'Kuyunun suyu serin. Kervanın olsa tulumları doldururdun.'); }
+    else if (k === 'well') { const n = S.caravan ? buyWater(S, 2) : 0; if (n) { toast('Tulumlar kuyudan doldu: +' + n + ' günlük su.'); play('splash'); save(); renderAll(); } else toast(S.caravan ? 'Tulumlar ağzına kadar dolu.' : 'Kuyunun suyu serin. Kervanın olsa tulumları doldururdun.'); }
     return true;
   }
   /* subtle depth: far, mid and near layers drift with the pointer or the phone's tilt */

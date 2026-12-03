@@ -84,6 +84,9 @@
   function tradeQtyControls(n, max, prefix, all) {
     return '<span class="qstep" role="group" aria-label="Miktar"><button type="button" class="chip" data-' + prefix + 'q="-1" aria-label="Miktarı azalt"' + (n > 1 ? '' : ' disabled') + '>−</button><input class="tradeqty" type="number" inputmode="numeric" min="' + (max ? 1 : 0) + '" max="' + max + '" step="1" value="' + n + '" data-' + prefix + 'qty aria-label="Miktar"' + (max ? '' : ' disabled') + '><button type="button" class="chip" data-' + prefix + 'q="1" aria-label="Miktarı artır"' + (n < max ? '' : ' disabled') + '>+</button><button type="button" class="chip" data-' + prefix + 'q="all" aria-pressed="' + !!all + '"' + (max ? '' : ' disabled') + '>Hepsi</button></span>';
   }
+  function tradeRangeControl(n, max, prefix) {
+    return max > 2 ? '<div class="qrange-row"><input class="qrange" type="range" min="1" max="' + max + '" step="1" value="' + n + '" data-' + prefix + 'range aria-label="Miktar kaydırıcısı"><span class="qrange-max">' + n + ' / ' + max + '</span></div>' : '';
+  }
   function marketQtyControls(gid) {
     const max = Math.max(hgMax(gid, 'buy'), hgMax(gid, 'sell'));
     return tradeQtyControls(tradeAmount(qty, max), max, 'trade', qty === Infinity);
@@ -91,13 +94,19 @@
   /* Update the amount in place: rebuilding on blur would remove the button
      the player is clicking (Start/Buy/Sell) before its click can fire. */
   function paintTradeAmount(input, gid, side, n, max, prefix) {
-    input.value = n;
-    const group = input.closest('.qstep');
-    if (group) {
+    if (input) input.value = n;
+    const scope = (input && input.closest && (input.closest('.abar, .hgset') || input.closest('.qstep'))) || (typeof document !== 'undefined' && document.querySelector ? document : null);
+    const group = (input && input.closest && input.closest('.qstep')) || (scope && scope.querySelector ? scope.querySelector('.qstep') : null);
+    if (group && group.querySelector) {
+      const qi = group.querySelector('[data-' + prefix + 'qty]'); if (qi && qi !== input) qi.value = n;
       const less = group.querySelector('[data-' + prefix + 'q="-1"]'), more = group.querySelector('[data-' + prefix + 'q="1"]'), all = group.querySelector('[data-' + prefix + 'q="all"]');
       if (less) less.disabled = n <= 1;
       if (more) more.disabled = n >= max;
       if (all) all.setAttribute('aria-pressed', String(n === max));
+    }
+    if (scope && scope.querySelector) {
+      const rng = scope.querySelector('[data-' + prefix + 'range]'); if (rng && rng !== input) rng.value = n;
+      const rmx = scope.querySelector('.qrange-max'); if (rmx) rmx.textContent = n + ' / ' + max;
     }
     if (side) {
       const q = side === 'buy' ? quoteBuy(S, gid, n) : quoteSell(S, gid, n), summary = document.querySelector('[data-act="hgStart"] small');
@@ -154,6 +163,7 @@
       '<button type="button" class="btn sm hgsb" data-act="hgPickBack">' + ico('i-stall', 16) + 'Başka mal</button></div>' +
       '<div class="hgsr">' + (both ? '<span class="hgss" role="group" aria-label="Alış ya da satış"><button type="button" class="btn sm' + (H.side === 'buy' ? ' on' : '') + '" data-hgside="buy" aria-pressed="' + (H.side === 'buy') + '">Alıyorum</button><button type="button" class="btn sm' + (H.side === 'sell' ? ' on' : '') + '" data-hgside="sell" aria-pressed="' + (H.side === 'sell') + '">Satıyorum</button></span>' : '<span class="hgsl">' + (H.side === 'buy' ? 'Alıyorsun' : 'Satıyorsun') + '</span>') +
       tradeQtyControls(n, mx, 'hg', n === mx) + '</div>' +
+      tradeRangeControl(n, mx, 'hg') +
       '<button type="button" class="btn go1 hgo" data-act="hgStart" data-first' + (mx && !flip ? '' : ' disabled') + '><b>Pazarlığa başla</b><small>' + (flip ? 'Bugün buradan aldın · aynı gün satış pazarlığı olmaz' : n + ' ' + esc(g.short.toLowerCase()) + ' · olağan ' + fmt(tot)) + '</small></button></div>';
   }
   /* side or amount changed: repaint wherever the setup lives (the conversation or the market bar) */
@@ -256,7 +266,7 @@
      dialogue choices) and "Kısa oyunlar" (quick bets, quick45.txt, a few a day; tiles under the choices) */
   function showTavern(game) {
     if (phase !== 'port') return;
-    if (typeof Snd !== 'undefined' && Snd.spot) Snd.spot('port2');
+    if (typeof Snd !== 'undefined' && Snd.spot) Snd.spot('port7');
     const ci = S.city, who = 'tv' + ci, stakes = [100, 300, 600].filter(x => x <= S.cash);
     const qh = typeof quickMenuHtml === 'function' ? quickMenuHtml(ci) : '';
     if (!canTavern(S)) {
@@ -275,7 +285,7 @@
   }
   function tavernPlay(stake, game) {
     const ci = S.city; if (!canTavern(S) || S.cash < stake) return;
-    if (typeof Snd !== 'undefined' && Snd.spot) Snd.spot('port2');
+    if (typeof Snd !== 'undefined' && Snd.spot) Snd.spot('port7');
     game = game || 'senet';
     S.tavern[ci] = S.day; S.cash -= stake; save(); renderHud();
     /* the first game of each kind is coached, whoever plays it */
@@ -404,7 +414,7 @@
   }
   /* ---------- the travel sheet: a painted map of Egypt and a card for the chosen city ---------- */
   let tvDz = false;
-  const MAPXY = [[0.55, 0.07], [0.52, 0.21], [0.56, 0.50], [0.62, 0.65], [0.58, 0.90], [0.12, 0.16], [0.30, 0.60], [0.90, 0.55]];
+  const MAPXY = [[0.55, 0.07], [0.52, 0.21], [0.56, 0.50], [0.62, 0.65], [0.58, 0.90], [0.12, 0.16], [0.30, 0.60], [0.83, 0.56]];
   const MW = 400, MH = 440, mxy = i => [20 + MAPXY[i][0] * 360, 14 + MAPXY[i][1] * 410];
   function sethiXY() {
     const sp = S.rival.plan, at = sethiAt(S);
@@ -645,8 +655,8 @@
     const cost = caravanCost(S, dest, carN), room = carN * DONKEY;
     let s = (tvDz ? coachHtml(PANEB.desert.join(' ')) : '') + '<div class="carprep"><small class="cph">' + ico('i-donkey', 14) + ' Kaç eşek? Teknen ' + esc(CITIES[S.city].loc) + ' bekler.</small>';
     s += '<div class="donkeys" aria-label="' + carN + ' eşek">' + Array.from({ length:8 }, (_, k) => '<button type="button" class="dk' + (k < carN ? ' on' : '') + '" data-dk="' + (k + 1) + '" aria-label="' + (k + 1) + ' eşek">' + ico('i-donkey', 26) + '</button>').join('') + '</div>';
-    s += '<div class="carsum"><span>' + ico('i-donkey', 16) + '<b>' + carN + '</b></span><span>' + ico('i-chest', 16) + '<b>' + room + '</b> yük</span><span>' + ico('i-water', 16) + '<b>' + caravanWater(dest) + '</b> gün su</span><span class="cost">' + ico('i-coin', 16) + '<b>' + fmt(cost) + '</b> kira</span></div>';
-    let left = room; const go = [], keep = [];
+    s += '<div class="carsum"><span>' + ico('i-donkey', 16) + '<b>' + carN + '</b></span><span>' + ico('i-chest', 16) + '<b>' + room + '</b> yük</span><span>' + ico('i-water', 16) + '<b>' + caravanWater(dest, S) + '</b> gün su</span><span class="cost">' + ico('i-coin', 16) + '<b>' + fmt(cost) + '</b> kira</span></div>';
+    let left = Math.max(0, room - (S.quest && S.quest.cargo ? S.quest.cargo : 0)); const go = [], keep = [];
     caravanOrder(dest).forEach(g => { const n = S.inv[g.id].n; if (!n) return; const k = Math.min(n, left); left -= k; if (k) go.push(gIco(g.id, 16) + k); if (n - k) keep.push(gIco(g.id, 16) + (n - k)); });
     if (go.length) s += '<div class="carsplit"><small>' + ico('i-donkey', 13) + ' Eşeklerde (' + esc(c.name) + '\'da en çok kazandıranlar önce)</small><div>' + go.map(x => '<span class="cg">' + x + '</span>').join('') + '</div></div>';
     if (keep.length) s += '<div class="carsplit keep"><small>' + ico('i-boat', 13) + ' Teknede güvende kalır</small><div>' + keep.map(x => '<span class="cg">' + x + '</span>').join('') + '</div></div>';

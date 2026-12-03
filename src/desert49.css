@@ -5,12 +5,22 @@
 .dzpan.dz3-ready>.dzsky,.dzpan.dz3-ready>.dzlay,.dzpan.dz3-ready>.dzhz,.dzpan.dz3-ready>.dzcarw,.dzpan.dz3-ready>.dzfire{visibility:hidden}
 .dzpan.dz3-ready::after{display:none}
 .dzpan::before{content:"";position:absolute;inset:0;z-index:6;pointer-events:none;box-shadow:inset 0 0 55px #6F482B24,inset 0 1px 0 #FFFFFF88;border-radius:inherit}
-.dzss.dz3-ready>.pth,.dzss.dz3-ready>.stm,.dzss.dz3-ready>.cyn{background:transparent;z-index:1}
-.dzss.dz3-ready .pcar>.dz-car,.dzss.dz3-ready .scar>.dz-car,.dzss.dz3-ready .ccar>.dz-car{visibility:hidden}
-.dzss.dz3-ready .pth .ln{background:linear-gradient(180deg,#F8E4B76B,#EBC78A8A);border-color:#80613C80;box-shadow:0 7px 12px #62452520;transform:skewX(-8deg)}
-.dzss.dz3-ready .stm .srock{background:linear-gradient(135deg,#E3B789,#A5704D 55%,#71513D);clip-path:polygon(14% 14%,42% 0,79% 8%,100% 39%,91% 100%,0 100%,0 43%);border-radius:0;box-shadow:inset -16px -14px 0 #503B332A,0 12px 18px #3F2D2933}
-.dzss.dz3-ready .cyn .wall{background:repeating-linear-gradient(165deg,#A76B4766 0 24px,#593A3255 25px 29px);border:0;filter:drop-shadow(0 10px 9px #40251E66)}
-.dzss.dz3-ready .cyn::before{background:linear-gradient(#67442C77,#302A2CD9);border-color:#F0C49444}
+.dzss.dz3-ready>.pth,.dzss.dz3-ready>.stm,.dzss.dz3-ready>.cyn,.dzss.dz3-ready>.nsky,.dzss.dz3-ready>.mrg,.dzss.dz3-ready>.rdz{background:transparent!important;z-index:1}
+.dzss.dz3-ready .rdz::before,.dzss.dz3-ready .cyn::before,.dzss.dz3-ready .cyn .wall,.dzss.dz3-ready .stm .stmdune,.dzss.dz3-ready .stm .srock,.dzss.dz3-ready .stm .sand,.dzss.dz3-ready .stm .sgust{display:none!important}
+.dzss.dz3-ready .pcar>.dz-car,.dzss.dz3-ready .scar>.dz-car,.dzss.dz3-ready .ccar>.dz-car,.dzss.dz3-ready .ncar>.dz-car,.dzss.dz3-ready .mcar>.dz-car,.dzss.dz3-ready .rcar>.dz-car{visibility:hidden}
+.dzss.dz3-ready .pth .ln{background:rgba(248,228,183,.06);border-color:rgba(128,97,60,.22);box-shadow:none}
+.dzss.dz3-ready .pth .pob{opacity:.02}
+.dzss.dz3-ready .cyn .ledge{opacity:1;background:transparent}
+.dzss.dz3-ready .cyn .ledge svg{opacity:.02}
+.dzss.dz3-ready .cyn .ledge.good{filter:drop-shadow(0 0 10px rgba(62,142,90,.9));background:radial-gradient(ellipse,rgba(90,210,120,.25),transparent 70%)}
+.dzss.dz3-ready .cyn .ledge.good svg,.dzss.dz3-ready .cyn .ledge.fall svg{opacity:0}
+.dzss.dz3-ready .nsky .sky rect,.dzss.dz3-ready .nsky .sky>circle,.dzss.dz3-ready .nsky .sky>path:last-of-type{opacity:0}
+.dzss.dz3-ready .nsky .ori,.dzss.dz3-ready .nsky .sky>circle[fill="#DCE6FF"]{opacity:0}
+.dzss.dz3-ready .nsky .cand{opacity:.14}
+.dzss.dz3-ready .nsky .cand.ok .ring,.dzss.dz3-ready .nsky .cand.no .ring{opacity:1}
+.dzss.dz3-ready .mrg .mtrk,.dzss.dz3-ready .mrg .mlk svg{opacity:.02}
+.dzss.dz3-ready .mrg .mlk.ok{background:rgba(62,142,90,.16)}
+.dzss.dz3-ready .rdz .rcrest{visibility:hidden}
 .dz-car{filter:drop-shadow(3px 6px 3px #4C332C35)}
 .dz-scene-caption{position:absolute;bottom:12px;left:14px;z-index:6;pointer-events:none;color:#FFF4DA;text-shadow:0 2px 3px #33261F;font:700 12px Nunito,sans-serif;letter-spacing:.08em}
 .dz48 .dzstop,.dz48 .dzdk,.dz48 .dzcamp{border-color:#8B6746;box-shadow:0 3px 0 #8B6746;background:linear-gradient(140deg,#FFFAEBDD,#F3E4C7)}

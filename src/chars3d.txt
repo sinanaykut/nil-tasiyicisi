@@ -1,0 +1,1091 @@
+  /* ================= chars3d: CH3D — high-craft sculpted 3D characters, Ba spirit & interactive portrait stages =================
+     Cleanly complements CH40 (instant 2D SVG fallback) and CH33 (rigged Blender gameplay skeletons):
+       CH3D.on() -> bool                       3D portraits & live bust stages available (V3.pref())
+       CH3D.ready() -> bool                    THREE loaded & ready for offscreen snap / live stage
+       CH3D.has(who) -> bool                   recipe exists (all heroes, merchants, CAST, folk + 'ba')
+       CH3D.portrait(who, opts) -> Promise     cached high-res 3D PNG over painterly Egyptian wash (via V3.snap)
+       CH3D.stage(el, who, opts) -> handle     live interactive 3D WebGL bust stage sharing V3._x.glsClaim(owner)
+       CH3D.hydrate(root)                      async upgrade all [data-c3d] avatar slots to crisp 3D PNG portraits */
+  const CH3D = (() => {
+    const getT = () => { try { return (typeof V3 !== 'undefined' && V3 && V3._x && V3._x.T && V3._x.T()) || (typeof window !== 'undefined' && window.THREE) || null; } catch (e) { return null; } };
+    const X3 = () => (typeof V3 !== 'undefined' && V3 && V3._x) || null;
+    const on3 = () => { try { return typeof V3 !== 'undefined' && V3.pref && V3.pref() && V3.available && V3.available(); } catch (e) { return false; } };
+
+    /* ---------------- complete unified cast recipes (heroes, merchants 0..7, CAST, tavern, ba) ---------------- */
+    const REC = {
+      h_ahmose:  { m:1, sk:'#A36841', hr:'#18121E', wig:'cap', band:'#1F5FA8', c:['#D9A43A', '#1F5FA8', '#F2ECDF'], cl:'kilt', cc:'#F4EEDD', tr:'#1F5FA8', beard:'stub', scar:1, brow:'#18121E', iris:'#3E2414', jsq:0.88, ck:0.65, nw:1.12, straps:1, bg:'#E6CFA2' },
+      h_neferet: { f:1, sk:'#CD9164', hr:'#18121E', wig:'long', braids:1, beads:1, band:'#E5B23E', c:['#E5B23E', '#B7412E', '#2BA59A', '#E5B23E'], cl:'dress', cc:'#B8352A', tr:'#E5B23E', ear:'hoop', lip:'#A8453B', iris:'#4A2C1C', jsq:0.12, ck:0.8, nw:0.9, smile:1, bg:'#F2C9B4' },
+      h_sitre:   { f:1, sk:'#BC8052', hr:'#1D182C', wig:'bob', band:'#2BA59A', lotus:1, c:['#2BA59A', '#1F5FA8', '#E5B23E'], cl:'dress', cc:'#F6F1E4', tr:'#2BA59A', ear:'stud', lip:'#8E4A3A', iris:'#2E382E', jsq:0.18, ck:0.55, nw:0.9, calm:1, bg:'#BFE0D4' },
+      h_bakenre: { m:1, sk:'#9B5D36', hr:'#1B1522', wig:'crop', band:null, c:null, cl:'kilt', cc:'#E9DCC0', tr:'#2C6BA6', iris:'#3A2416', amulet:1, jsq:0.58, ck:0.35, nw:1.0, grin:1, bg:'#BFD9EC' },
+      h_khepri:  { m:1, sk:'#A96C3F', hr:'#F0DEC0', wig:'keffiyeh', band:'#C98B32', c:['#2BA59A', '#D9A43A', '#B7412E'], cl:'wrap', cc:'#D48332', tr:'#2BA59A', beard:'stub', ear:'stud', iris:'#2A6F62', sash:1, jsq:0.62, ck:0.7, nw:0.95, smile:1, bg:'#EFE0B8' },
+      paneb:     { m:1, sk:'#BD8052', hr:'#1D1724', wig:'short', band:'#C8402C', tails:1, c:['#B7412E', '#2BA59A', '#F1ECE0'], cl:'kilt', cc:'#F4EEDD', tr:'#B7412E', iris:'#4A2C1C', jsq:0.52, ck:0.42, nw:1.04, grin:1, bg:'#F2D2B0' },
+      0:         { f:1, sk:'#CC9164', hr:'#261E38', wig:'bob', band:'#2C6BA6', c:['#E5B93F', '#2BA59A', '#2C6BA6'], cl:'dress', cc:'#F4EEDD', tr:'#2C6BA6', ear:'stud', lip:'#9A4A3C', iris:'#2F6F5E', jsq:0.15, ck:0.45, nw:0.92, smile:1, bg:'#C8DDF0' },
+      1:         { m:1, sk:'#B67B52', hr:'#E5DDD0', wig:'bald', band:'#E8E1D3', c:['#4E9A6B', '#E5B93F'], cl:'kilt', cc:'#EDE5D2', tr:'#C97B4A', old:1, lines:1, beard:'short', bc:'#CFC6B6', brow:'#E5DDD0', iris:'#4A3424', jsq:0.7, ck:0.45, nw:1.08, bg:'#EFD9AE' },
+      2:         { f:1, sk:'#DBA779', hr:'#1E182B', wig:'long', lotus:1, band:'#E5B93F', c:['#E5B93F', '#4E9A6B', '#B7412E'], cl:'dress', cc:'#F6F1E4', tr:'#4E9A6B', ear:'stud', lip:'#9E4E42', iris:'#423224', jsq:0.18, ck:0.5, nw:0.88, calm:1, bg:'#CFE6D3' },
+      3:         { m:1, sk:'#A96F48', hr:'#251E34', wig:'cap', band:'#C97B4A', c:['#2C6BA6', '#C97B4A', '#E5B93F'], cl:'kilt', cc:'#F1E7CE', tr:'#C97B4A', fat:0.75, jsq:0.55, ck:0.35, nw:1.16, grin:1, bg:'#F2CDBE' },
+      4:         { f:1, sk:'#7A4B2F', hr:'#18121E', wig:'puff', band:'#2F5FB3', c:['#E5B93F', '#2BA59A', '#2F5FB3'], cl:'dress', cc:'#F3EBDA', tr:'#2F5FB3', ear:'hoop', lip:'#5A2A22', iris:'#3E281C', jsq:0.14, ck:0.6, nw:0.94, bg:'#D8D0EE' },
+      5:         { m:1, sk:'#C08A5E', hr:'#E3DCCD', wig:'cap', band:'#B7412E', c:['#F1ECE0', '#B7412E', '#E5B93F'], cl:'robe', cc:'#2F5E7A', tr:'#B7412E', old:1, lines:1, beard:'long', bc:'#E3DCCD', brow:'#E8E1D3', ear:'stud', iris:'#4A382C', jsq:0.52, ck:0.5, nw:1.0, bg:'#BFD6E4' },
+      6:         { f:1, sk:'#A9764E', hr:'#1F1A2E', wig:'bob', band:'#3E8E5A', c:['#B5622F', '#3E8E5A', '#E5B93F'], cl:'dress', cc:'#EFE3C8', tr:'#3E8E5A', ear:'hoop', fat:0.65, lines:1, jsq:0.28, ck:0.42, nw:1.08, smile:1, bg:'#F0D2B0' },
+      7:         { m:1, sk:'#8E5236', hr:'#18121E', wig:'cap', band:'#2BA59A', c:['#2BA59A', '#D9A43A', '#B7412E'], cl:'wrap', cc:'#D9A43A', tr:'#2BA59A', beard:'point', ear:'hoop', iris:'#2F6F5E', jsq:0.4, ck:0.7, nw:0.96, grin:1, bg:'#BFE3E0' },
+      hapu:      { m:1, sk:'#B57A50', hr:'#261E38', wig:'bald', band:'#8F2F21', c:['#D9A43A', '#8F2F21', '#5B3B6E'], cl:'robe', cc:'#5B3B6E', tr:'#D9A43A', ear:'hoop', fat:0.85, sly:1, iris:'#3D2818', jsq:0.65, ck:0.35, nw:1.12, bg:'#E2C2C8' },
+      sethi:     { m:1, sk:'#C98E62', hr:'#15121E', wig:'long', beads:1, band:'#D9A43A', c:['#D9A43A', '#2E7D4F', '#E9D58A', '#D9A43A'], cl:'robe', cc:'#2E7D4F', tr:'#D9A43A', ear:'stud', sly:1, iris:'#3A5F3E', jsq:0.25, ck:0.72, nw:0.88, bg:'#C9E2C2' },
+      merenre:   { m:1, sk:'#A9724B', hr:'#DFD6C5', wig:'bald', band:'#2C6BA6', c:['#E5B93F', '#2C6BA6', '#F1ECE0'], cl:'robe', cc:'#244B78', tr:'#E5B93F', old:1, lines:1, beard:'long', bc:'#DFD6C5', brow:'#E8E1D3', calm:1, jsq:0.45, ck:0.55, nw:1.0, bg:'#C9DDF0' },
+      djedi:     { m:1, sk:'#9B623D', hr:'#1B1522', wig:'cap', band:'#B7412E', c:['#B7412E', '#E5B93F', '#2B1D14'], cl:'kilt', cc:'#6E2F23', tr:'#E5B93F', beard:'short', ear:'hoop', scar:1, straps:1, iris:'#5A2018', jsq:0.95, ck:0.62, nw:1.12, bg:'#E8C4B4' },
+      nakht:     { m:1, sk:'#8D5636', hr:'#1B1522', wig:'cap', band:'#D9A43A', c:['#D9A43A', '#1F5FA8', '#B7412E'], cl:'kilt', cc:'#E8D8B8', tr:'#1F5FA8', ear:'stud', sly:1, jsq:0.8, ck:0.48, nw:1.06, bg:'#DEC8A6' },
+      tv0:       { m:1, sk:'#C08A5E', hr:'#261E38', wig:'cap', band:'#7A5A9A', c:['#E5B93F', '#7A5A9A'], cl:'kilt', cc:'#F1E7CE', tr:'#7A5A9A', beard:'stub', jsq:0.55, ck:0.28, bg:'#DECFE8' },
+      tv1:       { m:1, sk:'#B07A55', hr:'#261E38', wig:'bald', band:'#8E6A4A', c:['#D9C9A8', '#8E6A4A'], cl:'kilt', cc:'#E2D3B2', tr:'#8E6A4A', fat:0.55, beard:'short', bc:'#3A2C2A', jsq:0.9, ck:0.42, nw:1.14, bg:'#E6D6BC' },
+      tv2:       { f:1, sk:'#C88E60', hr:'#1E182B', wig:'bob', band:'#B7412E', c:['#E5B93F', '#B7412E'], cl:'dress', cc:'#F4E8D0', tr:'#B7412E', ear:'hoop', lip:'#A8453B', jsq:0.18, ck:0.45, grin:1, bg:'#F0D6C4' },
+      tv3:       { m:1, sk:'#C49166', hr:'#EDE7DA', wig:'cap', band:'#4E6E8E', c:['#E5B93F', '#4E6E8E'], cl:'robe', cc:'#E9E1CF', tr:'#4E6E8E', old:1, blind:1, lines:1, beard:'long', bc:'#EDE7DA', brow:'#F1ECE0', jsq:0.35, ck:0.58, bg:'#D4DFE8' },
+      tv4:       { f:1, sk:'#74462C', hr:'#16111C', wig:'puff', band:'#B7412E', c:['#E5B93F', '#2BA59A', '#B7412E'], cl:'dress', cc:'#F3EBDA', tr:'#B7412E', ear:'hoop', lip:'#5A2420', jsq:0.15, ck:0.55, nw:0.94, bg:'#F2C9BE' },
+      tv5:       { m:1, sk:'#AD744A', hr:'#1F1826', wig:'short', band:'#2BA59A', c:['#2BA59A', '#E5B93F'], cl:'kilt', cc:'#EFE2C6', tr:'#2BA59A', beard:'stub', sly:1, jsq:0.65, ck:0.45, bg:'#C9E6DE' },
+      tv6:       { f:1, sk:'#BA7E52', hr:'#261E38', wig:'long', band:'#7A5A9A', c:['#7A5A9A', '#E5B93F', '#F1ECE0'], cl:'dress', cc:'#E8E0F0', tr:'#7A5A9A', ear:'stud', jsq:0.2, ck:0.5, calm:1, bg:'#DDD4EC' },
+      tv7:       { m:1, sk:'#9C643E', hr:'#18121E', wig:'cap', band:'#1F5FA8', c:['#F1ECE0', '#1F5FA8'], cl:'kilt', cc:'#F1E7CE', tr:'#1F5FA8', beard:'full', bc:'#2B2028', ear:'hoop', fat:0.35, jsq:0.65, ck:0.5, bg:'#C8DCE8' },
+      priest:    { m:1, sk:'#B57A50', hr:'#261E38', wig:'bald', band:null, c:['#E5B93F', '#F1ECE0'], cl:'robe', cc:'#F6F1E4', tr:'#E5B93F', sash:1, calm:1, jsq:0.35, ck:0.5, bg:'#F2E6C6' },
+      guard:     { m:1, sk:'#A86E47', hr:'#1A1424', wig:'bob', band:'#E5B93F', c:['#1F5FA8', '#F1ECE0'], cl:'kilt', cc:'#F1E7CE', tr:'#1F5FA8', straps:1, jsq:0.85, ck:0.45, bg:'#DCE8F0' },
+      scribe:    { m:1, sk:'#C98E62', hr:'#261E38', wig:'cap', band:'#2C6BA6', c:['#2C6BA6', '#F1ECE0'], cl:'kilt', cc:'#F6F1E4', tr:'#2C6BA6', calm:1, jsq:0.32, ck:0.35, bg:'#DDEAF2' },
+      ba:        { ba:1, sk:'#E5B93F', hr:'#1F5FA8', band:'#E5B93F', iris:'#1B1420', lip:'#A86228', bg:'#1B2848' }
+    };
+    const MOOD_ALIAS = { glad:'happy', sour:'angry', annoyed:'angry', curious:'thinking', think:'thinking', surprise:'surprised', shocked:'surprised', smile:'happy', wink:'laugh', idle:'neutral', worried:'sad' };
+    const moodOf = m => MOOD_ALIAS[m] || (m && /^(neutral|happy|laugh|angry|surprised|thinking|sad|sly|stern)$/.test(m) ? m : 'neutral');
+
+    function keyOf(who) {
+      if (who == null) return null;
+      if (typeof who === 'number') return REC[who] ? String(who) : null;
+      const s = String(who).trim();
+      if (REC[s]) return s;
+      if (/^[0-7]$/.test(s)) return s;
+      if (REC['h_' + s]) return 'h_' + s;
+      if (s === 'folk' || /^folk\d+$/.test(s)) return s;
+      return null;
+    }
+    function folkRec(seed) {
+      let s = (Math.abs(seed | 0) * 7919 + 13) | 0;
+      const rnd = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+      const pk = a => a[Math.floor(rnd() * a.length)];
+      const f = (Math.abs(seed | 0) % 2) === 1;
+      const sk = pk(['#C98E62', '#B57A50', '#A86E47', '#9C643E', '#8E5236', '#7A4A2E', '#D9A577']);
+      const hr = rnd() < 0.16 ? '#DCD5C6' : pk(['#1B1420', '#261E38', '#1F1826']);
+      return {
+        f:f ? 1 : 0, m:f ? 0 : 1, sk, hr, wig:f ? pk(['bob', 'long', 'puff']) : pk(['cap', 'short', 'bald', 'crop']),
+        band:rnd() < 0.6 ? pk(['#B7412E', '#2C6BA6', '#2BA59A', '#D9A43A']) : null,
+        c:rnd() < 0.65 ? [pk(['#E5B93F', '#2BA59A', '#B7412E']), pk(['#2C6BA6', '#F1ECE0', '#3E8E5A'])] : null,
+        cl:f ? 'dress' : 'kilt', cc:f ? pk(['#F4EEDD', '#EDE3C8', '#7FB25A', '#2BA59A', '#C97B4A']) : '#F4EEDD',
+        tr:pk(['#2BA59A', '#B7412E', '#2C6BA6', '#D9A43A']), ear:f && rnd() < 0.6 ? pk(['stud', 'hoop']) : null,
+        beard:!f && rnd() < 0.25 ? 'stub' : null, jsq:f ? 0.2 : 0.55, ck:0.4, bg:'#F0DCC0'
+      };
+    }
+    const recOf = (who, o) => {
+      const k = keyOf(who); if (!k) return null;
+      if (k === 'folk' || /^folk\d+$/.test(k)) { const r = folkRec(k === 'folk' ? (o && o.seed) || 0 : +k.slice(4)); r._key = k; return r; }
+      const r = REC[k]; if (r && !r._key) r._key = k;
+      return r;
+    };
+    const has = who => !!keyOf(who);
+
+    /* ---------------- cel + metallic/rim GLSL shaders ---------------- */
+    const V_SCULPT = `attribute vec2 aFx; varying vec3 vC; varying vec3 vN; varying vec3 vW; varying vec3 vP; varying vec2 vUv; varying vec2 vFx;
+void main() {
+  vC = color; vP = position; vUv = uv; vFx = aFx;
+  vN = normalize(mat3(modelMatrix) * normal);
+  vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz;
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`;
+    const F_SCULPT = `uniform vec3 uSun, uLit, uShd, uRimDir, uRimC; uniform float uSoft, uRim;
+varying vec3 vC; varying vec3 vN; varying vec3 vW; varying vec3 vP; varying vec2 vUv; varying vec2 vFx;
+void main() {
+  vec3 c = vC, n = normalize(vN);
+  float fx = vFx.y;
+  if (fx > 0.5 && fx < 1.5) {
+    float a = atan(vP.x, vP.z + 0.015) * 14.0;
+    float s = abs(fract(a) - 0.5);
+    c *= 1.0 - 0.2 * (1.0 - smoothstep(0.06, 0.2, s));
+    c += 0.045 * (1.0 - smoothstep(0.0, 0.1, abs(s - 0.34)));
+  } else if (fx >= 1.5 && fx < 2.5) {
+    float a = atan(vP.x, vP.z + 0.01) * 10.0;
+    float s = abs(fract(a) - 0.5);
+    float b = abs(fract(vP.y * 65.0) - 0.5);
+    c *= 1.0 - 0.18 * (1.0 - smoothstep(0.06, 0.18, s));
+    c = mix(c, vec3(0.92, 0.72, 0.28), step(0.42, b) * step(0.28, s) * 0.9);
+  }
+  float d = dot(n, uSun);
+  float t = mix(mix(0.64, 0.85, smoothstep(0.0 - uSoft, 0.0 + uSoft, d)), 1.0, smoothstep(0.38 - uSoft, 0.38 + uSoft, d));
+  vec3 col = c * mix(uShd, uLit, (t - 0.42) / 0.58);
+  vec3 V = normalize(cameraPosition - vW);
+  if (fx >= 2.5 && fx < 3.5) {
+    vec3 H = normalize(uSun + V);
+    col += vec3(1.0, 0.94, 0.72) * smoothstep(0.76, 0.88, dot(n, H)) * 0.65;
+  }
+  if (uRim > 0.0) {
+    float rr = 1.0 - max(dot(n, V), 0.0);
+    float k = smoothstep(0.48, 0.65, rr) * (0.3 + 0.7 * smoothstep(-0.1, 0.4, dot(n, uRimDir)));
+    col = mix(col, c * uRimC + uRimC * 0.16, k * uRim);
+  }
+  gl_FragColor = vec4(col, 1.0);
+}`;
+    const V_TEX = `varying vec2 vUv; varying vec3 vN; varying vec3 vW;
+void main() {
+  vUv = uv; vN = normalize(mat3(modelMatrix) * normal);
+  vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz;
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`;
+    const F_TEX = `uniform sampler2D uMap; uniform vec3 uSun, uLit, uShd, uRimDir, uRimC; uniform float uSoft, uRim, uSpec;
+varying vec2 vUv; varying vec3 vN; varying vec3 vW;
+void main() {
+  vec4 t = texture2D(uMap, vUv); if (t.a < 0.02) discard;
+  vec3 n = normalize(vN), c = t.rgb;
+  float d = dot(n, uSun);
+  float band = mix(mix(0.66, 0.86, smoothstep(0.0 - uSoft, 0.0 + uSoft, d)), 1.0, smoothstep(0.4 - uSoft, 0.4 + uSoft, d));
+  vec3 col = c * mix(uShd, uLit, (band - 0.42) / 0.58);
+  vec3 V = normalize(cameraPosition - vW);
+  if (uSpec > 0.0) { vec3 H = normalize(uSun + V); col += vec3(1.0, 0.94, 0.74) * smoothstep(0.76, 0.9, dot(n, H)) * uSpec; }
+  if (uRim > 0.0) { float rr = 1.0 - max(dot(n, V), 0.0); float k = smoothstep(0.5, 0.66, rr) * smoothstep(0.0, 0.38, dot(n, uRimDir)); col = mix(col, c * uRimC + uRimC * 0.14, k * uRim); }
+  gl_FragColor = vec4(col, t.a);
+}`;
+    const V_INK = `attribute vec2 aFx; uniform float uPx; uniform vec2 uRes;
+void main() {
+  if (aFx.x < 0.1) { gl_Position = vec4(0.0, 0.0, 2.0, 0.0); return; }
+  vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  vec2 d = (projectionMatrix * vec4(mat3(modelMatrix) * normal, 0.0)).xy;
+  p.xy += normalize(d + 1e-6) * uPx * aFx.x * 2.0 / uRes * p.w;
+  gl_Position = p;
+}`;
+    const F_INK = `uniform vec3 uInkC; void main() { gl_FragColor = vec4(uInkC, 1.0); }`;
+
+    /* ---------------- sculpted 3D mesh builder helpers ---------------- */
+    const INK = '#261810';
+    function MeshKit(T) { this.T = T; this.P = []; this.N = []; this.C = []; this.U = []; this.FX = []; this.I = []; this.n = 0; this.fx = [1, 0]; }
+    MeshKit.prototype.add = function (geo, hex, m) {
+      const T = this.T, pos = geo.attributes.position, nor = geo.attributes.normal, uv = geo.attributes.uv;
+      const c = new T.Color(hex), nm = new T.Matrix3().getNormalMatrix(m), v = new T.Vector3(), w = new T.Vector3();
+      for (let i = 0; i < pos.count; i++) {
+        v.fromBufferAttribute(pos, i).applyMatrix4(m); w.fromBufferAttribute(nor, i).applyMatrix3(nm).normalize();
+        this.P.push(v.x, v.y, v.z); this.N.push(w.x, w.y, w.z); this.C.push(c.r, c.g, c.b);
+        this.U.push(uv ? uv.getX(i) : 0, uv ? uv.getY(i) : 0);
+        this.FX.push(this.fx[0], this.fx[1]);
+      }
+      if (geo.index) for (let j = 0; j < geo.index.count; j++) this.I.push(geo.index.getX(j) + this.n);
+      else for (let j = 0; j < pos.count; j++) this.I.push(j + this.n);
+      this.n += pos.count; geo.dispose();
+    };
+    MeshKit.prototype.bake = function () {
+      const T = this.T, g = new T.BufferGeometry(), n = this.n;
+      g.setAttribute('position', new T.Float32BufferAttribute(this.P, 3));
+      g.setAttribute('normal', new T.Float32BufferAttribute(this.N, 3));
+      g.setAttribute('color', new T.Float32BufferAttribute(this.C, 3));
+      g.setAttribute('uv', new T.Float32BufferAttribute(this.U, 2));
+      g.setAttribute('aFx', new T.Float32BufferAttribute(this.FX, 2));
+      g.setIndex(n > 65535 ? new T.Uint32BufferAttribute(this.I, 1) : new T.Uint16BufferAttribute(this.I, 1));
+      g.computeBoundingSphere(); return g;
+    };
+
+    const up = pts => pts[0][1] > pts[pts.length - 1][1] ? pts.slice().reverse() : pts;
+    const mtx = (T, x, y, z, rx, ry, rz, sx, sy, sz) => new T.Matrix4().compose(new T.Vector3(x || 0, y || 0, z || 0), new T.Quaternion().setFromEuler(new T.Euler(rx || 0, ry || 0, rz || 0)), new T.Vector3(sx == null ? 1 : sx, sy == null ? (sx == null ? 1 : sx) : sy, sz == null ? (sx == null ? 1 : sx) : sz));
+
+    /* sculpted spline head with individual jaw/cheek/fat morphology so heroes read unmistakably */
+    function headRadiusAt(L, y) {
+      const f = !!L.f, fat = L.fat || 0, jsq = L.jsq != null ? L.jsq : (f ? 0.18 : 0.6);
+      const pts = f ? [[0.001, 0.834], [0.022 + fat * 0.005, 0.839], [0.036 + jsq * 0.004 + fat * 0.006, 0.854], [0.048 + fat * 0.006, 0.876], [0.055 + fat * 0.004, 0.902], [0.056, 0.927], [0.053, 0.953], [0.044, 0.974], [0.028, 0.988], [0.001, 0.994]]
+        : [[0.001, 0.832], [0.026 + jsq * 0.004 + fat * 0.005, 0.837], [0.043 + jsq * 0.006 + fat * 0.007, 0.852], [0.052 + fat * 0.007, 0.874], [0.058 + fat * 0.004, 0.902], [0.059, 0.927], [0.056, 0.953], [0.048, 0.975], [0.031, 0.989], [0.001, 0.995]];
+      if (y <= pts[0][1] || y >= pts[pts.length - 1][1]) return 0;
+      for (let i = 1; i < pts.length; i++) if (y <= pts[i][1]) {
+        const a = pts[i - 1], b = pts[i], t = (y - a[1]) / (b[1] - a[1]);
+        return a[0] + (b[0] - a[0]) * t;
+      }
+      return 0;
+    }
+    const HZS = 1.07;
+    const jawZ = (L, y) => Math.max(0, 0.9 - y) * (0.28 + (L.jsq || 0.3) * 0.06);
+    function sculptedHeadGeo(T, L, hi) {
+      const f = !!L.f, fat = L.fat || 0, jsq = L.jsq != null ? L.jsq : (f ? 0.18 : 0.6), ck = L.ck || 0.4;
+      const base = f ? [[0.001, 0.834], [0.022 + fat * 0.005, 0.839], [0.036 + jsq * 0.004 + fat * 0.006, 0.854], [0.048 + fat * 0.006, 0.876], [0.055 + fat * 0.004, 0.902], [0.056, 0.927], [0.053, 0.953], [0.044, 0.974], [0.028, 0.988], [0.001, 0.994]]
+        : [[0.001, 0.832], [0.026 + jsq * 0.004 + fat * 0.005, 0.837], [0.043 + jsq * 0.006 + fat * 0.007, 0.852], [0.052 + fat * 0.007, 0.874], [0.058 + fat * 0.004, 0.902], [0.059, 0.927], [0.056, 0.953], [0.048, 0.975], [0.031, 0.989], [0.001, 0.995]];
+      const prof = new T.SplineCurve(base.map(p => new T.Vector2(p[0], p[1]))).getPoints(hi ? 24 : 16).map(v => new T.Vector2(Math.max(0.001, v.x), v.y));
+      const g = new T.LatheGeometry(prof, hi ? 36 : 24), pos = g.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        let x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i) * HZS;
+        if (z > 0) z += jawZ(L, y) * Math.min(1, z / 0.03);
+        const ckW = Math.exp(-Math.pow((y - 0.904) / 0.02, 2)) * Math.max(0, 1 - Math.abs(Math.abs(x) - 0.036) / 0.025) * (z > 0 ? 1 : 0);
+        z += ckW * ck * 0.004; x *= 1 + ckW * ck * 0.045;
+        if (!f && z > 0.025) {
+          const browW = Math.exp(-Math.pow((y - 0.936) / 0.012, 2)) * Math.max(0, 1 - Math.abs(x) / 0.04);
+          z += browW * 0.0028;
+        }
+        pos.setXYZ(i, x, y, z);
+      }
+      g.computeVertexNormals();
+      return g;
+    }
+    /* sculpted 3D nose + nostrils attached onto head center (ink hull disabled on nose root seam) */
+    function addNose3D(mk, L, sk) {
+      const T = mk.T, NW = L.nw || 1.0, zn = HZS * headRadiusAt(L, 0.901) + jawZ(L, 0.901);
+      const bridge = new T.LatheGeometry([new T.Vector2(0.001, -0.02), new T.Vector2(0.0068 * NW, -0.015), new T.Vector2(0.0062 * NW, -0.007), new T.Vector2(0.0046 * NW, 0.011), new T.Vector2(0.001, 0.018)], 12);
+      mk.fx = [0, 0];
+      mk.add(bridge, sk, mtx(T, 0, 0.907, zn - 0.0028, 0.22, 0, 0, 1.05, 1, 1.22));
+      [-1, 1].forEach(s => {
+        const wing = new T.SphereGeometry(0.0042 * NW, 8, 6);
+        mk.add(wing, sk, mtx(T, s * 0.0056 * NW, 0.892, zn - 0.0005, 0, 0, 0, 1.05, 0.88, 0.95));
+      });
+      mk.fx = [1, 0];
+    }
+
+    /* paint museum-grade Egyptian Usekh broad collar onto a crisp CanvasTexture */
+    const COLLAR_CACHE = new Map();
+    function collarTexture(T, cols, sk) {
+      const ck = (cols || []).join(',') + ':' + (sk || '');
+      if (COLLAR_CACHE.has(ck)) return COLLAR_CACHE.get(ck);
+      const c = document.createElement('canvas'); c.width = 512; c.height = 128;
+      const g = c.getContext('2d'), C = cols && cols.length ? cols : ['#E5B93F', '#2BA59A', '#1F5FA8'];
+      g.fillStyle = C[C.length - 1] || '#E5B93F'; g.fillRect(0, 0, 512, 128);
+      const bands = C.length + 1, bh = 112 / bands;
+      for (let i = 0; i < bands; i++) {
+        const y0 = 6 + i * bh, col = C[i % C.length];
+        g.fillStyle = col; g.fillRect(0, y0, 512, bh + 1);
+        g.fillStyle = 'rgba(255,244,200,.24)'; g.fillRect(0, y0, 512, 3);
+        const step = 16 + i * 2;
+        for (let x = 0; x < 512; x += step) {
+          g.fillStyle = i % 2 ? 'rgba(232,189,70,.88)' : 'rgba(250,242,224,.78)';
+          g.fillRect(x, y0 + 3, 4, Math.max(4, bh - 6));
+          g.fillStyle = 'rgba(38,24,16,.28)'; g.fillRect(x + 4, y0 + 3, 2, Math.max(4, bh - 6));
+        }
+      }
+      /* top & bottom hammered gold rims + teardrop pendant pearls */
+      g.fillStyle = '#E5B93F'; g.fillRect(0, 0, 512, 7); g.fillRect(0, 114, 512, 10);
+      g.fillStyle = '#FFF0B4'; g.fillRect(0, 2, 512, 2); g.fillRect(0, 116, 512, 2);
+      g.fillStyle = '#2B1D14'; g.fillRect(0, 123, 512, 3);
+      for (let x = 8; x < 512; x += 16) {
+        g.fillStyle = '#2BA59A'; g.beginPath(); g.ellipse(x, 121, 3.2, 5, 0, 0, 7); g.fill();
+        g.strokeStyle = '#E5B93F'; g.lineWidth = 1.6; g.stroke();
+      }
+      const tex = new T.CanvasTexture(c); tex.wrapS = T.RepeatWrapping; tex.anisotropy = 4;
+      COLLAR_CACHE.set(ck, tex); return tex;
+    }
+
+    /* decal surface matching sculpted head curve + jaw cleanly */
+    const FX0 = -0.068, FX1 = 0.068, FY0 = 0.834, FY1 = 0.986;
+    function decalGeo3D(T, L) {
+      const f = !!L.f, fat = L.fat || 0, jsq = L.jsq != null ? L.jsq : (f ? 0.18 : 0.6), ck = L.ck || 0.4;
+      const N = 26, pos = [], nor = [], uv = [], idx = [], ok = [];
+      const zAt = (xx, yy) => {
+        const r = headRadiusAt(L, yy), q = r * r - xx * xx;
+        if (q <= 0 || r <= 0.005) return null;
+        let z = HZS * Math.sqrt(q) + jawZ(L, yy) * Math.min(1, HZS * Math.sqrt(q) / 0.03);
+        const ckW = Math.exp(-Math.pow((yy - 0.904) / 0.02, 2)) * Math.max(0, 1 - Math.abs(Math.abs(xx) - 0.036) / 0.025);
+        z += ckW * ck * 0.004;
+        if (!f && z > 0.025) z += Math.exp(-Math.pow((yy - 0.936) / 0.012, 2)) * Math.max(0, 1 - Math.abs(xx) / 0.04) * 0.0028;
+        return z;
+      };
+      for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
+        const u = i / N, v = j / N, x = FX0 + (FX1 - FX0) * u, y = FY0 + (FY1 - FY0) * v;
+        const z = zAt(x, y); ok.push(z != null && z > 0.015);
+        const e = 0.0008, zz = z || 0, zx1 = zAt(x + e, y), zx0 = zAt(x - e, y), zy1 = zAt(x, y + e), zy0 = zAt(x, y - e);
+        const dzx = ((zx1 != null ? zx1 : zz) - (zx0 != null ? zx0 : zz)) / (2 * e), dzy = ((zy1 != null ? zy1 : zz) - (zy0 != null ? zy0 : zz)) / (2 * e);
+        const l = Math.hypot(dzx, dzy, 1) || 1, nx = -dzx / l, ny = -dzy / l, nz = 1 / l;
+        pos.push(x + nx * 0.0014, y + ny * 0.0014, zz + nz * 0.0014); nor.push(nx, ny, nz); uv.push(u, v);
+      }
+      for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+        const a = j * (N + 1) + i, b = a + 1, c = a + N + 1, d = c + 1;
+        if (ok[a] && ok[b] && ok[c] && ok[d]) idx.push(a, b, d, a, d, c);
+      }
+      const g = new T.BufferGeometry();
+      g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+      g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));
+      g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+      g.setIndex(idx); g.translate(0, -0.835, 0); return g;
+    }
+
+    /* ---------------- 512px live-painted expressive Egyptian face texture (supports blinks, gaze & speech) ---------------- */
+    const PX = x => (x - FX0) / (FX1 - FX0) * 512, PY = y => (FY1 - y) / (FY1 - FY0) * 512;
+    const sRng = s => () => { s |= 0; s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+
+    function makeFacePainter(L) {
+      const f = !!L.f, skBase = document.createElement('canvas');
+      skBase.width = skBase.height = 512;
+      const bg = skBase.getContext('2d');
+      bg.lineCap = 'round'; bg.lineJoin = 'round';
+      const soft = (ctx, x, y, rx, ry, rgb, a) => {
+        ctx.save(); ctx.translate(x, y); ctx.scale(1, ry / rx);
+        const gr = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
+        gr.addColorStop(0, 'rgba(' + rgb + ',' + a + ')'); gr.addColorStop(1, 'rgba(' + rgb + ',0)');
+        ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, 0, rx, 0, 7); ctx.fill(); ctx.restore();
+      };
+      const path = (ctx, d, fill, stroke, lw) => {
+        const p = new Path2D(d);
+        if (fill) { ctx.fillStyle = fill; ctx.fill(p); }
+        if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(p); }
+      };
+      /* permanent facial modeling, blush, scars, stubble & age lines baked once */
+      [-1, 1].forEach(s => {
+        soft(bg, PX(s * 0.024), PY(0.926), 54, 24, '90,42,28', 0.14);
+        soft(bg, PX(s * 0.032), PY(0.898), 38, 18, '255,230,196', 0.18);
+        soft(bg, PX(s * 0.044), PY(0.872), 34, 44, '90,42,28', f ? 0.07 : 0.12);
+        soft(bg, PX(s * 0.033), PY(0.888), 36, 20, '232,118,104', f ? 0.18 : 0.09);
+      });
+      soft(bg, 256, PY(0.844), 48, 22, '255,230,196', 0.18);
+      soft(bg, 256, PY(0.855), 32, 12, '90,42,28', 0.12);
+      soft(bg, 256, PY(0.964), 76, 26, '255,230,196', 0.12);
+      if (L.beard === 'stub' || (L.beard && L.beard !== 'point')) {
+        bg.fillStyle = 'rgba(28,18,20,.14)'; const r = sRng(7);
+        for (let j = 0; j < 780; j++) {
+          const a = r() * Math.PI, rr = 115 + r() * 98, x = 256 + Math.cos(a) * rr * 0.88, y = 304 + Math.sin(a) * rr * 0.94;
+          if (y > 382 && Math.abs(x - 256) < 176 && !(y > 392 && y < 448 && Math.abs(x - 256) < 58)) { bg.beginPath(); bg.arc(x, y, 1.5, 0, 7); bg.fill(); }
+        }
+      }
+      const ey = PY(0.919), EX = [PX(-0.0235), PX(0.0235)];
+      if (L.lines || L.old) path(bg, 'M' + (EX[0] - 58) + ' ' + (ey - 4) + 'l-14 -7M' + (EX[0] - 58) + ' ' + (ey + 11) + 'l-14 5M' + (EX[1] + 58) + ' ' + (ey - 4) + 'l14 -7M' + (EX[1] + 58) + ' ' + (ey + 11) + 'l14 5M200 342q-14 26 -7 54M312 342q14 26 7 54', null, 'rgba(60,30,20,.34)', 3.6);
+      if (L.scar) { path(bg, 'M356 276l20 48M352 298l22 -7', null, '#7A3326', 4.6); path(bg, 'M354 275l20 48', null, 'rgba(255,220,190,.28)', 1.8); }
+      if (L.ba) {
+        [-1, 1].forEach(s => { path(bg, 'M' + (256 + s * 22) + ' ' + (ey + 12) + 'v28l' + (s * 14) + ' 14', null, '#1F5FA8', 5); });
+      }
+      /* static nose highlight + soft wing contour (paired with real 3D nose geometry) */
+      soft(bg, 256, PY(0.896), 12, 8, '255,236,210', 0.36);
+      path(bg, 'M' + PX(-0.011) + ' ' + PY(0.892) + 'Q' + PX(0) + ' ' + PY(0.885) + ' ' + PX(0.011) + ' ' + PY(0.892), null, 'rgba(72,30,18,.42)', 3.2);
+      path(bg, 'M' + PX(-0.012) + ' ' + PY(0.897) + 'q-5 9 4 14M' + PX(0.012) + ' ' + PY(0.897) + 'q5 9 -4 14', null, 'rgba(85,36,22,.34)', 2.4);
+
+      const live = document.createElement('canvas'); live.width = live.height = 512;
+      const g = live.getContext('2d'); g.lineCap = 'round'; g.lineJoin = 'round';
+      function draw(st) {
+        st = st || {};
+        const mood = moodOf(st.mood || 'neutral'), bl = Math.max(0, Math.min(1, st.blink || 0)), mo = Math.max(0, Math.min(1, st.open || 0));
+        const gx = Math.max(-1, Math.min(1, st.lookX || 0)), gy = Math.max(-1, Math.min(1, st.lookY || 0));
+        const tell = st.tell || null, I = L.ba ? '#182442' : INK;
+        g.clearRect(0, 0, 512, 512);
+        g.drawImage(skBase, 0, 0);
+        if (mood === 'angry' || mood === 'happy') {
+          const al = mood === 'angry' ? 0.24 : 0.14, rgb = mood === 'angry' ? '214,69,47' : '232,120,106';
+          [PX(-0.034), PX(0.034)].forEach(x => soft(g, x, PY(0.888), 38, 22, rgb, al));
+        }
+        /* eyes */
+        const EW = 44, EH = 20;
+        const baseEye = { neutral:'n', happy:'smile', laugh:'smile', angry:'angry', sly:'half', stern:'angry', sad:'sad', surprised:'wide', thinking:'n' }[mood] || 'n';
+        const kind = (L.calm && baseEye === 'n') ? 'calm' : (L.sly && baseEye === 'n') ? 'half' : baseEye;
+        const pOff = (tell === 'glance' ? [12, 3] : mood === 'sly' ? [7, 2] : mood === 'thinking' ? [8, -4] : mood === 'sad' ? [0, 4] : [0, 0]);
+        const pupX = pOff[0] + gx * 8, pupY = pOff[1] + gy * 4;
+
+        EX.forEach((cx, j) => {
+          const s = j ? 1 : -1, o = cx + s * EW, n = cx - s * EW * 0.92;
+          let up = ey - EH * 1.92, lo = ey + EH * 1.24, oy = ey + 2, ny2 = ey + 2;
+          if (kind === 'smile') { up = ey - EH * 1.55; lo = ey - EH * 0.18; oy = ey + 5; ny2 = ey + 5; }
+          if (kind === 'angry') { oy = ey - 5; ny2 = ey + 4; up = ey - EH * 1.08; }
+          if (kind === 'half' || kind === 'calm') up = ey - EH * (kind === 'calm' ? 1.15 : 0.62);
+          if (kind === 'sad') { oy = ey + 7; up = ey - EH * 1.65; }
+          if (kind === 'wide') { up = ey - EH * 2.45; lo = ey + EH * 1.85; }
+          if (bl > 0.05) {
+            const closeY = ey + 3;
+            up = up + (closeY - up) * bl;
+            lo = lo + (closeY - lo) * bl * 0.65;
+          }
+          if (bl > 0.88) {
+            path(g, 'M' + n + ' ' + (ey + 4) + 'Q' + cx + ' ' + (ey + 11) + ' ' + o + ' ' + (ey + 3) + 'L' + (o + s * 18) + ' ' + (ey - 2), null, I, 7);
+          } else {
+            const d = 'M' + o + ' ' + oy + 'Q' + cx + ' ' + up + ' ' + n + ' ' + ny2 + 'Q' + cx + ' ' + lo + ' ' + o + ' ' + oy + 'Z';
+            g.save(); path(g, d, L.blind ? '#E8E4DC' : '#FCF7EB'); g.clip(new Path2D(d));
+            const ix = cx + pupX, iy = ey + pupY + 2, ir = kind === 'wide' ? 16.5 : 19;
+            if (!L.blind) {
+              const gr = g.createRadialGradient(ix, iy, 2, ix, iy, ir);
+              gr.addColorStop(0, L.ba ? '#D9A43A' : '#8A5A32');
+              gr.addColorStop(0.58, L.iris || '#4A2C1A');
+              gr.addColorStop(1, '#1E120C');
+              g.fillStyle = gr;
+            } else g.fillStyle = '#C6CBD2';
+            g.beginPath(); g.arc(ix, iy, ir, 0, 7); g.fill();
+            if (!L.blind) {
+              g.fillStyle = I; g.beginPath(); g.arc(ix, iy, ir * 0.48, 0, 7); g.fill();
+              g.fillStyle = '#FFFFFF'; g.beginPath(); g.arc(ix + 5, iy - 5, 4.2, 0, 7); g.fill();
+              g.globalAlpha = 0.65; g.beginPath(); g.arc(ix - 5, iy + 5.5, 2.0, 0, 7); g.fill(); g.globalAlpha = 1;
+            }
+            g.fillStyle = 'rgba(85,42,26,.22)';
+            g.fill(new Path2D('M' + (o - s * 78) + ' ' + (up - 18) + 'H' + (o + s * 20) + 'V' + (ey - EH * 0.32) + 'Q' + cx + ' ' + (up + 7) + ' ' + (n - s * 10) + ' ' + (ey - EH * 0.32) + 'Z'));
+            g.restore();
+            /* ancient Egyptian winged kohl liner + inner tear duct */
+            if (kind !== 'smile' && kind !== 'angry') path(g, 'M' + (n + s * 4) + ' ' + (ny2 - 8) + 'Q' + cx + ' ' + (up - 13) + ' ' + (o - s * 6) + ' ' + (oy - 11), null, 'rgba(80,38,25,.42)', 2.4);
+            g.fillStyle = '#D98C80'; g.beginPath(); g.arc(n + s * 3, ny2 + 1, 2.8, 0, 7); g.fill();
+            g.fillStyle = I; g.fill(new Path2D('M' + (o - s * 8) + ' ' + (oy - 5) + 'L' + (o + s * (f ? 28 : 22)) + ' ' + (oy - (kind === 'angry' ? 16 : f ? 13 : 9)) + 'L' + (o + s * 2) + ' ' + (oy + 3) + 'Z'));
+            path(g, 'M' + n + ' ' + ny2 + 'Q' + cx + ' ' + up + ' ' + o + ' ' + oy + 'L' + (o + s * 18) + ' ' + (oy - (kind === 'angry' ? 11 : 5)), null, I, 7.2);
+            if (kind !== 'smile') path(g, 'M' + (n + s * 6) + ' ' + (ny2 + 2) + 'Q' + cx + ' ' + lo + ' ' + o + ' ' + oy, null, I, 3.2);
+            if (f) path(g, 'M' + (o - s * 4) + ' ' + (oy - 6) + 'l' + s * 9 + ' -11M' + (o - s * 14) + ' ' + (oy - 11) + 'l' + s * 6 + ' -10', null, I, 3.4);
+          }
+        });
+
+        /* eyebrows */
+        const BR = { n:[0, -13, 4], up:[-6, -19, 0], angry:[17, 0, -11], sad:[-15, -17, 7], high:[-22, -32, -10], flat:[4, -6, 6], arch:[-8, -23, -2] };
+        const bk0 = { neutral:(L.wig === 'cap' && !L.f) ? 'flat' : 'n', happy:'up', laugh:'up', angry:'angry', stern:'angry', sly:'flat', sad:'sad', surprised:'high', thinking:'n' }[mood] || 'n';
+        let bk1 = bk0, bk2 = (mood === 'sly' || mood === 'thinking' || (L.sly && mood === 'neutral')) ? 'arch' : bk0;
+        if (tell === 'eyebrow') { bk1 = 'high'; bk2 = 'flat'; }
+        if (tell === 'frown') { bk1 = bk2 = 'angry'; }
+        const by = PY(0.938), bcol = L.brow || (L.old ? '#E5DDD0' : '#1E1512');
+        EX.forEach((cx, j) => {
+          const s = j ? 1 : -1, b = BR[j ? bk2 : bk1];
+          path(g, 'M' + (cx - s * 30) + ' ' + (by + b[0]) + 'Q' + (cx + s * 4) + ' ' + (by + b[1]) + ' ' + (cx + s * 38) + ' ' + (by + b[2]), null, bcol, 8.6);
+          if (bcol === '#E5DDD0' || bcol === '#E8E1D3') path(g, 'M' + (cx - s * 30) + ' ' + (by + b[0]) + 'Q' + (cx + s * 4) + ' ' + (by + b[1]) + ' ' + (cx + s * 38) + ' ' + (by + b[2]), null, 'rgba(43,29,20,.32)', 2.2);
+        });
+        if (mood === 'angry' || tell === 'frown') path(g, 'M244 ' + (by - 4) + 'v16M268 ' + (by - 4) + 'v16', null, 'rgba(60,30,20,.42)', 3.6);
+        if (tell === 'sweat') {
+          g.fillStyle = '#8FD3E0'; g.strokeStyle = '#2B1D14'; g.lineWidth = 3;
+          g.beginPath(); g.moveTo(394, 148); g.quadraticCurveTo(374, 182, 394, 198); g.quadraticCurveTo(414, 182, 394, 148); g.fill(); g.stroke();
+          g.fillStyle = '#FFFFFF'; g.beginPath(); g.arc(389, 178, 3.2, 0, 7); g.fill();
+        }
+
+        /* lips & live syllable-openable mouth */
+        const my = PY(0.866), lip = L.lip || (f ? '#A8483D' : '#8E4A3A'), dk = '#52201C', W = '#FFFDF5';
+        const mk = (mood === 'neutral') ? (L.grin ? 'grin' : (L.smile || L.calm) ? 'smile' : L.sly ? 'sly' : 'n') : mood;
+        g.save(); g.translate(256, my); g.scale(1.26, 1.18); g.translate(-256, -my);
+        if (mo > 0.14) {
+          const oh = 10 + mo * 24, uw = mk === 'happy' || mk === 'laugh' ? 38 : 32;
+          const upY = my - (mk === 'happy' || mk === 'laugh' ? 7 : 3);
+          path(g, 'M' + (256 - uw) + ' ' + upY + 'Q256 ' + (upY + 4) + ' ' + (256 + uw) + ' ' + upY + 'Q' + (256 + uw * 0.8) + ' ' + (upY + oh) + ' 256 ' + (upY + oh + 2) + 'Q' + (256 - uw * 0.8) + ' ' + (upY + oh) + ' ' + (256 - uw) + ' ' + upY + 'Z', dk, I, 4.2);
+          path(g, 'M' + (256 - uw + 6) + ' ' + (upY + 3) + 'Q256 ' + (upY + 8) + ' ' + (256 + uw - 6) + ' ' + (upY + 3), null, W, 6.5);
+          g.fillStyle = '#C9675A'; g.beginPath(); g.ellipse(256, upY + oh - 6, Math.min(18, uw * 0.5), 5.5, 0, 0, 7); g.fill();
+        } else {
+          if (/^(n|smile|sly|thinking|sad|stern)$/.test(mk)) {
+            const lu = f ? lip : 'rgba(130,60,45,.42)', ll = f ? lip : 'rgba(148,72,54,.36)', cv = mk === 'smile' ? 7 : mk === 'sad' ? -5 : 0;
+            path(g, 'M222 ' + (my - cv * 0.5) + 'Q238 ' + (my - 9) + ' 249 ' + (my - 6.5) + 'Q256 ' + (my - 4) + ' 263 ' + (my - 6.5) + 'Q274 ' + (my - 9) + ' 290 ' + (my - cv * 0.5) + 'Q256 ' + (my + 4 + cv * 0.4) + ' 222 ' + (my - cv * 0.5) + 'Z', lu);
+            path(g, 'M228 ' + (my + 2) + 'Q256 ' + (my + 19 + cv * 0.3) + ' 284 ' + (my + 2) + 'Q256 ' + (my + 6 + cv * 0.4) + ' 228 ' + (my + 2) + 'Z', ll);
+            soft(g, 260, my + 10, 10, 4, '255,238,224', f ? 0.45 : 0.2);
+          }
+          if (mk === 'n') path(g, 'M222 ' + my + 'Q256 ' + (my + 6) + ' 290 ' + my, null, '#5A2A22', 5);
+          else if (mk === 'smile') path(g, 'M215 ' + (my - 5) + 'Q256 ' + (my + 16) + ' 297 ' + (my - 5), null, '#5A2A22', 5.2);
+          else if (mk === 'grin' || mk === 'happy' || mk === 'laugh') {
+            const deep = mk === 'happy' || mk === 'laugh' ? 32 : 24, w2 = mk === 'laugh' ? 46 : 40;
+            path(g, 'M' + (256 - w2) + ' ' + (my - 9) + 'Q256 ' + (my + 1) + ' ' + (256 + w2) + ' ' + (my - 9) + 'Q' + (256 + w2 * 0.86) + ' ' + (my + deep) + ' 256 ' + (my + deep + 2) + 'Q' + (256 - w2 * 0.86) + ' ' + (my + deep) + ' ' + (256 - w2) + ' ' + (my - 9) + 'Z', dk, I, 4.4);
+            path(g, 'M' + (256 - w2 + 7) + ' ' + (my - 6) + 'Q256 ' + (my + 3) + ' ' + (256 + w2 - 7) + ' ' + (my - 6), null, W, 7.6);
+            if (deep > 26) { g.fillStyle = '#C9675A'; g.beginPath(); g.ellipse(256, my + 20, 18, 7, 0, 0, 7); g.fill(); }
+          } else if (mk === 'angry') {
+            path(g, 'M218 ' + (my - 3) + 'Q256 ' + (my - 11) + ' 294 ' + (my - 3) + 'L290 ' + (my + 17) + 'Q256 ' + (my + 9) + ' 222 ' + (my + 17) + 'Z', W, I, 4.4);
+            path(g, 'M222 ' + (my + 6) + 'Q256 ' + my + ' 290 ' + (my + 6) + 'M242 ' + (my - 7) + 'v22M256 ' + (my - 9) + 'v22M270 ' + (my - 7) + 'v22', null, 'rgba(43,29,20,.55)', 2.4);
+          } else if (mk === 'sly') {
+            path(g, 'M224 ' + (my + 4) + 'Q252 ' + (my + 7) + ' 274 ' + my + 'Q290 ' + (my - 5) + ' 296 ' + (my - 16), null, '#5A2A22', 5.4);
+          } else if (mk === 'sad') path(g, 'M220 ' + (my + 9) + 'Q256 ' + (my - 9) + ' 292 ' + (my + 9), null, '#5A2A22', 5.2);
+          else if (mk === 'surprised') { g.fillStyle = dk; g.strokeStyle = I; g.lineWidth = 4.4; g.beginPath(); g.ellipse(256, my + 7, 14, 19, 0, 0, 7); g.fill(); g.stroke(); }
+          else if (mk === 'thinking' || mk === 'stern') path(g, 'M234 ' + (my + 3) + 'Q256 ' + (my - 2) + ' 278 ' + (my + 2), null, '#5A2A22', 5.2);
+        }
+        g.restore();
+      }
+      return { canvas:live, draw };
+    }
+
+    /* ---------------- full sculpted bust assembly (no clipping, crisp jewelry/keffiyeh/lotus/ba) ---------------- */
+    function buildSculpt3D(T, L, o) {
+      o = o || {};
+      const hi = o.hi !== false;
+      const root = new T.Group(), ownGeos = [], ownMats = [], ownTex = [];
+      const regG = g => { ownGeos.push(g); return g; };
+      const regM = m => { ownMats.push(m); return m; };
+      const regT = tx => { ownTex.push(tx); return tx; };
+
+      const U = {
+        uSun:{ value:new T.Vector3(-0.28, 0.72, 1.0).normalize() },
+        uLit:{ value:new T.Color('#FFF8EC') },
+        uShd:{ value:new T.Color('#AA8074') },
+        uRimDir:{ value:new T.Vector3(0.7, 0.35, -0.6).normalize() },
+        uRimC:{ value:new T.Color('#FFE09E') },
+        uInkC:{ value:new T.Color(INK) },
+        uPx:{ value:1.6 },
+        uRes:{ value:new T.Vector2(400, 400) },
+        uSoft:{ value:0.04 },
+        uRim:{ value:0.75 },
+        uSpec:{ value:0.0 }
+      };
+      const mkPre = () => {
+        const v2 = new T.Vector2();
+        return r => {
+          const rt = r.getRenderTarget && r.getRenderTarget();
+          if (rt) v2.set(rt.width, rt.height); else r.getDrawingBufferSize(v2);
+          U.uRes.value.copy(v2);
+          U.uPx.value = Math.max(1.2, Math.min(2.6, v2.x * (o.inkFrac || 0.005)));
+        };
+      };
+      const pre = mkPre();
+      const bodyMat = regM(new T.ShaderMaterial({ uniforms:U, vertexShader:V_SCULPT, fragmentShader:F_SCULPT, vertexColors:true }));
+      const inkMat = regM(new T.ShaderMaterial({ uniforms:U, vertexShader:V_INK, fragmentShader:F_INK, side:T.BackSide }));
+
+      if (L.ba) return buildBa3D(T, L, U, pre, bodyMat, inkMat, root, regG, regM, regT);
+
+      const f = !!L.f, sk = L.sk, fat = L.fat || 0, W = 1 + fat * 0.16;
+      const bodyPiv = new T.Group(), neckPiv = new T.Group(), headPiv = new T.Group();
+      bodyPiv.position.set(0, 0.62, 0);
+      neckPiv.position.set(0, 0.215, 0);
+      headPiv.position.set(0, 0.0, 0);
+      root.add(bodyPiv); bodyPiv.add(neckPiv); neckPiv.add(headPiv);
+
+      /* Torso, Clavicle Slope & Sculpted Deltoids */
+      const mkB = new MeshKit(T);
+      const sx = f ? 0.92 : 1.0, sz = f ? 0.68 : 0.65;
+      const tp = f ? [[0.084, 0.0], [0.09, 0.06], [0.094, 0.11], [0.104, 0.148], [0.095, 0.175], [0.062, 0.2], [0.032, 0.222], [0.001, 0.226]]
+        : [[0.088, 0.0], [0.098, 0.06], [0.106, 0.11], [0.118, 0.148], [0.108, 0.176], [0.068, 0.2], [0.036, 0.224], [0.001, 0.228]];
+      const tProf = new T.SplineCurve(tp.map(p => new T.Vector2(p[0], p[1]))).getPoints(16).map(v => new T.Vector2(Math.max(0.001, v.x), v.y));
+      const tGeo = new T.LatheGeometry(tProf, hi ? 30 : 20); tGeo.scale(sx * W, 1, sz * W);
+      mkB.add(tGeo, sk, mtx(T, 0, 0, 0));
+
+      /* Garments hugging chest cleanly below broad collar slope */
+      if (L.cl === 'dress' || L.cl === 'robe' || L.cl === 'wrap') {
+        const cp = L.cl === 'robe'
+          ? [[0.092, 0.0], [0.102, 0.06], [0.11, 0.11], [0.122, 0.15], [0.11, 0.178], [0.066, 0.204], [0.001, 0.21]]
+          : [[0.088, 0.0], [0.095, 0.06], [0.099, 0.11], [0.109, 0.148], [0.001, 0.152]];
+        const gGeo = new T.LatheGeometry(up(cp).map(p => new T.Vector2(p[0], p[1])), hi ? 30 : 20);
+        gGeo.scale(sx * W * 1.035, 1, sz * W * 1.045);
+        mkB.add(gGeo, L.cc, mtx(T, 0, 0, 0));
+        if (L.cl === 'dress') {
+          [-1, 1].forEach(s => {
+            mkB.add(new T.CylinderGeometry(0.008, 0.009, 0.065, 8), L.tr || L.cc, mtx(T, s * 0.048 * sx * W, 0.172, 0.036, 0.35, 0, -s * 0.22));
+          });
+        }
+        if (L.cl === 'robe') {
+          [-1, 1].forEach(s => {
+            const shX = s * 0.112 * sx * W;
+            mkB.add(new T.SphereGeometry(0.039, 12, 10), L.cc, mtx(T, shX, 0.15, 0));
+            mkB.add(new T.CylinderGeometry(0.034, 0.031, 0.115, 14), L.cc, mtx(T, shX + s * 0.008, 0.095, 0, 0, 0, s * 0.12));
+          });
+        }
+      }
+      /* Neck, sculpted shoulder cap & anatomically tucked upper arm (0 corner protrusion) */
+      mkB.add(new T.CylinderGeometry(f ? 0.028 : 0.033, f ? 0.032 : 0.038, 0.09, 18), sk, mtx(T, 0, 0.228, -0.004));
+      [-1, 1].forEach(s => {
+        if (L.cl !== 'robe') {
+          const shX = s * (f ? 0.102 : 0.114) * sx * W, armR = f ? 0.027 : 0.034;
+          mkB.add(new T.SphereGeometry(armR * 1.06, 12, 10), sk, mtx(T, shX, 0.148, -0.002));
+          mkB.add(new T.CylinderGeometry(armR * 0.86, armR * 0.82, 0.125, 14), sk, mtx(T, shX + s * 0.008, 0.092, -0.002, 0, 0, s * 0.11));
+        }
+      });
+      if (L.sash) {
+        const sCol = L.wig === 'keffiyeh' ? '#2BA59A' : '#D9A447';
+        mkB.add(new T.TorusGeometry(0.112, 0.012, 8, 28), sCol, mtx(T, 0, 0.104, 0, Math.PI / 2, 0.56, 0, sx * W * 1.04, sz * W * 1.06, 1));
+      }
+      if (L.straps) [-1, 1].forEach(s => { mkB.add(new T.TorusGeometry(0.112, 0.0075, 8, 26), '#7D4B28', mtx(T, 0, 0.106, 0, Math.PI / 2, s * 0.54, 0, sx * W * 1.04, sz * W * 1.06, 1)); });
+      if (L.amulet) {
+        [-1, 1].forEach(s => {
+          const pts = [new T.Vector3(s * 0.036, 0.232, 0.042), new T.Vector3(s * 0.028, 0.19, 0.088), new T.Vector3(0, 0.128, 0.094)];
+          for (let k = 0; k < 2; k++) {
+            const a = pts[k], b = pts[k + 1], d = b.clone().sub(a), len = d.length(), mid = a.clone().add(b).multiplyScalar(0.5);
+            const q = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), d.clone().normalize());
+            mkB.add(new T.CylinderGeometry(0.0028, 0.0028, len, 8), '#C9A262', new T.Matrix4().compose(mid, q, new T.Vector3(1, 1, 1)));
+          }
+        });
+        mkB.fx = [1, 3];
+        mkB.add(new T.CylinderGeometry(0.016, 0.016, 0.007, 14), '#E5B93F', mtx(T, 0, 0.118, 0.094, Math.PI / 2 - 0.08, 0, 0, 1, 1, 1.25));
+        mkB.fx = [1, 0];
+        mkB.add(new T.SphereGeometry(0.011, 10, 8), '#2BA59A', mtx(T, 0, 0.118, 0.098, 0, 0, 0, 1, 1.2, 0.5));
+      }
+      const bGeo = regG(mkB.bake());
+      const bMesh = new T.Mesh(bGeo, bodyMat); bMesh.onBeforeRender = pre;
+      const bInk = new T.Mesh(bGeo, inkMat); bInk.onBeforeRender = pre;
+      bodyPiv.add(bMesh, bInk);
+
+      /* High-res painted Usekh Broad Collar draping strictly OUTSIDE upper chest slope */
+      if (L.c && L.c.length) {
+        const colPts = [[0.046, 0.036], [0.078, 0.022], [0.106, 0.0], [0.132, -0.036]];
+        const cGeo = regG(new T.LatheGeometry(up(colPts).map(p => new T.Vector2(p[0], p[1])), hi ? 34 : 22));
+        cGeo.scale((f ? 0.96 : 1.06) * sx * W, 1, (f ? 0.78 : 0.74) * W);
+        const cTex = regT(collarTexture(T, L.c, sk));
+        const cMat = regM(new T.ShaderMaterial({
+          uniforms:Object.assign({}, U, { uMap:{ value:cTex }, uSpec:{ value:0.42 } }),
+          vertexShader:V_TEX, fragmentShader:F_TEX, transparent:true, side:T.DoubleSide
+        }));
+        const cMesh = new T.Mesh(cGeo, cMat); cMesh.position.set(0, 0.184, 0.002);
+        bodyPiv.add(cMesh);
+      }
+
+      /* Sculpted Head, Nose, Ears, Jewelry, Hair, Crown & Beard */
+      const mkHL = new MeshKit(T);
+      mkHL.add(sculptedHeadGeo(T, L, hi), sk, mtx(T, 0, 0, 0));
+      addNose3D(mkHL, L, sk);
+      const earX = f ? 0.056 : 0.059;
+      [-1, 1].forEach(s => {
+        mkHL.add(new T.SphereGeometry(0.011, 8, 6), sk, mtx(T, s * (earX + fat * 0.005), 0.912, -0.004, 0, 0, -s * 0.14, 0.72, 1.38, 0.9));
+        if (L.ear === 'hoop') {
+          mkHL.fx = [1, 3];
+          mkHL.add(new T.TorusGeometry(0.011, 0.0026, 8, 16), '#E5B93F', mtx(T, s * (earX + fat * 0.005 + 0.002), 0.888, 0.0, 0, Math.PI / 2, 0));
+          mkHL.fx = [1, 0];
+        } else if (L.ear === 'stud') {
+          mkHL.fx = [1, 3];
+          mkHL.add(new T.SphereGeometry(0.0052, 8, 6), '#E5B93F', mtx(T, s * (earX + fat * 0.005 + 0.003), 0.896, 0.002));
+          mkHL.fx = [1, 0];
+        }
+      });
+
+      /* Hair & Egyptian Headwear (full temple coverage, NO theta facing +Z) */
+      const H = L.hr;
+      mkHL.fx = [1, 1];
+      const cap = (ry, th, rad) => mkHL.add(new T.SphereGeometry(1, 24, 12, 0, Math.PI * 2, 0, th), H, mtx(T, 0, 0.912, -0.002, 0, 0, 0, (rad || 0.074) + fat * 0.004, ry + 0.014, 0.084));
+      if (L.wig === 'bob') {
+        cap(0.084, 1.15);
+        mkHL.add(new T.CylinderGeometry(0.065, 0.078, 0.118, 22, 1, false, Math.PI * 0.42, Math.PI * 1.16), H, mtx(T, 0, 0.892, -0.01, 0, 0, 0, 1.02, 1, 1.1));
+        mkHL.add(new T.SphereGeometry(0.072, 18, 12), H, mtx(T, 0, 0.902, -0.028, 0, 0, 0, 0.98, 1.05, 0.86));
+      } else if (L.wig === 'long') {
+        cap(0.084, 1.14);
+        mkHL.add(new T.SphereGeometry(1, 20, 12), H, mtx(T, 0, 0.875, -0.028, 0, 0, 0, 0.072, 0.105, 0.062));
+        if (L.beads) mkHL.fx = [1, 2];
+        [-1, 1].forEach(s => {
+          const lp = new T.LatheGeometry([new T.Vector2(0.001, 0), new T.Vector2(0.015, 0.025), new T.Vector2(0.016, 0.12), new T.Vector2(0.012, 0.19), new T.Vector2(0.001, 0.21)], 10);
+          mkHL.add(lp, H, mtx(T, s * 0.056, 0.72, 0.015, -0.08, 0, -s * 0.08, 0.95, 1, 1.1));
+        });
+        mkHL.fx = [1, 0];
+        if (L.braids) [-1, 1].forEach(s => {
+          mkHL.fx = [1, 3];
+          mkHL.add(new T.TorusGeometry(0.013, 0.0028, 6, 14), '#E5B93F', mtx(T, s * 0.063, 0.75, 0.026, Math.PI / 2, 0, 0));
+          mkHL.fx = [1, 0];
+        });
+      } else if (L.wig === 'keffiyeh') {
+        mkHL.fx = [1, 0];
+        mkHL.add(new T.SphereGeometry(1, 24, 12, 0, Math.PI * 2, 0, 1.24), '#F4ECD6', mtx(T, 0, 0.918, -0.004, 0, 0, 0, 0.072, 0.095, 0.082));
+        mkHL.add(new T.CylinderGeometry(0.068, 0.084, 0.145, 22, 1, false, Math.PI * 0.48, Math.PI * 1.04), '#EDE2C6', mtx(T, 0, 0.875, -0.01, 0, 0, 0, 1.04, 1, 1.06));
+        mkHL.add(new T.SphereGeometry(0.072, 18, 12), '#EDE2C6', mtx(T, 0, 0.885, -0.028, 0, 0, 0, 1.0, 1.15, 0.85));
+        [-1, 1].forEach(s => mkHL.add(new T.CylinderGeometry(0.012, 0.02, 0.125, 10), '#EDE2C6', mtx(T, s * 0.064, 0.822, -0.01, -0.04, 0, -s * 0.14)));
+        mkHL.fx = [1, 3];
+        mkHL.add(new T.TorusGeometry(0.069, 0.0062, 8, 24), L.band || '#C98B32', mtx(T, 0, 0.958, -0.003, Math.PI / 2 + 0.05, 0, 0, 1, 1.12, 1));
+        mkHL.fx = [1, 0];
+      } else if (L.wig === 'puff') {
+        mkHL.add(new T.SphereGeometry(0.075, 16, 12), H, mtx(T, 0, 0.958, -0.014, 0, 0, 0, 1.05, 0.92, 1.02));
+        [-1, 1].forEach(s => mkHL.add(new T.SphereGeometry(0.042, 12, 8), H, mtx(T, s * 0.058, 0.922, -0.018)));
+        cap(0.08, 1.15);
+        mkHL.fx = [1, 3];
+        [[-0.048, 0.996], [0.048, 0.996], [0, 1.018]].forEach(([x, y]) => mkHL.add(new T.SphereGeometry(0.007, 6, 5), '#E5B93F', mtx(T, x, y, 0.046)));
+        mkHL.fx = [1, 0];
+      } else if (L.wig === 'cap' || L.wig === 'short' || L.wig === 'crop') {
+        cap(0.084, L.wig === 'crop' ? 1.16 : 1.22, 0.074);
+        mkHL.add(new T.SphereGeometry(0.064, 14, 10), H, mtx(T, 0, 0.902, -0.022, 0, 0, 0, 1, 0.95, 1));
+      }
+      mkHL.fx = [1, 0];
+      if (L.band && L.wig !== 'keffiyeh') {
+        const bw = L.wig === 'bald' ? 0.058 + fat * 0.005 : 0.067 + fat * 0.004;
+        mkHL.add(new T.TorusGeometry(bw, 0.006, 10, 28), L.band, mtx(T, 0, 0.957, -0.003, Math.PI / 2 + 0.04, 0, 0, 1, 1.13, 1));
+        if (L.tails) [0, 1].forEach(j => mkHL.add(new T.BoxGeometry(0.014, 0.052, 0.005), L.band, mtx(T, 0.038 - j * 0.012, 0.925 - j * 0.02, -0.072, 0.45, 0, 0.55 + j * 0.28)));
+        if (L.beads && !L.f) { /* Sethi diadem clasp */ mkHL.fx = [1, 3]; mkHL.add(new T.SphereGeometry(0.0085, 10, 8), '#E5B93F', mtx(T, 0, 0.958, 0.068)); mkHL.fx = [1, 0]; }
+      }
+      if (L.lotus) {
+        const ly = 0.974, lz = 0.068;
+        [-2, -1, 0, 1, 2].forEach(k => {
+          mkHL.add(new T.SphereGeometry(0.008, 10, 8), Math.abs(k) === 0 ? '#F29BB0' : '#F8C6D2', mtx(T, k * 0.007, ly + (2 - Math.abs(k)) * 0.004, lz - Math.abs(k) * 0.002, -0.25, 0, -k * 0.35, 0.78, 1.9, 0.45));
+        });
+        mkHL.fx = [1, 3]; mkHL.add(new T.SphereGeometry(0.006, 8, 6), '#E5B93F', mtx(T, 0, ly - 0.004, lz + 0.002)); mkHL.fx = [1, 0];
+      }
+      if (L.beard && L.beard !== 'stub') {
+        const bc = L.bc || H; mkHL.fx = [1, 1];
+        if (L.beard === 'short' || L.beard === 'full') mkHL.add(new T.SphereGeometry(0.042, 18, 12), bc, mtx(T, 0, 0.85, 0.032, 0, 0, 0, L.beard === 'full' ? 1.28 : 1.0, 0.65, 0.92));
+        if (L.beard === 'long') {
+          mkHL.add(new T.SphereGeometry(0.04, 16, 12), bc, mtx(T, 0, 0.85, 0.03, 0, 0, 0, 1, 0.68, 0.9));
+          mkHL.add(new T.SphereGeometry(0.028, 16, 12), bc, mtx(T, 0, 0.798, 0.044, 0, 0, 0, 0.95, 1.5, 0.72));
+        }
+        if (L.beard === 'point') {
+          mkHL.add(new T.ConeGeometry(0.012, 0.064, 14), bc, mtx(T, 0, 0.816, 0.048, Math.PI + 0.25, 0, 0));
+          mkHL.fx = [1, 3]; [0.806, 0.828].forEach(yy => mkHL.add(new T.TorusGeometry(0.009, 0.0024, 6, 14), '#E5B93F', mtx(T, 0, yy, 0.048, Math.PI / 2, 0, 0)));
+        }
+        mkHL.fx = [1, 0];
+      }
+      const hGeo = regG(mkHL.bake()); hGeo.translate(0, -0.835, 0);
+      const hMesh = new T.Mesh(hGeo, bodyMat); hMesh.onBeforeRender = pre;
+      const hInk = new T.Mesh(hGeo, inkMat); hInk.onBeforeRender = pre;
+      headPiv.add(hMesh, hInk);
+
+      /* Dynamic Curved Face Decal Overlay */
+      const painter = makeFacePainter(L);
+      const fTex = regT(new T.CanvasTexture(painter.canvas));
+      fTex.anisotropy = 4;
+      const fMat = regM(new T.ShaderMaterial({
+        uniforms:Object.assign({}, U, { uMap:{ value:fTex }, uSpec:{ value:0.0 } }),
+        vertexShader:V_TEX, fragmentShader:F_TEX, transparent:true, depthWrite:false
+      }));
+      const fGeo = regG(decalGeo3D(T, L));
+      const fMesh = new T.Mesh(fGeo, fMat); fMesh.renderOrder = 2;
+      headPiv.add(fMesh);
+
+      /* Subtle 3D Atmospheric Golden Egyptian Halo Arch behind the character */
+      const archG = new T.Group(), aGeo = regG(new T.TorusGeometry(0.24, 0.0038, 8, 48, Math.PI));
+      const aMat = regM(new T.MeshBasicMaterial({ color:'#FFE8AE', transparent:true, opacity:0.32 }));
+      const arch = new T.Mesh(aGeo, aMat); arch.position.set(0, 0.86, -0.14); archG.add(arch);
+      const colL = regG(new T.CylinderGeometry(0.0038, 0.0038, 0.34, 8));
+      [-0.24, 0.24].forEach(x => { const cm = new T.Mesh(colL, aMat); cm.position.set(x, 0.69, -0.14); archG.add(cm); });
+      if (o.frame !== 'head') root.add(archG);
+
+      const dispose = () => {
+        ownGeos.forEach(g => { try { g.dispose(); } catch (e) {} });
+        ownMats.forEach(m => { try { m.dispose(); } catch (e) {} });
+        ownTex.forEach(tx => { try { tx.dispose(); } catch (e) {} });
+      };
+      const setFace = st => { painter.draw(st); fTex.needsUpdate = true; };
+      return { root, bodyPiv, neckPiv, headPiv, wingL:null, wingR:null, halo:archG, U, painter, setFace, dispose };
+    }
+
+    /* ---------------- bespoke 3D Ba Spirit (Pharaoh-headed sacred falcon with articulated lapis/gold wings) ---------------- */
+    function buildBa3D(T, L, U, pre, bodyMat, inkMat, root, regG, regM, regT) {
+      const bodyPiv = new T.Group(), neckPiv = new T.Group(), headPiv = new T.Group();
+      bodyPiv.position.set(0, 0.72, 0); neckPiv.position.set(0, 0.14, 0.02);
+      root.add(bodyPiv); bodyPiv.add(neckPiv); neckPiv.add(headPiv);
+
+      const mkB = new MeshKit(T);
+      /* Falcon breast + feathered belly + fanned tail */
+      mkB.fx = [1, 3];
+      mkB.add(new T.SphereGeometry(0.072, 24, 18), '#E5B93F', mtx(T, 0, 0.04, 0.01, -0.25, 0, 0, 1.05, 1.38, 1.15));
+      mkB.fx = [1, 0];
+      mkB.add(new T.ConeGeometry(0.056, 0.14, 16), '#1F5FA8', mtx(T, 0, -0.09, -0.06, 2.55, 0, 0, 1.55, 1, 0.32));
+      for (let i = -2; i <= 2; i++) mkB.add(new T.SphereGeometry(0.016, 10, 8), i % 2 ? '#2BA59A' : '#E5B93F', mtx(T, i * 0.022, -0.15, -0.09, 0.55, 0, -i * 0.16, 0.72, 3.2, 0.25));
+      /* Claws / Sacred ring */
+      [-1, 1].forEach(s => mkB.add(new T.TorusGeometry(0.014, 0.003, 6, 14), '#C9862E', mtx(T, s * 0.036, -0.07, 0.04, 0.4, 0, 0)));
+      const bGeo = regG(mkB.bake());
+      const bm = new T.Mesh(bGeo, bodyMat); bm.onBeforeRender = pre;
+      const bi = new T.Mesh(bGeo, inkMat); bi.onBeforeRender = pre;
+      bodyPiv.add(bm, bi);
+
+      /* Articulated Left & Right Sacred Wings (fast crisp feather rows) */
+      const mkWing = side => {
+        const wp = new T.Group(); wp.position.set(side * 0.046, 0.088, -0.012);
+        const wk = new MeshKit(T);
+        for (let r = 0; r < 3; r++) {
+          const cols = ['#1F5FA8', '#2BA59A', '#E5B93F'], col = cols[r];
+          for (let j = 0; j < 6; j++) {
+            const frac = j / 5, len = (0.14 - r * 0.025) * (0.7 + 0.5 * Math.sin(frac * Math.PI * 0.8));
+            const ang = -0.2 + frac * 0.9 + r * 0.08;
+            wk.fx = r === 2 ? [1, 3] : [1, 0];
+            wk.add(new T.SphereGeometry(0.016, 7, 5), col, mtx(T, side * (0.025 + j * 0.024), 0.03 - r * 0.022 - frac * 0.04, -r * 0.008, 0, 0, -side * ang, 2.2 * (len / 0.1), 0.65, 0.25));
+          }
+        }
+        const g = regG(wk.bake());
+        const m = new T.Mesh(g, bodyMat); m.onBeforeRender = pre;
+        const k = new T.Mesh(g, inkMat); k.onBeforeRender = pre;
+        wp.add(m, k); bodyPiv.add(wp);
+        return wp;
+      };
+      const wingL = mkWing(-1), wingR = mkWing(1);
+
+      /* Royal Pharaoh Head & Fluted Nemes Headdress */
+      const mkN = new MeshKit(T);
+      mkN.fx = [1, 3];
+      mkN.add(sculptedHeadGeo(T, { f:0, jsq:0.45, ck:0.65, nw:0.95 }, true), '#E5B93F', mtx(T, 0, 0, 0));
+      addNose3D(mkN, { f:0, nw:0.95 }, '#E5B93F');
+      mkN.fx = [1, 2];
+      mkN.add(new T.SphereGeometry(1, 28, 14, 0, Math.PI * 2, 0, 1.25), '#1F5FA8', mtx(T, 0, 0.916, -0.008, 0, 0, 0, 0.076, 0.095, 0.082));
+      [-1, 1].forEach(s => {
+        mkN.add(new T.CylinderGeometry(0.019, 0.012, 0.132, 12), '#1F5FA8', mtx(T, s * 0.062, 0.858, 0.012, 0.06, 0, s * 0.08));
+      });
+      mkN.fx = [1, 3];
+      mkN.add(new T.CylinderGeometry(0.008, 0.005, 0.056, 12), '#1F5FA8', mtx(T, 0, 0.808, 0.048, -0.24, 0, 0));
+      mkN.add(new T.TorusGeometry(0.064, 0.006, 10, 28), '#E5B93F', mtx(T, 0, 0.952, 0, Math.PI / 2, 0, 0, 1, 1.12, 1));
+      const hGeo = regG(mkN.bake()); hGeo.translate(0, -0.835, 0);
+      const hm = new T.Mesh(hGeo, bodyMat); hm.onBeforeRender = pre;
+      const hi2 = new T.Mesh(hGeo, inkMat); hi2.onBeforeRender = pre;
+      headPiv.add(hm, hi2);
+
+      const painter = makeFacePainter({ f:0, ba:1, iris:'#1F5FA8', lip:'#9E6224', smile:1 });
+      const fTex = regT(new T.CanvasTexture(painter.canvas)); fTex.anisotropy = 4;
+      const fMat = regM(new T.ShaderMaterial({ uniforms:Object.assign({}, U, { uMap:{ value:fTex }, uSpec:{ value:0.3 } }), vertexShader:V_TEX, fragmentShader:F_TEX, transparent:true, depthWrite:false }));
+      const fMesh = new T.Mesh(regG(decalGeo3D(T, { f:0, jsq:0.45, ck:0.65 })), fMat); fMesh.renderOrder = 2;
+      headPiv.add(fMesh);
+
+      const haloG = new T.Group(), hMat = regM(new T.MeshBasicMaterial({ color:'#FFE89A', transparent:true, opacity:0.42 }));
+      const ring = new T.Mesh(regG(new T.TorusGeometry(0.22, 0.0045, 8, 48)), hMat); ring.position.set(0, 0.84, -0.12); haloG.add(ring);
+      root.add(haloG);
+
+      const dispose = () => {
+        ownGeos.forEach(g => { try { g.dispose(); } catch (e) {} });
+        ownMats.forEach(m => { try { m.dispose(); } catch (e) {} });
+        ownTex.forEach(tx => { try { tx.dispose(); } catch (e) {} });
+      };
+      const setFace = st => { painter.draw(st); fTex.needsUpdate = true; };
+      return { root, bodyPiv, neckPiv, headPiv, wingL, wingR, halo:haloG, U, painter, setFace, dispose };
+    }
+
+    /* ---------------- painterly Egyptian backdrop for offscreen portrait snapshots ---------------- */
+    function paintBg(ctx, w, h, col, who, ba) {
+      if (ba) {
+        const gr = ctx.createLinearGradient(0, 0, 0, h);
+        gr.addColorStop(0, '#0C1532'); gr.addColorStop(1, '#263C6B');
+        ctx.fillStyle = gr; ctx.fillRect(0, 0, w, h);
+        const glo = ctx.createRadialGradient(w * 0.5, h * 0.42, 0, w * 0.5, h * 0.42, w * 0.58);
+        glo.addColorStop(0, 'rgba(255,228,142,.48)'); glo.addColorStop(0.5, 'rgba(43,165,154,.16)'); glo.addColorStop(1, 'rgba(12,21,50,0)');
+        ctx.fillStyle = glo; ctx.fillRect(0, 0, w, h);
+        const r = sRng(71); ctx.fillStyle = '#FFF5D0';
+        for (let i = 0; i < 24; i++) { ctx.globalAlpha = 0.25 + r() * 0.65; ctx.beginPath(); ctx.arc(r() * w, r() * h * 0.78, 0.8 + r() * 1.4, 0, 7); ctx.fill(); }
+        ctx.globalAlpha = 1;
+        return;
+      }
+      const T = getT(), c = T ? new T.Color(col || '#F3E2B8') : null, hsl = {}; if (c) c.getHSL(hsl); else { hsl.h = 0.1; hsl.s = 0.5; hsl.l = 0.82; }
+      const tone = (l, a) => 'hsla(' + Math.round(hsl.h * 360) + ',' + Math.round(hsl.s * 100) + '%,' + Math.round(l * 100) + '%,' + a + ')';
+      const gr = ctx.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, tone(Math.min(0.95, hsl.l + 0.09), 1)); gr.addColorStop(1, tone(Math.max(0.54, hsl.l - 0.12), 1));
+      ctx.fillStyle = gr; ctx.fillRect(0, 0, w, h);
+      const sun = ctx.createRadialGradient(w * 0.34, h * 0.28, 0, w * 0.34, h * 0.28, w * 0.62);
+      sun.addColorStop(0, 'rgba(255,248,224,.92)'); sun.addColorStop(0.3, 'rgba(255,238,198,.48)'); sun.addColorStop(1, 'rgba(255,238,198,0)');
+      ctx.fillStyle = sun; ctx.fillRect(0, 0, w, h);
+      const r = sRng(String(who).split('').reduce((a, ch) => a + ch.charCodeAt(0), 11));
+      for (let j = 0; j < 6; j++) { ctx.save(); ctx.translate(r() * w, h * (0.14 + r() * 0.72)); ctx.rotate(-0.14 + r() * 0.28); ctx.fillStyle = j % 2 ? 'rgba(255,250,236,.2)' : tone(Math.max(0.48, hsl.l - 0.08), 0.16); ctx.beginPath(); ctx.ellipse(0, 0, w * (0.18 + r() * 0.2), h * (0.025 + r() * 0.03), 0, 0, 7); ctx.fill(); ctx.restore(); }
+      ctx.fillStyle = 'rgba(72,46,24,.045)'; for (let j = 0; j < w * 1.5; j++) ctx.fillRect(r() * w, r() * h, 1, 1);
+      const vg = ctx.createRadialGradient(w / 2, h * 0.44, w * 0.28, w / 2, h / 2, w * 0.78);
+      vg.addColorStop(0, 'rgba(43,29,20,0)'); vg.addColorStop(1, 'rgba(43,29,20,.2)'); ctx.fillStyle = vg; ctx.fillRect(0, 0, w, h);
+    }
+
+    /* ---------------- cached offscreen 3D PNG portrait renderer (uses V3._x.snap) ---------------- */
+    const PCACHE = new Map();
+    const pendingQ = [];
+    let qRunning = false;
+    function pumpQ() {
+      if (qRunning || !pendingQ.length) return;
+      qRunning = true;
+      const runOne = () => {
+        if (!pendingQ.length) { qRunning = false; return; }
+        const job = pendingQ.shift();
+        try { job(); } catch (e) {}
+        if (pendingQ.length) setTimeout(runOne, 0); else qRunning = false;
+      };
+      setTimeout(runOne, 0);
+    }
+
+    function portrait(who, o) {
+      o = o || {};
+      const L = recOf(who, o);
+      if (!L) return Promise.reject(new Error('unknown ' + who));
+      const T = getT(), X = X3();
+      if (!T || !X || !X.snap) return Promise.reject(new Error('no three'));
+      const mood = moodOf(o.mood || 'neutral'), tell = o.tell || '', frame = o.frame || 'face', size = o.size || 140;
+      const ck = (L._key || keyOf(who)) + ':' + mood + ':' + tell + ':' + frame + ':' + size;
+      if (PCACHE.has(ck)) return PCACHE.get(ck);
+      const p = new Promise((res, rej) => {
+        const exec = () => {
+          const T2 = getT(), X2 = X3();
+          if (!T2 || !X2 || !X2.snap) { rej(new Error('no webgl')); return; }
+          let rig = null;
+          try {
+            rig = buildSculpt3D(T2, L, { hi:true, frame, inkFrac:frame === 'face' ? 0.007 : 0.005 });
+            rig.setFace({ mood, tell, lookX:0, lookY:0, blink:0, open:0 });
+            if (mood === 'happy') { rig.headPiv.rotation.z = -0.06; rig.headPiv.rotation.x = -0.03; }
+            else if (mood === 'angry' || mood === 'stern') { rig.headPiv.rotation.x = 0.09; rig.bodyPiv.rotation.x = 0.04; }
+            else if (mood === 'sly') { rig.headPiv.rotation.z = 0.06; rig.headPiv.rotation.y = 0.14; }
+            else if (mood === 'sad') { rig.headPiv.rotation.x = 0.12; }
+            else if (mood === 'thinking') { rig.headPiv.rotation.z = 0.08; rig.headPiv.rotation.y = -0.08; }
+            rig.headPiv.rotation.y += L.ba ? 0.1 : 0.16;
+            const sc = new T2.Scene(); sc.add(rig.root); rig.root.updateMatrixWorld(true);
+            const w = size, h = frame === 'card' ? Math.round(size * 1.15) : size;
+            const cam = new T2.PerspectiveCamera(L.ba ? 24 : 18, w / h, 0.05, 10);
+            const top = L.ba ? 1.06 : L.lotus ? 1.04 : L.wig === 'puff' ? 1.045 : 1.02;
+            const bot = L.ba ? 0.56 : frame === 'card' ? 0.64 : frame === 'bust' ? 0.67 : 0.725;
+            const cy = (bot + top) / 2, dist = ((top - bot) / 2) / Math.tan((L.ba ? 12 : 9) * Math.PI / 180) * 1.08;
+            cam.position.set(Math.sin(0.28) * dist, cy + 0.035, Math.cos(0.28) * dist);
+            cam.lookAt(0, cy, 0);
+            const png = X2.snap(sc, cam, w, h);
+            sc.remove(rig.root); rig.dispose(); rig = null;
+            if (!png) { rej(new Error('snap null')); return; }
+            const img = new Image();
+            img.onload = () => {
+              const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+              const cx = cv.getContext('2d');
+              if (o.bg !== 'none') paintBg(cx, w, h, L.bg || '#F3E2B8', L._key || who, !!L.ba);
+              cx.imageSmoothingQuality = 'high'; cx.drawImage(img, 0, 0, w, h);
+              res(cv.toDataURL('image/png'));
+            };
+            img.onerror = () => rej(new Error('img load err'));
+            img.src = png;
+          } catch (e) { if (rig) rig.dispose(); rej(e); }
+        };
+        pendingQ.push(exec); pumpQ();
+      });
+      PCACHE.set(ck, p);
+      p.catch(() => PCACHE.delete(ck));
+      return p;
+    }
+
+    /* ---------------- interactive real-time 3D WebGL stage sharing V3._x.glsClaim(owner) ---------------- */
+    function stage(el, who, o) {
+      o = o || {};
+      const L = recOf(who, o), T = getT(), X = X3();
+      if (!el || !L || !T || !X || !X.glsClaim || !on3()) return null;
+      const frame = o.frame || 'bust';
+      const reduce = !!(typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+      let mood = moodOf(o.mood || 'neutral'), tell = o.tell || null, talk = !!o.talk;
+      let alive = true, claimed = false, raf = 0, last = 0, clock = 0, reactT = 0, reactKind = null, dirtyFace = true;
+      let blink = 0, nextBlink = 1.4 + Math.random() * 2.8, talkT = 0, talkOpen = 0, lookTX = 0, lookTY = 0, lookX = 0, lookY = 0;
+
+      const wrap = document.createElement('div');
+      wrap.className = 'c40s c3d-stage ' + frame;
+      wrap.style.setProperty('--c40bg', L.bg || '#F3E2B8');
+      const snapCv = document.createElement('canvas'); snapCv.className = 'c3d-snap'; snapCv.hidden = true;
+      wrap.appendChild(snapCv);
+      el.innerHTML = ''; el.appendChild(wrap);
+
+      const rig = buildSculpt3D(T, L, { hi:true, frame, inkFrac:frame === 'head' ? 0.0065 : 0.0046 });
+      const scene = new T.Scene(); scene.add(rig.root);
+      const cam = new T.PerspectiveCamera(L.ba ? 24 : 18, 1, 0.05, 10);
+      const top = L.ba ? 1.06 : L.lotus ? 1.045 : L.wig === 'puff' ? 1.05 : 1.02;
+      const bot = L.ba ? 0.56 : frame === 'card' ? 0.63 : frame === 'bust' ? 0.665 : 0.735;
+      const cy = (bot + top) / 2, dist = ((top - bot) / 2) / Math.tan((L.ba ? 12 : 9) * Math.PI / 180) * 1.1;
+
+      const onMove = ev => {
+        if (!alive) return;
+        const r = wrap.getBoundingClientRect();
+        if (!r.width || !r.height) return;
+        const nx = ((ev.clientX - r.left) / r.width - 0.5) * 2;
+        const ny = ((ev.clientY - r.top) / r.height - 0.5) * 2;
+        lookTX = Math.max(-0.9, Math.min(0.9, nx * 0.9));
+        lookTY = Math.max(-0.8, Math.min(0.8, ny * 0.7));
+      };
+      const onLeave = () => { lookTX = 0; lookTY = 0; };
+      const onTap = () => { if (alive) api.react('wave'); };
+      wrap.addEventListener('pointermove', onMove, { passive:true });
+      wrap.addEventListener('pointerleave', onLeave, { passive:true });
+      wrap.addEventListener('click', onTap);
+
+      let cvRef = null;
+      const owner = {
+        mount(cv) {
+          cvRef = cv; cv.className = 'c3d-cv';
+          wrap.appendChild(cv); snapCv.hidden = true; claimed = true;
+          drawFrame(0.016);
+        },
+        lose() {
+          claimed = false;
+          if (X.glsSnap) X.glsSnap(snapCv);
+          if (cvRef && cvRef.parentNode === wrap) cvRef.remove();
+        },
+        onLost() { claimed = false; }
+      };
+
+      function drawFrame(dt) {
+        if (!alive || !claimed) return;
+        clock += dt;
+        const w = Math.max(40, wrap.clientWidth || el.clientWidth || 160), h = Math.max(40, wrap.clientHeight || el.clientHeight || 160);
+        const ren = X.glsGet && X.glsGet(); if (!ren) return;
+        const pr = Math.min(2, (typeof window !== 'undefined' && window.devicePixelRatio) || 1);
+        ren.setPixelRatio(pr); ren.setSize(w, h, false);
+        cam.aspect = w / h; cam.updateProjectionMatrix();
+        const cx = 0.25 + lookX * 0.08;
+        cam.position.set(Math.sin(cx) * dist, cy + 0.032 - lookY * 0.03, Math.cos(cx) * dist);
+        cam.lookAt(0, cy, 0);
+
+        /* blinking, look smoothing, talking syllable opening */
+        const lx0 = lookX, ly0 = lookY, bl0 = blink, op0 = talkOpen;
+        lookX += (lookTX - lookX) * Math.min(1, dt * 8);
+        lookY += (lookTY - lookY) * Math.min(1, dt * 8);
+        nextBlink -= dt;
+        if (nextBlink <= 0) { blink = 1; nextBlink = 2.0 + Math.random() * 3.0; }
+        const bVal = blink > 0 ? Math.sin(Math.min(1, blink) * Math.PI) : 0;
+        if (blink > 0) blink = Math.max(0, blink - dt / 0.16);
+
+        if (talk) {
+          talkT -= dt;
+          if (talkT <= 0) { talkT = 0.08 + Math.random() * 0.1; talkOpen = Math.random() < 0.22 ? 0.08 : 0.35 + Math.random() * 0.65; }
+        } else talkOpen += (0 - talkOpen) * Math.min(1, dt * 16);
+
+        if (dirtyFace || Math.abs(bVal - bl0) > 0.03 || Math.abs(talkOpen - op0) > 0.04 || Math.abs(lookX - lx0) > 0.03 || Math.abs(lookY - ly0) > 0.03) {
+          rig.setFace({ mood, tell, lookX, lookY, blink:bVal, open:talkOpen });
+          dirtyFace = false;
+        }
+
+        /* smooth body breathing, head sway, Ba flapping, tells & reactions */
+        const br = Math.sin(clock * 1.9);
+        rig.bodyPiv.position.y = (L.ba ? 0.72 : 0.62) + br * 0.004 + (L.ba ? Math.sin(clock * 2.7) * 0.014 : 0);
+        if (L.ba && rig.wingL && rig.wingR) {
+          const fl = Math.sin(clock * 3.8) * 0.18 + 0.06;
+          rig.wingL.rotation.z = fl; rig.wingR.rotation.z = -fl;
+        }
+        let rx = lookY * 0.09 + br * 0.015, ry = lookX * 0.22 + Math.sin(clock * 0.75) * 0.06, rz = Math.sin(clock * 0.55) * 0.025;
+        if (mood === 'happy' || mood === 'laugh') { rz -= 0.05; rx -= 0.03; }
+        else if (mood === 'angry' || mood === 'stern') { rx += 0.07; }
+        else if (mood === 'sly') { rz += 0.05; ry += 0.12; }
+        else if (mood === 'sad') { rx += 0.1; }
+        else if (mood === 'thinking') { rz += 0.08; rx -= 0.04; }
+        if (tell === 'tap') rx += Math.sin(clock * 9) * 0.035;
+        if (tell === 'lean') { rig.bodyPiv.rotation.x = 0.09; rx -= 0.06; } else rig.bodyPiv.rotation.x *= 0.85;
+        if (talk) rx += Math.sin(clock * 9) * 0.03 * talkOpen;
+        if (reactT > 0) {
+          const rp = Math.sin(reactT * Math.PI);
+          if (reactKind === 'laugh' || reactKind === 'pop') rig.bodyPiv.position.y += rp * 0.018;
+          else if (reactKind === 'angry') rz += Math.sin(reactT * Math.PI * 5) * 0.08;
+          else if (reactKind === 'wave') ry += rp * 0.24;
+          else if (reactKind === 'shrug') rig.bodyPiv.position.y += rp * 0.012;
+          reactT = Math.max(0, reactT - dt / 0.55);
+        }
+        rig.headPiv.rotation.set(rx, ry, rz);
+        if (rig.halo) rig.halo.rotation.z = Math.sin(clock * 0.5) * 0.04;
+        rig.root.updateMatrixWorld(true);
+
+        const prevC = ren.getClearColor(new T.Color()), prevA = ren.getClearAlpha();
+        ren.setRenderTarget(null); ren.setClearColor(0x000000, 0); ren.clear();
+        ren.render(scene, cam);
+        ren.setClearColor(prevC, prevA);
+      }
+
+      function tick(now) {
+        if (!alive) return;
+        const dt = last ? Math.min(0.08, (now - last) / 1000) : 0.016; last = now;
+        if (claimed && wrap.isConnected) drawFrame(dt);
+        if (!reduce) raf = requestAnimationFrame(tick);
+      }
+
+      X.glsClaim(owner);
+      if (!reduce) raf = requestAnimationFrame(tick);
+
+      const api = {
+        ready:true,
+        get alive() { return alive && wrap.isConnected; },
+        update(u) {
+          if (!alive || !u) return;
+          if (u.mood != null && moodOf(u.mood) !== mood) { mood = moodOf(u.mood); dirtyFace = true; }
+          if (u.tell !== undefined && u.tell !== tell) { tell = u.tell; dirtyFace = true; }
+          if (u.talk != null) talk = !!u.talk;
+          if (u.act) api.react(u.act);
+          if (claimed) drawFrame(0.016);
+        },
+        react(kind) {
+          if (!alive) return;
+          reactKind = kind || 'pop'; reactT = 1;
+          if (kind === 'laugh') mood = 'happy'; else if (kind === 'angry') mood = 'angry';
+          dirtyFace = true;
+          if (reduce && claimed) drawFrame(0.016);
+        },
+        dispose() {
+          if (!alive) return; alive = false;
+          if (raf) cancelAnimationFrame(raf); raf = 0;
+          wrap.removeEventListener('pointermove', onMove);
+          wrap.removeEventListener('pointerleave', onLeave);
+          wrap.removeEventListener('click', onTap);
+          X.glsRelease(owner);
+          if (cvRef && cvRef.parentNode === wrap) cvRef.remove();
+          scene.remove(rig.root); rig.dispose();
+        }
+      };
+      return api;
+    }
+
+    /* ---------------- async hydration for all [data-c3d] 2D SVG fallback slots ---------------- */
+    function hydrate(root) {
+      if (!on3()) return;
+      const run = () => {
+        const sc = root || (typeof document !== 'undefined' && document);
+        if (!sc || !sc.querySelectorAll) return;
+        const T = getT(), X = X3();
+        if (!T || !X || !X.snap) return;
+        sc.querySelectorAll('[data-c3d]').forEach(el => {
+          if (el.querySelector('.c3d-stage')) return;
+          const who = el.dataset.c3d, mood = el.dataset.c3m || 'neutral', frame = el.dataset.c3f || 'face', tell = el.dataset.c3t || '';
+          const sz = Math.max(64, Math.min(220, +(el.dataset.c3s || el.clientWidth || 120)));
+          const tok = who + ':' + mood + ':' + tell + ':' + frame + ':' + sz;
+          if (el.dataset.c3tok === tok && el.querySelector('.c3d-img')) return;
+          el.dataset.c3tok = tok;
+          if (!has(who)) return;
+          portrait(who, { mood, tell, frame, size:sz }).then(url => {
+            if (!url || !el.isConnected || el.dataset.c3tok !== tok || el.querySelector('.c3d-stage')) return;
+            let im = el.querySelector(':scope > .c3d-img');
+            if (!im) { im = document.createElement('img'); im.className = 'c3d-img'; im.alt = ''; im.decoding = 'async'; el.appendChild(im); }
+            im.src = url;
+            el.classList.add('c3d-on');
+          }).catch(() => {});
+        });
+      };
+      const T = getT(), X = X3();
+      if (T && X && X.snap) run();
+      else if (typeof V3 !== 'undefined' && V3.load) V3.load().then(ok => { if (ok) run(); }).catch(() => {});
+    }
+
+    function attrs(who, o) {
+      const k = keyOf(who); if (!k) return '';
+      o = o || {};
+      return ' data-c3d="' + k + '" data-c3m="' + moodOf(o.mood || 'neutral') + '" data-c3f="' + (o.frame || 'face') + '"' +
+        (o.size ? ' data-c3s="' + (o.size | 0) + '"' : '') + (o.tell ? ' data-c3t="' + String(o.tell) + '"' : '');
+    }
+    function mountStage(el, who, o) {
+      if (on3() && has(who)) {
+        const h = stage(el, who, o);
+        if (h) return h;
+      }
+      return (typeof CH40 !== 'undefined' && CH40.has && CH40.has(who) && CH40.stage) ? CH40.stage(el, who, o) : null;
+    }
+
+    return { on:on3, ready:() => !!(getT() && X3() && X3().snap), has, keys:() => Object.keys(REC), portrait, stage, hydrate, attrs, mountStage };
+  })();
+  try { if (/[?&]debug/.test(location.search)) window.CH3D = CH3D; } catch (e) {}

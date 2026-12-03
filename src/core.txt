@@ -775,6 +775,8 @@ function caravanDays(S, d, out) {
 }
 function buyWater(S, k) {
   const K = S.caravan; if (!K) return 0; const free = /^(siwa|kharga)$/.test(CITIES[S.city].id);
+  const maxW = caravanWater(K.dest || S.city, S) + 4;
+  k = Math.max(0, Math.min(k, maxW - K.water));
   const price = free ? 0 : K.donkeys * WATER_COST; k = Math.max(0, Math.min(k, price ? Math.floor(S.cash / price) : k));
   S.cash -= price * k; K.water += k; return k;
 }
@@ -902,7 +904,7 @@ function applySea(S, plan, res) {
   S.hp = hh;
   if (hh <= 0) {
     const fee = Math.min(S.cash, HEALER); S.cash -= fee; S.hp = heroMax(S); S.stats.faints = (S.stats.faints || 0) + 1;
-    out.push({ kind:'bad', title:'Bayıldın', text:'Canın bitti, gözlerin karardı. Tayfa dümeni aldı ve seni limana getirdi. Şifacı seni ayılttı' + (fee ? ': ' + fmtN(fee) + ' deben.' : ', paran yoktu, hayrına baktı.') + ' Canın yine tam; teknen ve yükün yerinde.' });
+    out.push({ kind:'bad', title:'Bayıldın', text:(dz ? 'Canın bitti, gözlerin karardı. Rehber kervanı topladı ve seni şehre getirdi. Şifacı seni ayılttı' : 'Canın bitti, gözlerin karardı. Tayfa dümeni aldı ve seni limana getirdi. Şifacı seni ayılttı') + (fee ? ': ' + fmtN(fee) + ' deben.' : ', paran yoktu, hayrına baktı.') + (dz ? ' Canın yine tam; eşeklerin ve yükün yerinde.' : ' Canın yine tam; teknen ve yükün yerinde.') });
   } else if (hh < hh0) out.push({ kind:'bad', title:'Yaralandın', text:'Yolda ' + (hh0 - hh) + ' can kaybettin (' + hh + '/' + heroMax(S) + '). Limanda her gece dinlenince 1 can geri gelir.' });
   return out;
 }
@@ -930,7 +932,8 @@ function arrive(S, plan, res) {
   const river = (res.coins || 0) + (res.nearCoins || 0), ledger = { river, lost:(S.stats.lostVal || 0) - lost0 + (res.dzLost || 0), fines:Math.max(0, river - (S.cash - cash0)) };
   const d = plan.days, seasonBefore = seasonIdx(S);
   if (plan.terrain !== 'desert') { const left = (res.hp != null ? res.hp : plan.hp - (res.hits || 0)) - (plan.bless === 'hapi' ? 1 : 0); S.hull = res.wreck ? 1 : Math.max(1, Math.min(maxHp(S), left)); if (dmgStage(S) < 2) S.repNag = false; }
-  caravanDays(S, Math.max(0, d - (res.dzDays || 0)), out);
+  if (plan.terrain === 'desert' && res.wreck && S.caravan) S.caravan.water = Math.max(0, S.caravan.water - Math.max(0, d - (res.dzDays || 0)));
+  else caravanDays(S, Math.max(0, d - (res.dzDays || 0)), out);
   S.day += d; S.city = plan.dest; S.edge = null;
   if (heroHp(S) < heroMax(S)) S.hp = heroHp(S) + 1;   /* v47: a night in port gives a heart back */
   /* v48: the donkeys as they came in (for the ledger); back at the hub their owners want a little for the tired ones,
@@ -941,7 +944,7 @@ function arrive(S, plan, res) {
     endCaravan(S); out.push({ kind:'good', title:'Kervan döndü', ico:'i-donkey', text:'Eşekler sahiplerine, yükler teknene. ' + CITIES[S.city].name + ' iskelesinde teknen seni bekliyordu.' + (fee ? ' Eşekçi yorgun dönen eşekler için ' + fmtN(fee) + ' deben bakım parası aldı.' : '') });
   }
   else if (S.caravan && !res.wreck && dkRest(S.caravan, true)) { S.caravan.slack = 0; out.push({ kind:'good', title:'Kervansarayda bir gece', ico:'i-donkey', text:'Eşekler samanla doydu, gölgede yattı: her biri +1 güç (' + dkWord(S.caravan) + ').' + (dkCareCost(S.caravan) ? ' Kervan durağında eşekçiye baktırabilir ya da bir gün bekleyebilirsin.' : '') }); }
-  else if (S.caravan && /^(siwa|kharga)$/.test(CITIES[S.city].id)) { const need = CITIES[S.city].days + 1; if (S.caravan.water < need) { S.caravan.water = need; out.push({ kind:'good', title:'Vaha kuyuları', text:'Tulumlar vahanın tatlı suyuyla doldu: dönüş için ' + need + ' günlük su.' }); } }
+  if (S.caravan && !isRiver(S.city) && /^(siwa|kharga)$/.test(CITIES[S.city].id)) { const need = CITIES[S.city].days + 1; if (S.caravan.water < need) { S.caravan.water = need; out.push({ kind:'good', title:'Vaha kuyuları', text:'Tulumlar vahanın tatlı suyuyla doldu: dönüş için ' + need + ' günlük su.' }); } }
   const before = S.debt;
   S.debt = Math.round(S.debt * Math.pow(1 + S.rate, d)); S.stats.interest = (S.stats.interest || 0) + (S.debt - before);
   const R = S.rival;

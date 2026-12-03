@@ -129,4 +129,35 @@ midCtl.bot(); midCtl.bot();
 assert.equal(mid.ctx.results.length,1); assert.equal(mid.ctx.results[0].hh,1);
 assert.equal(mid.ctx.S.hp,1,'applySea receives remaining hearts without healing or a second hit');
 assert.equal(mid.ctx.S.cargo,20,'winning a wounded fight preserves cargo');
+
+// Regression: .toast must never swallow clicks on post-combat city buttons (e.g. Vaset Devam Et).
+const baseCss = fs.readFileSync(path.join(ROOT, 'src/css.txt'), 'utf8');
+assert.ok(/\.toast\{[^}]*pointer-events\s*:\s*none/i.test(baseCss), '.toast has pointer-events:none so bottom CTAs remain clickable');
+
+// Regression: winning -> s.done -> Enter / Space / [data-ac="finish"] click delivers arrival to Vaset cleanly.
+for (const trigger of ['click', 'Enter', ' ']) {
+  const vf = fixture();
+  vf.ctx.plan = { seed:0, chaser:'haydut', from:2, to:3 };
+  vf.ctx.VG = {
+    scene:null, dz:false, plan:vf.ctx.plan, layer:0, layers:[[{ t:'calm', amb:true }]], picks:[0],
+    hp:5, hh:3, hhMax:3, chaseDone:false, raceDone:true,
+    acc:{ hits:0, caught:false, escaped:true, coins:0, crates:0, got:{}, overboard:0, notes:[] }
+  };
+  vf.run('afterStop({amb:true})');
+  vf.buttons[0].onclick();
+  const root = vf.get('#stage').children[0].children[0];
+  const vc = vf.run('activeAmbushCombat');
+  while (!vc.peek().done) vc.bot();
+  assert.equal(vf.ctx.results.length, 0, 'result waits until player finishes victory banner');
+  if (trigger === 'click') {
+    root.handlers.click({ target:{ closest:()=>({ dataset:{ ac:'finish' } }) }, preventDefault(){} });
+  } else {
+    vf.get('#veil').hidden = true;
+    const keyFn = [...vf.keys][0];
+    keyFn({ key:trigger, repeat:false, target:{ tagName:'BUTTON' }, preventDefault(){} });
+  }
+  assert.equal(vf.ctx.results.length, 1, `trigger "${trigger}" completes post-combat Vaset landing`);
+  assert.equal(vf.keys.size, 0, `trigger "${trigger}" cleans up combat key listener`);
+  assert.equal(vf.ctx.settlement && vf.ctx.results[0].escaped, true, 'Vaset arrival settles cleanly');
+}
 console.log('ALL OK: armed combat rules, cleanup and river result settlement');

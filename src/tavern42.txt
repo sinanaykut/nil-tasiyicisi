@@ -267,7 +267,8 @@
     s += '</g><g id="tgFx" class="snfx"></g></svg></div><div class="tgpn">';
     const oppK = (() => { try { if (typeof CAST !== 'undefined') for (const c in CAST) if (CAST[c].name === who) return c; } catch (e) {} return null; })();
     PZ.oppK = oppK;
-    s += '<div class="snpl a" id="tgPa"><svg viewBox="-18 -' + (id === 'hounds' ? 44 : 20) + ' 36 ' + (id === 'hounds' ? 50 : 36) + '" width="26" height="30" aria-hidden="true">' + D.piece('a') + '</svg>' + (oppK ? '<span class="snav" data-k="' + oppK + '">' + CH40.icon(oppK, 'neutral') + '</span>' : '') + '<b>' + esc(who) + '</b>' + dots + '</div>';
+    const tnavA = oppK && typeof CH3D !== 'undefined' && CH3D.attrs ? CH3D.attrs(oppK, { mood:'neutral', frame:'face', size:64 }) : '';
+    s += '<div class="snpl a" id="tgPa"><svg viewBox="-18 -' + (id === 'hounds' ? 44 : 20) + ' 36 ' + (id === 'hounds' ? 50 : 36) + '" width="26" height="30" aria-hidden="true">' + D.piece('a') + '</svg>' + (oppK ? '<span class="snav" data-k="' + oppK + '"' + tnavA + '>' + CH40.icon(oppK, 'neutral') + '</span>' : '') + '<b>' + esc(who) + '</b>' + dots + '</div>';
     s += '<div class="tgthrow"><div id="tgStk">' + D.sticks(PZ.faces) + '</div><div class="snv"><b id="tgV">?</b><small>' + D.againTxt + '</small></div></div>';
     s += '<p class="snmsg" id="tgMsg" aria-live="polite"></p>';
     s += '<button class="btn go1 snact tgact" type="button" data-tgact data-first>' + (id === 'hounds' ? 'Kemiği at' : 'Değnekleri at') + '</button>';
@@ -472,7 +473,7 @@
     c.classList.remove('old');
     const cp = $('#tgCp');
     try { if (cp) {
-      if (!PZ.c40 || !PZ.c40.alive) { PZ.c40 = CH40.stage(cp, 'paneb', { mood:o.mood || 'neutral', frame:'head', greet:false }); try { H3.push(PZ.c40); } catch (e) {} }
+      if (!PZ.c40 || !PZ.c40.alive) { PZ.c40 = (typeof CH3D !== 'undefined' && CH3D.mountStage) ? CH3D.mountStage(cp, 'paneb', { mood:o.mood || 'neutral', frame:'head', greet:false }) : CH40.stage(cp, 'paneb', { mood:o.mood || 'neutral', frame:'head', greet:false }); try { H3.push(PZ.c40); } catch (e) {} }
       if (PZ.c40) { PZ.c40.update({ mood:o.mood || 'neutral', talk:!reduce }); const h = PZ.c40, tok = PZ.tok; PZ.timers.push(setTimeout(() => { if (PZ && PZ.tok === tok) h.update({ talk:false }); }, 1800)); }
     } } catch (e) { if (cp && typeof snPanebSVG === 'function') cp.innerHTML = snPanebSVG(o.mood); }
     const t = $('#tgCoachT'); if (t) { t.innerHTML = html; t.classList.remove('pop'); void t.offsetWidth; t.classList.add('pop'); }

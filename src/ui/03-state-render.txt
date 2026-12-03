@@ -246,6 +246,8 @@
     renderHold();
     town3(crates, nar);
     if (!T3) { GLW.layout(); GLW.start(); }
+    if (typeof applyPan28 === 'function') applyPan28();
+    if (typeof panBind === 'function') panBind();
     layoutStage(); requestAnimationFrame(layoutStage);
   }
   /* which crates to stack on deck: every good aboard gets at least one, the rest by share of the hold */
@@ -376,6 +378,7 @@
     if (phase === 'sea') { P.innerHTML = VG && VG.dz ? dzPanel() : seaPanel(); return; }
     if (msel && !shown28(msel)) msel = null;
     P.innerHTML = '<div class="pbody mk28"><div class="mhrow">' + merchHead() + '<button type="button" class="x mkx" data-act="mkClose" aria-label="Pazarı kapat">' + ico('i-close', 18) + '</button></div>' + marketHtml() + '<div class="abar" id="abar">' + abarHtml() + '</div></div>';
+    if (typeof CH3D !== 'undefined' && CH3D.hydrate) CH3D.hydrate(P);
   }
   function seaPanel() {
     const c = load(S) ? GOODS.filter(g => S.inv[g.id].n).map(g => '<span class="cg">' + gIco(g.id, 20) + S.inv[g.id].n + '</span>').join('') + (S.contra ? '<span class="cg">' + ico('i-chest', 20) + CONTRA + ' kaçak</span>' : '') : '<span class="muted">Ambar boş.</span>';
@@ -411,5 +414,5 @@
     s += '<button class="btn wide" type="button" data-act="quick" title="Kalan günleri zar belirler; çoğu zaman oynamaktan kötü sonuçlanır">Yolculuğu atla 🎲</button></div>';
     return s;
   }
-  function renderAll() { if (!S) return; renderHud(); if (moodBoost) setTimeout(() => { moodBoost = 0; if (phase === 'port') { renderStage(); renderPanel(); } }, 2500); if (phase === 'port') renderStage(); goalChip(); renderPanel(); travelUpdate(); paintAudio(); requestAnimationFrame(placeTutor); }
+  function renderAll() { if (!S) return; renderHud(); if (moodBoost) setTimeout(() => { moodBoost = 0; if (phase === 'port') { renderStage(); renderPanel(); } }, 2500); if (phase === 'port') renderStage(); goalChip(); renderPanel(); travelUpdate(); paintAudio(); requestAnimationFrame(() => { placeTutor(); if (typeof CH3D !== 'undefined' && CH3D.hydrate) CH3D.hydrate(document); }); }
 

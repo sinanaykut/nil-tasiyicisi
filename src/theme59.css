@@ -100,6 +100,15 @@
   color-scheme:dark;
 }
 :root[data-theme="dark"] body{color:var(--dk-txt)}
+:root[data-theme="dark"] .ib{color:var(--dk-txt)}
+:root[data-theme="dark"] .voy{background:#1B1510;color:var(--dk-txt)}
+:root[data-theme="dark"] .vhead,:root[data-theme="dark"] .m48-say p,:root[data-theme="dark"] .m48-say p::before{border-color:#0C111E}
+:root[data-theme="dark"] .vhead,:root[data-theme="dark"] .m48-say p{background:#2E251C;color:var(--dk-txt)}
+:root[data-theme="dark"] .m48-turns{color:var(--dk-sub)}
+:root[data-theme="dark"] .m48-turns b,:root[data-theme="dark"] .m48-turns em{color:#F2C65A}
+:root[data-theme="dark"] .vnode b,:root[data-theme="dark"] .vcol > small,:root[data-theme="dark"] .vhead span{color:var(--dk-txt)}
+:root[data-theme="dark"] .vhead span{color:var(--dk-sub)}
+:root[data-theme="dark"] .skipBtn{background:#362C22;color:var(--dk-txt);border-color:var(--dk-bdr)}
 :root[data-theme="dark"] .panel,:root[data-theme="dark"] .sheet,:root[data-theme="dark"] .sheet.title31,:root[data-theme="dark"] .sheet.talk28,:root[data-theme="dark"] .route,:root[data-theme="dark"] .hold,:root[data-theme="dark"] .hold.corner{
   background-color:#261F17;background-image:var(--pap-weave);color:var(--dk-txt);border-color:#090E18;
   box-shadow:inset 0 1px 0 rgba(255,240,200,.08),inset 0 -12px 24px rgba(0,0,0,.35),0 6px 0 #070B14;
@@ -136,3 +145,31 @@
 :root[data-theme="dark"] .olist .olbtn{background:rgba(49,40,30,.88);border-color:var(--dk-bdr);color:var(--dk-txt)}
 :root[data-theme="dark"] .hero-go-row{background:linear-gradient(180deg,rgba(39,32,24,0),#261F17 14px)}
 :root[data-theme="dark"] .a42-go{background:linear-gradient(180deg,rgba(39,32,24,0),#261F17 14px)}
+:root[data-theme="dark"] .vlines path.open.ru{stroke:rgba(28,22,16,.86)}
+:root[data-theme="dark"] .vlines path.open{stroke:#68AEEB}
+:root[data-theme="dark"] .vlines path.faint.ru{stroke:rgba(28,22,16,.46)}
+:root[data-theme="dark"] .vlines path.faint{stroke:#9A7F5E;opacity:.62}
+:root[data-theme="dark"] .vnode.here .vm{box-shadow:0 0 0 3px #1B1510,0 0 0 6px var(--gold),0 4px 0 #090E18}
+:root[data-theme="dark"] .pscene > svg{filter:brightness(.9) contrast(1.03)}
+:root[data-theme="dark"] .ts .t28-labi rect[fill="#FBF3DF"]{fill:#2E251C;stroke:#D9A43A}
+:root[data-theme="dark"] .ts .t28-labi text{fill:#F4E6C8}
+:root[data-theme="dark"] .ts .t28-labi tspan{fill:#F2A88B}
+:root[data-theme="dark"] .cart h1{color:var(--dk-txt)}
+:root[data-theme="dark"] .cart small{color:var(--dk-sub)}
+:root[data-theme="dark"] .pdock .dpill{background:rgba(49,40,30,.94);color:var(--dk-txt);border-color:var(--dk-bdr)}
+:root[data-theme="dark"] .pdock .dpill.ship{background:linear-gradient(180deg,#204E5C,#153742);color:#E6FAFF}
+:root[data-theme="dark"] .qrange-max{color:var(--dk-sub)}
+
+/* ---------- 9. Fullscreen mode layout & control states ---------- */
+html:fullscreen,html:-webkit-full-screen,html:-moz-full-screen{background:var(--night)}
+:fullscreen::backdrop,:-webkit-full-screen::backdrop{background:var(--night)}
+html.is-fs .app{max-width:100%;height:100vh;height:100dvh;min-height:0}
+@media (min-width:900px){
+  html.is-fs .main{grid-template-columns:minmax(0,1fr) clamp(380px,28vw,460px)}
+}
+.ib[aria-pressed="true"],#btnFull[aria-pressed="true"]{color:var(--gold);border-color:rgba(217,164,58,.45);background:rgba(217,164,58,.12)}
+.mtop-act{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:8px}
+@media (max-width:520px){
+  .mtop-act{grid-template-columns:minmax(0,1fr)}
+}
+.mtogs .btn.sm[aria-pressed="true"],:root[data-theme="dark"] .mtogs .btn.sm[aria-pressed="true"]{background:var(--gold);color:#2B1D14;border-color:#0B101B}

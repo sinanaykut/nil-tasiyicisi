@@ -41,85 +41,152 @@
   }
   function ambushFigure(who, enemy) {
     const fem = !enemy && (who === 'neferet' || who === 'sitre');
-    const cloth = enemy ? '#9B4D37' : who === 'neferet' ? '#B8352A' : who === 'sitre' ? '#F6F1E4' : who === 'ahmose' ? '#B95432' : who === 'khepri' ? '#D48332' : '#E7DBC0';
-    const trim = enemy ? '#D9A43A' : who === 'neferet' ? '#D9A43A' : who === 'sitre' ? '#2BA59A' : who === 'khepri' ? '#2BA59A' : '#1F5FA8';
-    const skin = enemy ? '#A86E47' : who === 'neferet' ? '#D29C68' : who === 'sitre' ? '#A0683F' : '#C48A5E', shade = enemy ? '#875434' : '#A66D45';
+    const isK = !enemy && who === 'khepri', isA = !enemy && who === 'ahmose', isB = !enemy && who === 'bakenre';
+    const cloth = enemy ? '#7B2F22' : who === 'neferet' ? '#B8352A' : who === 'sitre' ? '#F6F1E4' : isA ? '#EFE4CC' : isK ? '#D48332' : '#EFE2C4';
+    const clothSh = enemy ? '#521D15' : who === 'neferet' ? '#841F18' : who === 'sitre' ? '#CFC4A8' : isA ? '#C8B48E' : isK ? '#9B5B1C' : '#C6B48F';
+    const trim = enemy ? '#D9A43A' : who === 'neferet' ? '#E5B23E' : who === 'sitre' ? '#2BA59A' : isA ? '#1F5FA8' : isK ? '#2BA59A' : '#2C6BA6';
+    const skin = enemy ? '#9E643E' : who === 'neferet' ? '#D49D6A' : who === 'sitre' ? '#A86F45' : isA ? '#9B5F37' : isK ? '#A86C3E' : '#BA7A4D';
+    const shade = enemy ? '#6E3F22' : who === 'neferet' ? '#AC7345' : who === 'sitre' ? '#7E4D2C' : isA ? '#6E3E20' : '#86502C';
+    const hl = who === 'neferet' ? '#F5CCA0' : '#E7B382';
+    const cloak = isK
+      ? '<path d="M62 76Q32 104 20 160l24-8q10-32 26-66z" fill="#EEDBB6"/><path d="M56 86Q36 116 28 154" fill="none" stroke="#2BA59A" stroke-width="2.4" opacity=".82"/>'
+      : enemy
+        ? '<path d="M64 76Q40 100 32 150l14-8 6 10 16-66z" fill="#522018"/>'
+        : who === 'neferet'
+          ? '<path d="M64 78Q48 110 44 152l14-4 12-66z" fill="#8C241B" opacity=".85"/>'
+          : '';
     const head = enemy
-      ? '<path d="M55 36q0-25 27-26q22-1 25 18l-10-4-19 2-7 16-4 19-12-4z" fill="#E2C89E"/><path d="M58 29q18-6 46-3" fill="none" stroke="#9B4D37" stroke-width="5"/><path d="M60 29q18-6 43-3" fill="none" stroke="#D9A43A" stroke-width="2" stroke-dasharray="4 4"/><path d="M55 36l6 22 10 3-4-24z" fill="#CCB082"/>'
-      : who === 'khepri'
-        ? '<path d="M52 38q-2-27 29-29q24-1 27 18l-11-3-18 2-7 12-10 38-12-5z" fill="#EEDBB6"/><path d="M56 26q22-9 48-4" fill="none" stroke="#C98B32" stroke-width="4.5"/><path d="M58 32q20-6 44-2" fill="none" stroke="#2BA59A" stroke-width="2.6"/><path d="M53 40l4 28-10 12 4-16z" fill="#D9C092"/>'
+      ? '<path d="M62 36q0-20 23-21q18-1 21 15l-8-3-16 1-5 12-10 18-10-4z" fill="#3B2A26"/>' +
+        '<path d="M63 29q17-7 41-3" fill="none" stroke="#8F3526" stroke-width="4.6"/><path d="M65 29q16-6 37-3" fill="none" stroke="#E5B23E" stroke-width="1.6" stroke-dasharray="4 4"/>' +
+        /* diagonal desert bandit face-veil wrapping nose & cheek back to the turban */
+        '<path d="M72 48Q92 43 105 46l-3 12q-13 5-28-1z" fill="#6E241A"/><path d="M75 52q14-2 27-1M76 56q12-1 24-1" fill="none" stroke="#D9A43A" stroke-width="1.15" opacity=".75"/>' +
+        '<path d="M84 36l13 2.5" fill="none" stroke="#2B1D14" stroke-width="2.4" stroke-linecap="round"/>'
+      : isK
+        ? '<path d="M60 37q-1-22 24-23q19-1 22 15l-9-3-16 2-6 10-8 34-11-4z" fill="#EEDBB6"/>' +
+          '<path d="M63 27q18-7 41-3" fill="none" stroke="#C98B32" stroke-width="4.2"/><path d="M65 32q16-5 38-2" fill="none" stroke="#2BA59A" stroke-width="2.2"/>' +
+          '<path d="M61 39l4 24-9 10 3-14z" fill="#D5BC8E"/>'
         : fem
-          ? '<path d="M54 38q0-27 28-28q23-1 25 17l-9-3-19 1-6 13-4 40-16-4z" fill="#1B1824"/><path d="M58 46l-4 30M64 46l-3 30M70 46l-1 28" stroke="#362F44" stroke-width="1.8" fill="none"/><path d="M62 29q20-5 42-2" fill="none" stroke="' + trim + '" stroke-width="4"/><circle cx="101" cy="27" r="2.6" fill="#D9A43A"/><circle cx="77" cy="57" r="3.6" fill="none" stroke="#D9A43A" stroke-width="1.8"/>'
-          : '<path d="M55 37q-1-26 27-27q22-1 25 17l-10-3-18 1-8 14-3 22-11-3z" fill="#293039"/><path d="M61 20h40M58 27h46" fill="none" stroke="#4D5F75" stroke-width="2" opacity=".75"/><path d="M63 29q18-4 42-2" fill="none" stroke="#D9AF5D" stroke-width="4.5"/><circle cx="101" cy="27" r="2.8" fill="#B7412E" stroke="#D9AF5D" stroke-width="1.2"/><path d="M56 37l5 22 9 2-2-23z" fill="#1F252D"/>';
+          ? (who === 'neferet'
+            ? '<path d="M62 37q0-22 24-23q19-1 21 14l-8-2-16 1-5 12-5 42-15-4z" fill="#1B1624"/>' +
+              '<path d="M66 44l-4 32M71 44l-3 32M76 44l-1 30" stroke="#463C58" stroke-width="1.5" fill="none"/>' +
+              '<path d="M64 60h12M63 70h11" stroke="#E5B23E" stroke-width="2.2"/>' +
+              '<path d="M67 28q17-5 37-2" fill="none" stroke="#E5B23E" stroke-width="3.8"/><circle cx="101" cy="27" r="2.6" fill="#2BA59A" stroke="#2B1D14" stroke-width="1"/><circle cx="79" cy="51" r="3.4" fill="none" stroke="#E5B23E" stroke-width="1.8"/>'
+            : '<path d="M62 37q0-21 24-22q19-1 21 14l-8-2-16 1-5 11-3 28-14-3z" fill="#1B1A2C"/>' +
+              '<path d="M67 28q17-5 37-2" fill="none" stroke="#2C6BA6" stroke-width="3.8"/><path d="M63 32l-13 24 6 2 10-20z" fill="#2C6BA6"/>' +
+              '<circle cx="101" cy="27" r="2.4" fill="#2BA59A" stroke="#2B1D14" stroke-width="1"/><circle cx="79" cy="50" r="2.2" fill="#2BA59A"/>')
+          : isA
+            ? '<path d="M62 36q0-22 24-23q19-1 21 14l-8-2-16 1-7 13-3 17-10-3z" fill="#231D26"/>' +
+              '<path d="M63 32q2-18 22-19q17-1 21 13q-18-5-43 6z" fill="#C98A3E"/><path d="M68 23q14-5 31-2" fill="none" stroke="#FFF2B8" stroke-width="1.5" opacity=".78"/>' +
+              '<path d="M64 31q18-6 41-2" fill="none" stroke="#1F5FA8" stroke-width="3.6"/><circle cx="101" cy="28" r="2.5" fill="#E5B23E" stroke="#2B1D14" stroke-width="1"/>'
+            : isB
+              ? '<path d="M60 36q-4-16 8-22q10-8 24-4q14 2 16 15l-9-2-17 1-8 12-4 14-10-4z" fill="#1B1520"/>' +
+                '<circle cx="64" cy="22" r="5" fill="#1B1520"/><circle cx="74" cy="14" r="5.5" fill="#1B1520"/><circle cx="87" cy="13" r="5.5" fill="#1B1520"/><circle cx="98" cy="18" r="5" fill="#1B1520"/>' +
+                '<path d="M63 29q18-5 40-2" fill="none" stroke="#C8352A" stroke-width="3.6"/><path d="M63 31l-12 12 4 3 10-10z" fill="#C8352A"/>'
+              : '<path d="M62 36q0-21 23-22q19-1 21 14l-8-2-16 1-7 13-3 18-10-3z" fill="#23202A"/><path d="M64 29q17-5 39-2" fill="none" stroke="#D9A43A" stroke-width="3.8"/><circle cx="101" cy="28" r="2.5" fill="#B7412E"/>';
     const body = fem
-      ? '<path d="M63 82q21-10 40 0l14 102q-32 10-68 0z" fill="' + cloth + '"/><path d="M67 80l4-10h7l3 14m13-14h7l3 12" fill="none" stroke="' + trim + '" stroke-width="4.5"/><path d="M72 132l-4 48m15-48v49m13-49 5 48" fill="none" stroke="#2B1D14" opacity=".22" stroke-width="1.4"/>'
-      : '<path d="M61 80q24-12 44 0l14 75q-33 15-68 0z" fill="' + cloth + '"/><path d="M72 128l-6 28m16-28-2 29m14-29 4 28m11-28 7 25" fill="none" stroke="#FFF3D5" opacity=".4" stroke-width="1.4"/><path d="M64 86l17 40m20-40-9 40" fill="none" stroke="#FFF3D5" opacity=".5"/>';
-    return '<svg viewBox="0 0 170 230" aria-hidden="true"><ellipse cx="84" cy="216" rx="52" ry="9" fill="#221C1D" opacity=".22"/>' +
-      '<g stroke="#46342C" stroke-width="2" stroke-linejoin="round">' +
-      /* legs & sandals */
-      '<path d="M66 147l-8 60h15l14-49 7 49h16l-8-64" fill="' + skin + '"/>' +
-      '<path d="M72 156l-5 44h6l6-40m14 0 4 44h6l-4-44" fill="' + shade + '" stroke="none" opacity=".45"/>' +
-      '<path d="M56 206h18v9H48q0-7 8-9zm37 0h18l9 9H93z" fill="#5F422C"/><path d="M61 206v5M98 206v5" stroke="#D9A43A" stroke-width="1.6"/>' +
+      ? '<path d="M68 78q16-7 32 0l16 104q-28 9-62 0z" fill="' + cloth + '"/><path d="M88 77l12 1 16 104-20 4z" fill="' + clothSh + '" stroke="none" opacity=".52"/>' +
+        '<path d="M71 76l4-10h6l2 12m12-12h6l2 11" fill="none" stroke="' + trim + '" stroke-width="4"/>' +
+        '<path d="M75 126l-4 54m13-54v55m11-54 6 53" fill="none" stroke="#2B1D14" opacity=".22" stroke-width="1.3"/>'
+      : '<path d="M65 76q20-9 38 0l4 50H62z" fill="' + (isA ? skin : cloth) + '"/>' +
+        (isA ? '<path d="M90 75l13 1 4 50H88z" fill="' + shade + '" stroke="none" opacity=".45"/>' : '<path d="M89 75l14 1 4 50H87z" fill="' + clothSh + '" stroke="none" opacity=".48"/>') +
+        /* pleated Egyptian shendyt kilt */
+        '<path d="M61 122h47l12 46q-34 11-71 0z" fill="' + (isA ? '#EFE4CC' : cloth) + '"/><path d="M88 122h20l12 46-24 4z" fill="' + clothSh + '" stroke="none" opacity=".5"/>' +
+        '<path d="M69 124l-5 44m15-44-2 46m14-46 4 46m10-46 7 43" fill="none" stroke="' + (enemy ? '#3B1810' : '#FFF4DC') + '" opacity=".42" stroke-width="1.3"/>' +
+        (isA ? '<path d="M65 80l36 44" fill="none" stroke="#6E3E22" stroke-width="6"/><path d="M65 80l36 44" fill="none" stroke="#E5B23E" stroke-width="1.5" stroke-dasharray="4 6"/><path d="M62 76q10-4 18 4l-6 12q-10-2-14-10z" fill="#C98A3E"/>' : '');
+    const spear = enemy
+      ? /* raider hooked bronze khopesh-halberd */
+        '<g class="ac-spear"><path d="M137 122V24" stroke="#4A2E1A" stroke-width="5" stroke-linecap="round"/><path d="M134 34h6M134 106h6" stroke="#C98A3E" stroke-width="2.4"/>' +
+        '<path d="M137 4c12 4 15 16 4 28l-4-2V4z" fill="#B59E72"/><path d="M137 4c7 6 8 15 0 24z" fill="#6E5A38" opacity=".48"/><path d="M144 10q3 7-2 15" fill="none" stroke="#FFF4D2" stroke-width="1.4"/></g>'
+      : /* heroic Egyptian bronze-bladed spear with gold ferrule & tassel */
+        '<g class="ac-spear"><path d="M137 122V14" stroke="#684526" stroke-width="4.8" stroke-linecap="round"/><path d="M134 26h6M134 104h6" stroke="#E5B23E" stroke-width="2.6"/>' +
+        '<path d="M135 28l-7 12 4 2 4-10z" fill="' + trim + '"/>' +
+        '<path d="M137 2l-7 24 7-5 7 5z" fill="#E6D29E"/><path d="M137 2l7 24-7-5z" fill="#9A804A" opacity=".52"/><path d="M137 5v14" stroke="#FFFBE8" stroke-width="1.6"/></g>';
+    const shield = enemy
+      ? /* spiked dark oxhide raider shield with red war-paint */
+        '<g class="ac-shield"><path d="M22 92q-20 12-13 52l24 18 24-18q7-40-13-52z" fill="#5A2E20"/><path d="M33 92h11q18 12 13 52l-24 18z" fill="#2A120C" opacity=".36"/>' +
+        '<path d="M22 98q-14 10-8 42l19 14 19-14q6-32-8-42z" fill="none" stroke="#C98A3E" stroke-width="2.8"/>' +
+        '<path d="M16 114l34 24M50 114l-34 24" stroke="#B8352A" stroke-width="3.2" opacity=".78"/><circle cx="33" cy="126" r="8.5" fill="#9E6234"/><circle cx="33" cy="126" r="3.4" fill="#F2C86A"/></g>'
+      : who === 'neferet' || isK
+        ? /* gilded solar round shield */
+          '<g class="ac-shield"><circle cx="33" cy="126" r="28" fill="' + (isK ? '#C97B2E' : '#9E2A22') + '"/><path d="M33 98a28 28 0 0 1 0 56z" fill="#1A1210" opacity=".22"/>' +
+          '<circle cx="33" cy="126" r="22" fill="none" stroke="#E5B23E" stroke-width="3"/><circle cx="33" cy="126" r="10.5" fill="#E5B23E"/><circle cx="33" cy="126" r="4.8" fill="' + trim + '"/><path d="M33 106v7M33 139v7M13 126h7M46 126h7" stroke="#FFF4CC" stroke-width="1.8" opacity=".75"/></g>'
+        : /* Medjay / Nile arched Egyptian tomb-shield with Eye of Horus boss */
+          '<g class="ac-shield"><path d="M16 104q17-16 34 0l4 40-21 17-21-17z" fill="' + (isA ? '#1B4B7A' : who === 'sitre' ? '#1E6E6A' : '#7A4E2A') + '"/>' +
+          '<path d="M33 96q10 2 17 8l4 40-21 17z" fill="#141010" opacity=".24"/>' +
+          '<path d="M21 107q12-11 24 0l3 33-15 12-15-12z" fill="none" stroke="#E5B23E" stroke-width="2.8"/>' +
+          '<path d="M23 126q10-7 20 0q-10 7-20 0z" fill="#FFF7DF"/><circle cx="33" cy="126" r="3.6" fill="' + trim + '"/><path d="M33 130l-2 7m4-6q4 5 7 1" fill="none" stroke="#E5B23E" stroke-width="1.8"/></g>';
+    return '<svg viewBox="0 0 170 230" style="overflow:visible" aria-hidden="true"><ellipse cx="84" cy="218" rx="56" ry="8.5" fill="#221C1D" opacity=".26"/>' +
+      '<g stroke="#2B1D14" stroke-width="2" stroke-linejoin="round">' +
+      cloak +
+      /* dynamic martial striding legs & strapped Egyptian sandals */
+      '<path d="M68 152q-12 26-22 56h15q10-22 21-46l12 46h16q-4-28-11-58" fill="' + skin + '"/>' +
+      '<path d="M74 160l-12 44h6l11-40m14 0 8 44h6l-7-44" fill="' + shade + '" stroke="none" opacity=".48"/>' +
+      '<path d="M44 207h19v9H38q1-7 6-9zm49 0h19l9 9H93z" fill="#5F422C"/><path d="M51 207v5M101 207v5" stroke="#E5B23E" stroke-width="1.8"/>' +
       body +
-      /* usekh broad collar & belt sash */
-      '<path d="M66 76q18 22 36 0l-6 14q-12 12-24 0z" fill="#D9A43A"/><path d="M70 80q14 14 28 0" fill="none" stroke="' + trim + '" stroke-width="3.2"/>' +
-      '<path d="M59 125h52v10H57z" fill="#AD813D"/><rect x="78" y="124" width="12" height="12" rx="2" fill="#D9A43A"/><path d="M81 136l-3 21h12l-3-21z" fill="' + trim + '"/>' +
-      /* arms */
-      '<path d="M65 82 43 112 26 97l-8 9 26 28 30-29m29-23 17 24 11-30 10 4-8 51q-4 9-13 0l-20-24" fill="' + skin + '"/>' +
-      '<path d="M52 104l10-12m44 4 12 16" fill="none" stroke="' + shade + '" stroke-width="2.5" opacity=".55" stroke-linecap="round"/>' +
-      /* neck, tomb-fresco profile head facing opponent (+x) & layered headdress */
-      '<path d="M71 63v19q13 9 24 0V60z" fill="' + skin + '"/>' +
-      '<path d="M62 34q1 -22 22-23q19-1 22 18l3 14l4 6l-5 2v6l-4 3q-1 3-4 4l-3 5q-15 4-28-6z" fill="' + skin + '"/>' +
-      '<path d="M74 63q11 2 18-3q-3-7-10-8z" fill="' + shade + '" stroke="none" opacity=".32"/>' + head +
-      /* Egyptian profile kohl eye, brow & firm mouth */
-      '<path d="M88 39q6-2.5 13 0.5" fill="none" stroke="#2B1D14" stroke-width="2.1" stroke-linecap="round"/>' +
-      '<path d="M90 44q6-4 11 0q-5 4-11 0z" fill="#FFFDF6" stroke="#2B1D14" stroke-width="1.3"/>' +
-      '<circle cx="96" cy="44" r="1.6" fill="#2B1D14"/>' +
-      '<path d="M88 45l-6 1.5" stroke="#2B1D14" stroke-width="1.5" stroke-linecap="round"/>' +
-      '<path d="M98 56h8" fill="none" stroke="#46342C" stroke-width="1.8" stroke-linecap="round"/>' +
-      /* spear & decorated shield */
-      '<g class="ac-spear"><path d="M135 104V12" stroke="#67492E" stroke-width="5" stroke-linecap="round"/><path d="M132 24h6M132 94h6" stroke="#D9A43A" stroke-width="2.2"/><path d="M135 2l-7 21 7-5 7 5z" fill="#BCAA7A"/><path d="M135 5v12" stroke="#FFF4D6" stroke-width="1.2"/></g>' +
-      '<g class="ac-shield"><path d="M18 92q-20 11-13 50l23 17 23-17q7-39-13-50z" fill="' + (enemy ? '#643E30' : '#255B76') + '"/>' +
-      '<path d="M18 98q-14 9-8 40l18 13 18-13q6-31-8-40z" fill="none" stroke="#CBAD69" stroke-width="3"/><path d="M12 123h32" stroke="#CBAD69" stroke-width="1.8" opacity=".6"/><circle cx="28" cy="123" r="9" fill="#CBA75E"/><circle cx="28" cy="123" r="4" fill="' + (enemy ? '#9B4D37' : '#D9A43A') + '"/></g></g></svg>';
+      /* ornate multi-band usekh collar & gilded waist girdle with fluttering sash tail */
+      '<path d="M67 72q17 21 34 0l-5 14q-12 11-24 0z" fill="#E5B23E"/><path d="M71 76q13 13 26 0" fill="none" stroke="' + trim + '" stroke-width="3.2"/><path d="M75 80q9 9 18 0" fill="none" stroke="#FFF6D2" stroke-width="1.2" opacity=".75"/>' +
+      '<path d="M61 119h47v9H59z" fill="#B68436"/><rect x="79" y="118" width="11" height="11" rx="2" fill="#F2C65A"/><path d="M82 129l-4 28h13l-4-28z" fill="' + trim + '"/>' +
+      /* sculpted athletic arms with gold armlets & wrists */
+      '<path d="M67 79Q52 94 46 108L34 99l-6 9 22 22 25-26m25-23 18 24 14-26 9 5-12 44q-5 8-13 0l-18-24" fill="' + skin + '"/>' +
+      '<path d="M55 98l8-10m43 3 12 16" fill="none" stroke="' + shade + '" stroke-width="2.4" opacity=".55" stroke-linecap="round"/><path d="M66 82l-13 16" fill="none" stroke="' + hl + '" stroke-width="1.5" opacity=".55" stroke-linecap="round"/>' +
+      '<path d="M124 94l8 3M46 104l7 4" stroke="#E5B23E" stroke-width="3.2" stroke-linecap="round"/>' +
+      /* sleek Prince-of-Egypt profile head & jawline */
+      '<path d="M76 58v17q9 7 17 0V55z" fill="' + skin + '"/>' +
+      '<path d="M66 36q1-18 19-19q16-1 19 15l2 10l4.5 6l-5 2.2v4.6l-3.5 3q-1 3-4 4l-2.5 4.2q-13 3.5-24-5.5z" fill="' + skin + '"/>' +
+      '<path d="M77 65q7 2 14-1" fill="none" stroke="' + hl + '" stroke-width="1.2" opacity=".24" stroke-linecap="round"/>' +
+      '<path d="M76 58q9 2 16-3q-3-6-9-7z" fill="' + shade + '" stroke="none" opacity=".42"/>' + head +
+      /* sharp profile kohl eye & brows */
+      '<path d="M88 37q5-2.2 11 0.5" fill="none" stroke="#2B1D14" stroke-width="2" stroke-linecap="round"/>' +
+      '<path d="M89 41.5q5-3.4 10 0q-5 3.4-10 0z" fill="#FFFDF6" stroke="#2B1D14" stroke-width="1.3"/>' +
+      '<circle cx="94.5" cy="41.5" r="1.6" fill="#2B1D14"/><circle cx="94" cy="41" r=".5" fill="#fff"/>' +
+      '<path d="M87.5 42.2l-5.5 1.3" stroke="#2B1D14" stroke-width="1.5" stroke-linecap="round"/>' +
+      (enemy ? '' : '<path d="M96 52q3.5 1 7-.4" fill="none" stroke="#46342C" stroke-width="1.6" stroke-linecap="round"/>') +
+      spear + shield + '</g></svg>';
   }
   function ambushBgSVG(desert) {
     if (desert) {
       return '<svg viewBox="0 0 400 180" preserveAspectRatio="none" aria-hidden="true">' +
-        '<circle cx="330" cy="34" r="26" fill="#FFE7A8" opacity=".32"/><circle cx="330" cy="34" r="18" fill="#F6C862" opacity=".65"/>' +
-        '<polygon points="48,104 92,58 136,104" fill="#C7A266" opacity=".45"/><polygon points="92,58 136,104 92,104" fill="#A67F45" opacity=".35"/>' +
-        '<polygon points="112,104 142,74 172,104" fill="#C7A266" opacity=".38"/>' +
-        '<path d="M0 106Q110 86 220 104T400 96V180H0Z" fill="#D6AE6C" opacity=".65"/>' +
-        '<path d="M0 124Q130 106 270 122T400 118V180H0Z" fill="#C2934E" opacity=".55"/>' +
-        '<path d="M24 114q-2-18 6-30m-1-2q-12-4-16 4m16-4q12-4 16 4m-16-4q-7-10-14-7m14 7q7-10 14-7" fill="none" stroke="#5A462C" stroke-width="2" stroke-linecap="round" opacity=".5"/></svg>';
+        '<defs><radialGradient id="acSnd" cx=".82" cy=".2" r=".48"><stop offset="0" stop-color="#FFF5C8"/><stop offset=".35" stop-color="#F6C862" stop-opacity=".5"/><stop offset="1" stop-color="#E6A858" stop-opacity="0"/></radialGradient></defs>' +
+        '<rect width="400" height="180" fill="url(#acSnd)"/>' +
+        '<circle cx="330" cy="34" r="17" fill="#FFF1B8" opacity=".9"/>' +
+        '<polygon points="36,104 88,52 140,104" fill="#CEAA6E" opacity=".58"/><polygon points="88,52 140,104 88,104" fill="#9E743D" opacity=".46"/>' +
+        '<polygon points="108,104 142,70 176,104" fill="#C7A266" opacity=".48"/><polygon points="142,70 176,104 142,104" fill="#9E763D" opacity=".36"/>' +
+        '<path d="M0 106Q110 86 220 104T400 96V180H0Z" fill="#D6AE6C" opacity=".74"/><path d="M0 106Q110 86 220 104T400 96" fill="none" stroke="#FFF4DC" stroke-width="1.4" opacity=".4"/>' +
+        '<path d="M0 126Q130 108 270 124T400 118V180H0Z" fill="#B88744" opacity=".62"/>' +
+        '<path d="M24 114q-2-18 6-30m-1-2q-12-4-16 4m16-4q12-4 16 4m-16-4q-7-10-14-7m14 7q7-10 14-7" fill="none" stroke="#5A462C" stroke-width="2.2" stroke-linecap="round" opacity=".55"/></svg>';
     }
     return '<svg viewBox="0 0 400 180" preserveAspectRatio="none" aria-hidden="true">' +
-      '<circle cx="318" cy="30" r="24" fill="#FFE7A8" opacity=".35"/><circle cx="318" cy="30" r="15" fill="#F4C96A" opacity=".7"/>' +
-      '<path d="M0 80q90-6 180 0t220-2v10H0Z" fill="#6B9E68" opacity=".45"/>' +
-      '<g opacity=".55"><path d="M310 82l18-38 4 38Z" fill="#FBF3DF" stroke="#5A462C" stroke-width="1.2"/><path d="M302 82q16 6 34 0l-4 5h-26Z" fill="#6E4627"/></g>' +
-      '<g class="ac-wave" fill="none" stroke="#B6DFEC" stroke-width="2" stroke-linecap="round" opacity=".55"><path d="M20 96q16-4 32 0t32 0M140 104q18-4 36 0t36 0M275 94q16-4 32 0t32 0"/></g>' +
-      '<g opacity=".5"><rect x="0" y="118" width="400" height="8" fill="#8B633A" stroke="#46342C" stroke-width="1.4"/><path d="M40 112v14M120 112v14M200 112v14M280 112v14M360 112v14M0 114h400" stroke="#46342C" stroke-width="2"/></g></svg>';
+      '<defs><radialGradient id="acSndR" cx=".8" cy=".18" r=".46"><stop offset="0" stop-color="#FFF5C8"/><stop offset=".38" stop-color="#F6C862" stop-opacity=".42"/><stop offset="1" stop-color="#D6E7DB" stop-opacity="0"/></radialGradient></defs>' +
+      '<rect width="400" height="180" fill="url(#acSndR)"/>' +
+      '<circle cx="318" cy="30" r="15" fill="#FFEAA2" opacity=".88"/>' +
+      '<path d="M28 80V54l8-4h12l8 4v26Z" fill="#C9A874" opacity=".5"/><polygon points="18,80 22,42 26,80" fill="#B88F56" opacity=".48"/>' +
+      '<path d="M0 78q100-14 210-4t190-4v14H0Z" fill="#D4B882" opacity=".42"/>' +
+      '<path d="M0 80q90-6 180 0t220-2v10H0Z" fill="#639660" opacity=".55"/>' +
+      '<g opacity=".72"><path d="M310 82l18-38 4 38Z" fill="#FBF3DF" stroke="#5A462C" stroke-width="1.2"/><path d="M302 82q16 6 34 0l-4 5h-26Z" fill="#6E4627"/></g>' +
+      '<g class="ac-wave" fill="none" stroke="#D2F0FA" stroke-width="2" stroke-linecap="round" opacity=".62"><path d="M20 96q16-4 32 0t32 0M140 104q18-4 36 0t36 0M275 94q16-4 32 0t32 0"/></g>' +
+      '<g opacity=".6"><rect x="0" y="118" width="400" height="9" fill="#8B633A" stroke="#46342C" stroke-width="1.4"/><path d="M40 112v15M120 112v15M200 112v15M280 112v15M360 112v15M0 114h400" stroke="#46342C" stroke-width="2"/></g></svg>';
   }
-  function ambushFxSVG(last, hurt) {
+  function ambushFxSVG(last, hurt, dealt) {
     let out = '';
     if (last === 'strike') {
       out += '<svg class="ac-clash" viewBox="0 0 200 120" aria-hidden="true"><g class="ac-fx strike">' +
-        '<path d="M108 78Q126 42 156 44" fill="none" stroke="#FFE484" stroke-width="5" stroke-linecap="round"/>' +
-        '<path d="M114 74Q130 46 156 44" fill="none" stroke="#B7412E" stroke-width="2.2" stroke-linecap="round"/>' +
-        '<path d="M138 38v-10M138 78v10M118 58h-10M158 58h10M124 44l-7-7M152 72l7 7M152 44l7-7M124 72l-7 7" stroke="#FFE484" stroke-width="2.6" stroke-linecap="round"/>' +
-        '<circle cx="138" cy="58" r="10" fill="none" stroke="#FFE07A" stroke-width="2.4"/></g></svg>';
+        '<path d="M104 82Q126 38 162 42" fill="none" stroke="#FFF1A8" stroke-width="6.5" stroke-linecap="round"/>' +
+        '<path d="M112 76Q130 44 162 42" fill="none" stroke="#B7412E" stroke-width="2.4" stroke-linecap="round"/>' +
+        '<path d="M138 36v-12M138 80v12M116 58h-12M160 58h12M123 43l-8-8M153 73l8 8M153 43l8-8M123 73l-8 8" stroke="#FFE484" stroke-width="2.8" stroke-linecap="round"/>' +
+        '<circle cx="138" cy="58" r="' + (dealt === 2 ? 15 : 10) + '" fill="none" stroke="#FFE07A" stroke-width="' + (dealt === 2 ? 3.2 : 2.4) + '"/></g></svg>';
     } else if (last === 'guard') {
       out += '<svg class="ac-clash" viewBox="0 0 200 120" aria-hidden="true"><g class="ac-fx guard">' +
-        '<circle cx="76" cy="62" r="24" fill="none" stroke="#2BA59A" stroke-width="4"/>' +
-        '<circle cx="76" cy="62" r="15" fill="none" stroke="#F2C65A" stroke-width="2.6" stroke-dasharray="6 4"/>' +
-        '<path d="M68 50l16 12-16 12" fill="none" stroke="#FFF3C4" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g></svg>';
+        '<circle cx="76" cy="62" r="26" fill="none" stroke="#2BA59A" stroke-width="4.2"/>' +
+        '<circle cx="76" cy="62" r="16" fill="none" stroke="#FFE07A" stroke-width="2.8" stroke-dasharray="6 4"/>' +
+        '<path d="M68 50l16 12-16 12" fill="none" stroke="#FFF6CA" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></g></svg>';
     } else if (last === 'dodge') {
-      out += '<svg class="ac-clash" viewBox="0 0 200 120" aria-hidden="true"><g class="ac-fx dodge" fill="none" stroke="#FFF3D5" stroke-width="2.8" stroke-linecap="round">' +
-        '<path d="M32 48q26-10 50-4"/><path d="M28 62q28-8 54-2" stroke="#D9A43A"/><path d="M34 76q24-6 46-2"/></g></svg>';
+      out += '<svg class="ac-clash" viewBox="0 0 200 120" aria-hidden="true"><g class="ac-fx dodge" fill="none" stroke="#FFF3D5" stroke-width="3" stroke-linecap="round">' +
+        '<path d="M30 46q28-10 54-4"/><path d="M26 62q30-8 56-2" stroke="#E5B23E"/><path d="M32 78q26-6 48-2"/></g></svg>';
     }
     if (hurt > 0) {
       out += '<svg class="ac-clash" viewBox="0 0 200 120" aria-hidden="true"><g class="ac-fx hurt">' +
-        '<path d="M90 36L46 80M46 42l40 34" fill="none" stroke="#C8352A" stroke-width="4.5" stroke-linecap="round"/>' +
-        '<circle cx="66" cy="58" r="16" fill="none" stroke="#FFB8A0" stroke-width="2.4"/></g></svg>';
+        '<path d="M90 36L46 80M46 42l40 34" fill="none" stroke="#C8352A" stroke-width="4.8" stroke-linecap="round"/>' +
+        '<circle cx="66" cy="58" r="17" fill="none" stroke="#FFB8A0" stroke-width="2.6"/></g></svg>';
     }
     return out;
   }
@@ -131,21 +198,26 @@
     const s = ambushNew(o), root = document.createElement('section');
     root.className = 'ambush49 t-' + (o.terrain === 'desert' ? 'desert' : 'river');
     root.setAttribute('aria-label', 'Silahlı mücadele'); host.appendChild(root);
-    let dead = false;
+    let dead = false, cb3 = (typeof CB3 !== 'undefined' && typeof V3 !== 'undefined' && V3.pref && V3.pref()) ? CB3.create(o) : null;
     const hearts = (n, max) => '<span aria-label="' + n + ' / ' + max + ' can">' + '♥'.repeat(n) + '<i>' + '♡'.repeat(max - n) + '</i></span>';
     function render() {
       const tell = ambushTell(s);
       const rec = s.done ? '' : tell.id === 'lunge' ? 'guard' : tell.id === 'sweep' ? (s.stamina ? 'dodge' : 'guard') : (s.stamina ? 'strike' : 'guard');
+      const banner = s.done ? '' : tell.id === 'lunge' ? 'Mızrak saldırısı!' : tell.id === 'sweep' ? 'Geniş savuruş!' : 'Savunması açık!';
       root.innerHTML = '<header><span class="ac-kicker">' + (o.terrain === 'desert' ? 'Kervanın savunması' : 'Güvertede karşılaşma') + '</span><h2>Yolunu koru</h2><p>Mızrak ve kalkan · ' + s.turns + '/12 hamle</p></header>' +
-        '<div class="ac-arena a-' + s.last + (s.hurt ? ' e-hit' : '') + (s.done ? '' : ' tell-' + tell.id + (s.opening ? ' has-open' : '')) + '"><div class="ac-bg">' + ambushBgSVG(o.terrain === 'desert') + '</div><div class="ac-horizon"></div><div class="ac-fighter ac-you">' + ambushFigure(o.hero, false) + '<b>Sen</b>' + hearts(s.hp, s.maxHp) + '</div><div class="ac-fighter ac-enemy">' + ambushFigure('', true) + '<b>Saldırgan</b>' + hearts(s.enemy, s.maxEnemy) + '</div><div class="ac-dust"></div>' + ambushFxSVG(s.last, s.hurt) + '</div>' +
+        '<div class="ac-arena a-' + s.last + (s.hurt ? ' e-hit a-shake' : '') + (s.dealt === 2 ? ' e-crit a-shake' : s.dealt ? ' a-shake' : '') + (s.last === 'guard' && s.opening ? ' a-parry' : '') + (s.done ? '' : ' tell-' + tell.id + (s.opening ? ' has-open' : '')) + '"><div class="ac-bg">' + ambushBgSVG(o.terrain === 'desert') + '</div><div class="ac-horizon"></div>' +
+        (banner ? '<div class="ac-tele ' + tell.id + '">' + banner + '</div>' : '') +
+        '<div class="ac-fighter ac-you">' + ambushFigure(o.hero, false) + '<b>Sen</b>' + hearts(s.hp, s.maxHp) + '</div><div class="ac-fighter ac-enemy">' + ambushFigure('', true) + '<b>Saldırgan</b>' + hearts(s.enemy, s.maxEnemy) + '</div><div class="ac-dust"></div>' + ambushFxSVG(s.last, s.hurt, s.dealt) + '</div>' +
         '<div class="ac-info" aria-live="polite"><b>' + (s.done ? s.won ? 'Yol açıldı' : 'Geri çekildin' : tell.name) + '</b><p>' + (s.done ? s.text : tell.help) + '</p></div>' +
         '<p class="ac-response" role="status">' + (s.done ? '' : s.text) + '</p>' +
         (s.done ? '<button type="button" class="btn gold wide" data-ac="finish">Yola devam et</button>' :
-          '<div class="ac-strength">Güç <span aria-label="' + s.stamina + ' / 3 güç">' + '●'.repeat(s.stamina) + '○'.repeat(3 - s.stamina) + '</span>' + (s.opening ? '<b>Karşı saldırı hazır</b>' : '<small>Kalkanını kaldırınca güç +1</small>') + '</div><div class="ac-actions">' +
-          '<button type="button"' + (rec === 'strike' ? ' class="rec"' : '') + ' data-ac="strike"' + (!s.stamina ? ' disabled' : '') + '><b>1 · Vur</b><small>Mızrak · 1 güç</small></button><button type="button"' + (rec === 'guard' ? ' class="rec"' : '') + ' data-ac="guard"><b>2 · Kalkan</b><small>Doğrultulan mızrağa karşı</small></button><button type="button"' + (rec === 'dodge' ? ' class="rec"' : '') + ' data-ac="dodge"' + (!s.stamina ? ' disabled' : '') + '><b>3 · Yana çekil</b><small>Savuruşa karşı · 1 güç</small></button></div><button type="button" class="ac-retreat" data-ac="retreat">Geri çekil · yükün tehlikeye girer</button>');
+          '<div class="ac-strength">Güç <span aria-label="' + s.stamina + ' / 3 güç">' + '●'.repeat(s.stamina) + '○'.repeat(3 - s.stamina) + '</span>' + (s.opening ? '<b>Karşı saldırı hazır (×2)</b>' : '<small>Kalkanını kaldırınca güç +1</small>') + '</div><div class="ac-actions">' +
+          '<button type="button"' + (rec === 'strike' ? ' class="rec"' : '') + ' data-ac="strike"' + (!s.stamina ? ' disabled' : '') + '><b>1 · Vur</b><small>' + (s.opening && tell.id === 'open' ? '2 güçte karşı darbe!' : 'Mızrak · 1 güç') + '</small></button><button type="button"' + (rec === 'guard' ? ' class="rec"' : '') + ' data-ac="guard"><b>2 · Kalkan</b><small>Doğrultulan mızrağa karşı</small></button><button type="button"' + (rec === 'dodge' ? ' class="rec"' : '') + ' data-ac="dodge"' + (!s.stamina ? ' disabled' : '') + '><b>3 · Yana çekil</b><small>Savuruşa karşı · 1 güç</small></button></div><button type="button" class="ac-retreat" data-ac="retreat">Geri çekil · yükün tehlikeye girer</button>');
+      if (cb3) cb3.sync(root, s, tell);
     }
     function dispose() {
       if (dead) return; dead = true;
+      if (cb3) { cb3.dispose(); cb3 = null; }
       root.removeEventListener('click', click); window.removeEventListener('keydown', key);
       root.remove(); if (host.classList.contains('ac49-overlay')) host.remove();
       document.body.classList.remove('armed49');
@@ -160,13 +232,17 @@
       }
       if (!ambushTurn(s, action)) return;
       if (o.onChange) o.onChange({ hp:s.hp, hits:s.hits });
-      play(s.done ? (s.won ? 'good' : 'bad') : s.last === 'guard' ? 'guard' : s.last === 'dodge' ? 'lash' : s.hits ? 'hit' : 'clash'); render();
+      play(s.done ? (s.won ? 'good' : 'bad') : s.last === 'guard' ? 'guard' : s.last === 'dodge' ? 'lash' : s.hits ? 'hit' : 'clash');
+      if (typeof buzz === 'function') buzz(s.hurt ? 'hit' : s.dealt === 2 ? 'big' : s.last === 'guard' && s.opening ? 'lash' : 'pick');
+      render();
       const f = root.querySelector(s.done ? '[data-ac="finish"]' : '[data-ac="' + action + '"]:not(:disabled)');
       if (f) f.focus({ preventScroll:true });
     }
     function click(e) { const b = e.target.closest && e.target.closest('[data-ac]'); if (b) { e.preventDefault(); act(b.dataset.ac); } }
     function key(e) {
-      if (e.repeat || !$('#veil').hidden || !['1', '2', '3'].includes(e.key) || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+      if (e.repeat || !$('#veil').hidden || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+      if (s.done && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); act('finish'); return; }
+      if (!['1', '2', '3'].includes(e.key)) return;
       e.preventDefault(); act(['strike', 'guard', 'dodge'][+e.key - 1]);
     }
     const ctl = { dispose, peek:() => s, bot() { if (s.done) act('finish'); else act(ambushTell(s).id === 'lunge' ? 'guard' : ambushTell(s).id === 'sweep' ? s.stamina ? 'dodge' : 'guard' : s.stamina ? 'strike' : 'guard'); } };

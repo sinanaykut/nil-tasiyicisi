@@ -104,21 +104,21 @@
   /* ================= glyph: the royal name in a cartouche ================= */
   /* uniliteral signs, drawn in a 40×40 box: [key, label, svg] */
   const GL_SIGN = {
-    A:['Akbaba', 'A', () => pth('M-8 -12c-3 0 -5 1 -6 4l-2 1 3 1c1 -1 2 -1 3 -1c0 2 -1 4 -1 7c0 7 4 11 11 13l14 4c2 0 3 -2 1 -3l-8 -6c-1 -9 -5 -15 -11 -18c-1 -1 -3 -2 -4 -2z', '#D9A43A', ink(1.8)) + pth('M-2 11v7M3 12v6M-5 18h6M0 18h6', 'none', ink(1.8)) + '<circle cx="-8" cy="-8" r="1.3" fill="' + INK + '"/>' + pth('M-1 -3c3 3 5 7 6 12', 'none', 'stroke="#8E5A1E" stroke-width="1.6" stroke-linecap="round"')],
-    B:['Ayak', 'B', () => pth('M1 -18h6v24c0 3 2 6 5 8v4h-23c-1 -2 0 -3 2 -4h6c3 -1 4 -3 4 -7z', '#E0B07A', ink(1.8)) + pth('M-9 18h21', 'none', ink(1.8))],
-    D:['El', 'D', () => pth('M-18 2c0 -3 2 -4 4 -4h13l4 -6c1 -2 4 -1 3 1l-3 5h14c2 0 3 2 3 4s-1 4 -3 4h-31c-3 0 -4 -2 -4 -4z', '#E0B07A', ink(1.8)) + pth('M-8 2h17', 'none', 'stroke="#9C6A3A" stroke-width="1.4" stroke-linecap="round"')],
-    E:['Saz', 'İ/E', () => pth('M2 19V-4', 'none', 'stroke="' + INK + '" stroke-width="5" stroke-linecap="round"') + pth('M2 19V-4', 'none', 'stroke="#2BA59A" stroke-width="2.4" stroke-linecap="round"') + pth('M2 -3c0 -7 -5 -12 -10 -15c0 7 4 12 10 15z', '#2BA59A', ink(1.8))],
-    F:['Engerek', 'F', () => tpDbl('M-14 2c4 -4 7 -4 10 0s6 4 9 0s6 -3 10 1c2 2 2 5 1 8', '#C9A227', 4.2) + pth('M-18 2c0 -3 2 -5 5 -5s4 2 4 4', '#C9A227', ink(1.6)) + pth('M-15 -3l-2 -5M-11 -3l1 -5', 'none', ink(1.8)) + '<circle cx="-14" cy="0" r="1.1" fill="' + INK + '"/>'],
-    H:['Avlu', 'H', () => tpDbl('M-12 13V-12H12V13H3', '#1F5FA8', 4.4)],
-    K:['Sepet', 'K', () => pth('M-15 -3h26c0 10 -6 15 -13 15s-13 -5 -13 -15z', '#B7412E', ink(1.8)) + pth('M11 -2c4 0 6 2 6 5s-3 5 -6 4', 'none', ink(1.8)) + pth('M-12 2h20M-10 6h16', 'none', 'stroke="#7E2B1E" stroke-width="1.4"')],
-    M:['Baykuş', 'M', () => pth('M-8 -14c-5 0 -7 3 -7 7c0 3 2 5 4 6c-1 7 2 14 9 17l13 2c1 -1 0 -2 -1 -3c-4 -6 -6 -15 -9 -20c-1 -6 -4 -9 -9 -9z', '#C08A4A', ink(1.8)) + '<circle cx="-11" cy="-8" r="2.4" fill="#FBF3DF" stroke="' + INK + '" stroke-width="1.2"/><circle cx="-5" cy="-8" r="2.4" fill="#FBF3DF" stroke="' + INK + '" stroke-width="1.2"/><circle cx="-11" cy="-8" r=".9" fill="' + INK + '"/><circle cx="-5" cy="-8" r=".9" fill="' + INK + '"/>' + pth('M-3 15v4M2 16v3M-6 19h5M0 19h5', 'none', ink(1.6))],
-    N:['Su', 'N', () => tpDbl('M-17 1l3 -4 3 4 3 -4 3 4 3 -4 3 4 3 -4 3 4 3 -4 3 4 3 -4', '#1F5FA8', 2.8)],
-    P:['Hasır', 'P', () => '<rect x="-14" y="-7" width="28" height="14" rx="1.5" fill="#E2B04A" stroke="' + INK + '" stroke-width="1.8"/>' + pth('M-8 -7v14M-2 -7v14M4 -7v14M10 -7v14', 'none', 'stroke="#9C6A2A" stroke-width="1.4"')],
-    R:['Ağız', 'R', () => pth('M-16 0c6 -9 26 -9 32 0c-6 9 -26 9 -32 0z', '#B7412E', ink(1.8)) + pth('M-11 0h22', 'none', 'stroke="#E9A08F" stroke-width="1.6" stroke-linecap="round"')],
-    S:['Bez', 'S', () => pth('M-5 19V-6c0 -7 4 -12 9 -12c4 0 5 4 1 6c-3 1 -4 3 -4 6v25z', '#E9D7A8', ink(1.8)) + pth('M-5 -2l6 3M-5 6l6 3', 'none', 'stroke="#9C7A4A" stroke-width="1.4"')],
-    Ş:['Havuz', 'Ş', () => '<rect x="-15" y="-8" width="30" height="16" rx="1.5" fill="#7FB3E6" stroke="' + INK + '" stroke-width="1.8"/>' + pth('M-9 -8v16M-3 -8v16M3 -8v16M9 -8v16', 'none', 'stroke="#1F5FA8" stroke-width="1.5"')],
-    T:['Ekmek', 'T', () => pth('M-13 8c0 -12 26 -12 26 0z', '#C9853A', ink(1.8)) + pth('M-15 8h30', 'none', ink(1.8))],
-    U:['Bıldırcın', 'U', () => pth('M-7 -10c-4 0 -6 3 -6 6l-3 1 3 1c0 3 1 6 3 8c2 5 8 7 13 7c3 0 4 -2 2 -4c-3 -3 -4 -7 -6 -11c-1 -5 -3 -8 -6 -8z', '#D9B97E', ink(1.8)) + '<circle cx="-8" cy="-6" r="1.2" fill="' + INK + '"/>' + pth('M-1 12v6M4 13v5M-4 18h5M1 18h5', 'none', ink(1.6))]
+    A:['Akbaba', 'A', () => pth('M-8 -12c-3 0 -5 1 -6 4l-2 1 3 1c1 -1 2 -1 3 -1c0 2 -1 4 -1 7c0 7 4 11 11 13l14 4c2 0 3 -2 1 -3l-8 -6c-1 -9 -5 -15 -11 -18c-1 -1 -3 -2 -4 -2z', '#DFAC3E', ink(1.8)) + pth('M-5 -6c4 4 6 9 7 15', 'none', 'stroke="#FFF4CC" stroke-width="1.4" stroke-linecap="round" opacity=".75"') + pth('M-2 11v7M3 12v6M-5 18h6M0 18h6', 'none', ink(1.8)) + '<circle cx="-8" cy="-8" r="1.4" fill="' + INK + '"/>' + pth('M-1 -3c3 3 5 7 6 12', 'none', 'stroke="#8E5A1E" stroke-width="1.6" stroke-linecap="round"')],
+    B:['Ayak', 'B', () => pth('M1 -18h6v24c0 3 2 6 5 8v4h-23c-1 -2 0 -3 2 -4h6c3 -1 4 -3 4 -7z', '#E4B37B', ink(1.8)) + pth('M2.5 -15v21', 'none', 'stroke="#FFF0D2" stroke-width="1.3" stroke-linecap="round" opacity=".65"') + pth('M-9 18h21', 'none', ink(1.8))],
+    D:['El', 'D', () => pth('M-18 2c0 -3 2 -4 4 -4h13l4 -6c1 -2 4 -1 3 1l-3 5h14c2 0 3 2 3 4s-1 4 -3 4h-31c-3 0 -4 -2 -4 -4z', '#E4B37B', ink(1.8)) + pth('M-13 0.5h25', 'none', 'stroke="#FFF0D2" stroke-width="1.2" opacity=".65"') + pth('M-8 2h17', 'none', 'stroke="#9C6A3A" stroke-width="1.4" stroke-linecap="round"')],
+    E:['Saz', 'İ/E', () => pth('M2 19V-4', 'none', 'stroke="' + INK + '" stroke-width="5" stroke-linecap="round"') + pth('M2 19V-4', 'none', 'stroke="#2BA59A" stroke-width="2.4" stroke-linecap="round"') + pth('M2 -3c0 -7 -5 -12 -10 -15c0 7 4 12 10 15z', '#2BA59A', ink(1.8)) + pth('M-4 -12c2 3 4 6 5 8', 'none', 'stroke="#A6EFE6" stroke-width="1.2" stroke-linecap="round"')],
+    F:['Engerek', 'F', () => tpDbl('M-14 2c4 -4 7 -4 10 0s6 4 9 0s6 -3 10 1c2 2 2 5 1 8', '#D9AA2C', 4.4) + pth('M-18 2c0 -3 2 -5 5 -5s4 2 4 4', '#D9AA2C', ink(1.6)) + pth('M-15 -3l-2 -5M-11 -3l1 -5', 'none', ink(1.8)) + '<circle cx="-14" cy="0" r="1.2" fill="' + INK + '"/>'],
+    H:['Avlu', 'H', () => tpDbl('M-12 13V-12H12V13H3', '#2265B4', 4.6) + pth('M-10 11V-10H10', 'none', 'stroke="#9AC6F7" stroke-width="1.1" opacity=".55"')],
+    K:['Sepet', 'K', () => pth('M-15 -3h26c0 10 -6 15 -13 15s-13 -5 -13 -15z', '#BF4430', ink(1.8)) + pth('M11 -2c4 0 6 2 6 5s-3 5 -6 4', 'none', ink(1.8)) + pth('M-12 2h20M-10 6h16', 'none', 'stroke="#F2B89A" stroke-width="1.2" opacity=".6"')],
+    M:['Baykuş', 'M', () => pth('M-8 -14c-5 0 -7 3 -7 7c0 3 2 5 4 6c-1 7 2 14 9 17l13 2c1 -1 0 -2 -1 -3c-4 -6 -6 -15 -9 -20c-1 -6 -4 -9 -9 -9z', '#C48D4B', ink(1.8)) + pth('M-5 -1c1 6 3 11 7 15', 'none', 'stroke="#F7D89E" stroke-width="1.3" stroke-linecap="round" opacity=".6"') + '<circle cx="-11" cy="-8" r="2.5" fill="#FFF8E6" stroke="' + INK + '" stroke-width="1.2"/><circle cx="-5" cy="-8" r="2.5" fill="#FFF8E6" stroke="' + INK + '" stroke-width="1.2"/><circle cx="-11" cy="-8" r="1" fill="' + INK + '"/><circle cx="-5" cy="-8" r="1" fill="' + INK + '"/>' + pth('M-3 15v4M2 16v3M-6 19h5M0 19h5', 'none', ink(1.6))],
+    N:['Su', 'N', () => tpDbl('M-17 1l3 -4 3 4 3 -4 3 4 3 -4 3 4 3 -4 3 4 3 -4 3 4 3 -4', '#2265B4', 3.2)],
+    P:['Hasır', 'P', () => '<rect x="-14" y="-7" width="28" height="14" rx="2" fill="#E6B64E" stroke="' + INK + '" stroke-width="1.8"/><path d="M-12 -5h24" stroke="#FFF4CC" stroke-width="1.3" opacity=".7"/>' + pth('M-8 -7v14M-2 -7v14M4 -7v14M10 -7v14', 'none', 'stroke="#8E5A22" stroke-width="1.4"')],
+    R:['Ağız', 'R', () => pth('M-16 0c6 -9 26 -9 32 0c-6 9 -26 9 -32 0z', '#C44530', ink(1.8)) + pth('M-11 0h22', 'none', 'stroke="#FAD1C5" stroke-width="1.7" stroke-linecap="round"')],
+    S:['Bez', 'S', () => pth('M-5 19V-6c0 -7 4 -12 9 -12c4 0 5 4 1 6c-3 1 -4 3 -4 6v25z', '#EFE0BA', ink(1.8)) + pth('M-5 -2l6 3M-5 6l6 3', 'none', 'stroke="#9C7A4A" stroke-width="1.5"')],
+    Ş:['Havuz', 'Ş', () => '<rect x="-15" y="-8" width="30" height="16" rx="2" fill="#7FB8EC" stroke="' + INK + '" stroke-width="1.8"/><path d="M-13 -6h26" stroke="#EAF6FF" stroke-width="1.4" opacity=".75"/>' + pth('M-9 -8v16M-3 -8v16M3 -8v16M9 -8v16', 'none', 'stroke="#1F5FA8" stroke-width="1.5"')],
+    T:['Ekmek', 'T', () => pth('M-13 8c0 -12 26 -12 26 0z', '#CF8B3E', ink(1.8)) + pth('M-7 3c3 -4 11 -4 14 0', 'none', 'stroke="#FFE7BA" stroke-width="1.4" stroke-linecap="round" opacity=".65"') + pth('M-15 8h30', 'none', ink(1.8))],
+    U:['Bıldırcın', 'U', () => pth('M-7 -10c-4 0 -6 3 -6 6l-3 1 3 1c0 3 1 6 3 8c2 5 8 7 13 7c3 0 4 -2 2 -4c-3 -3 -4 -7 -6 -11c-1 -5 -3 -8 -6 -8z', '#DFC082', ink(1.8)) + pth('M-3 1c2 4 5 7 9 9', 'none', 'stroke="#FFF6DF" stroke-width="1.3" stroke-linecap="round" opacity=".7"') + '<circle cx="-8" cy="-6" r="1.3" fill="' + INK + '"/>' + pth('M-1 12v6M4 13v5M-4 18h5M1 18h5', 'none', ink(1.6))]
   };
   const GL_OF = { A:'A', B:'B', D:'D', E:'E', İ:'E', F:'F', H:'H', K:'K', M:'M', N:'N', P:'P', R:'R', S:'S', Ş:'Ş', T:'T', U:'U' };
   const GL_NAMES = [
@@ -211,38 +211,40 @@
   /* the relief: Khepri pushes the sun over the sun boat, Horus and an ankh at the sides, stars above */
   function slArt(G, u) {
     const W = G.c * SL_U, H = G.r * SL_U, k = G.art;
-    let s = '<defs>' + grad('slSt' + u, [[0, '#E9D3A2'], [1, '#C9A46A']], true) + '</defs><g id="slArt' + u + '">';
+    let s = '<defs>' + grad('slSt' + u, [[0, '#F3E1B6'], [0.55, '#DEC083'], [1, '#BF9557']], true) + '<radialGradient id="slSn' + u + '"><stop offset="0" stop-color="#FFFBE0"/><stop offset=".5" stop-color="#F7C242"/><stop offset="1" stop-color="#E48E1A" stop-opacity="0"/></radialGradient></defs><g id="slArt' + u + '">';
     s += '<rect width="' + W + '" height="' + H + '" fill="url(#slSt' + u + ')"/>';
-    s += '<rect x="5" y="5" width="' + (W - 10) + '" height="' + (H - 10) + '" fill="none" stroke="#8E6A3C" stroke-width="3"/>';
-    /* a band of stars on blue */
-    s += '<rect x="9" y="9" width="' + (W - 18) + '" height="34" fill="#1F3F78" stroke="' + INK + '" stroke-width="2"/>';
-    for (let x = 22; x < W - 14; x += 26) s += '<path transform="translate(' + x + ' ' + (26 + ((x / 26) % 2 ? 3 : -3)) + ') scale(.9)" d="M0 -7l2 5 5 0 -4 3 2 6 -5 -4 -5 4 2 -6 -4 -3 5 0z" fill="#F2C53D"/>';
-    /* the winged sun */
-    const cx = W / 2, sy = 66;
+    /* ashlar sandstone relief courses & flanking temple framing */
+    for (let y = 52; y < H - 30; y += 38) s += '<path d="M9 ' + y + 'H' + (W - 9) + '" stroke="#B28A52" stroke-width="1" opacity=".45"/><path d="M9 ' + (y + 1.5) + 'H' + (W - 9) + '" stroke="#FFF6DB" stroke-width=".9" opacity=".35"/>';
+    s += '<rect x="5" y="5" width="' + (W - 10) + '" height="' + (H - 10) + '" fill="none" stroke="#7E572C" stroke-width="3.2"/><rect x="8.5" y="8.5" width="' + (W - 17) + '" height="' + (H - 17) + '" fill="none" stroke="#F8E7BF" stroke-width="1" opacity=".55"/>';
+    /* star vault ceiling band on lapis azure */
+    s += '<rect x="9" y="9" width="' + (W - 18) + '" height="34" fill="#1B3972" stroke="' + INK + '" stroke-width="2"/><rect x="11" y="11" width="' + (W - 22) + '" height="4" fill="#3B64AE" opacity=".45"/>';
+    for (let x = 22; x < W - 14; x += 26) s += '<path transform="translate(' + x + ' ' + (26 + ((x / 26) % 2 ? 3 : -3)) + ') scale(.9)" d="M0 -7l2 5 5 0 -4 3 2 6 -5 -4 -5 4 2 -6 -4 -3 5 0z" fill="#FFD65A"/>';
+    /* polychrome Horus winged sun disk with twin protective uraeus cobras */
+    const cx = W / 2, sy = 67;
     const wl = W * 0.42, wing = sg => 'M' + (cx + sg * 12) + ' ' + (sy - 7) + 'Q' + (cx + sg * 60) + ' ' + (sy - 26) + ' ' + (cx + sg * wl) + ' ' + (sy - 10) + 'Q' + (cx + sg * (wl - 8)) + ' ' + (sy + 6) + ' ' + (cx + sg * (wl - 30)) + ' ' + (sy + 10) + 'Q' + (cx + sg * 50) + ' ' + (sy + 16) + ' ' + (cx + sg * 12) + ' ' + (sy + 7) + 'Z';
-    const fea = sg => [0.3, 0.55, 0.8].map(f => 'M' + (cx + sg * (12 + (wl - 12) * f)) + ' ' + (sy - 14 - 6 * (1 - f) + 8 * f * f) + 'L' + (cx + sg * (12 + (wl - 26) * f)) + ' ' + (sy + 10)).join('');
-    s += [-1, 1].map(sg => pth(wing(sg), '#2BA59A', ink(2)) + pth(fea(sg), 'none', 'stroke="#1E7D74" stroke-width="1.8"') + pth('M' + (cx + sg * 14) + ' ' + (sy - 1) + 'Q' + (cx + sg * 60) + ' ' + (sy - 14) + ' ' + (cx + sg * (wl - 6)) + ' ' + (sy - 6), 'none', 'stroke="#E9C46A" stroke-width="2.2"')).join('');
-    s += '<circle cx="' + cx + '" cy="' + sy + '" r="13" fill="#D9452B" stroke="' + INK + '" stroke-width="2.2"/>';
-    /* the scarab pushing the big sun */
+    const fea = sg => [0.28, 0.48, 0.68, 0.84].map(f => 'M' + (cx + sg * (12 + (wl - 12) * f)) + ' ' + (sy - 14 - 6 * (1 - f) + 8 * f * f) + 'L' + (cx + sg * (12 + (wl - 26) * f)) + ' ' + (sy + 10)).join('');
+    s += [-1, 1].map(sg => pth(wing(sg), '#269B90', ink(2)) + pth(fea(sg), 'none', 'stroke="#155D56" stroke-width="1.8"') + pth('M' + (cx + sg * 14) + ' ' + (sy - 1) + 'Q' + (cx + sg * 60) + ' ' + (sy - 14) + ' ' + (cx + sg * (wl - 6)) + ' ' + (sy - 6), 'none', 'stroke="#F2CC68" stroke-width="2.3"') + pth('M' + (cx + sg * 13) + ' ' + (sy + 6) + 'q' + (sg * 7) + ' 8 ' + (sg * 4) + ' 13q' + (-sg * 3) + ' -2 ' + (-sg * 4) + ' -5z', '#E5B23E', ink(1.4))).join('');
+    s += '<circle cx="' + cx + '" cy="' + sy + '" r="13.5" fill="#D43E26" stroke="' + INK + '" stroke-width="2.2"/><circle cx="' + (cx - 3.5) + '" cy="' + (sy - 3.5) + '" r="4.5" fill="#FF9C72" opacity=".45"/>';
+    /* Khepri sacred scarab pushing the radiant solar disk */
     const by = H * (G.r === 4 ? 0.5 : 0.47);
-    s += '<circle cx="' + cx + '" cy="' + (by - 20) + '" r="30" fill="#F2A81E" stroke="' + INK + '" stroke-width="2.6"/><circle cx="' + cx + '" cy="' + (by - 20) + '" r="20" fill="#FFD24A"/>';
-    s += '<g transform="translate(' + cx + ' ' + (by + 30) + ')">' + pth('M-16 -6c0 -14 32 -14 32 0v8c0 12 -32 12 -32 0z', '#1F5FA8', ink(2.2)) + pth('M0 -12v24M-16 2h32', 'none', 'stroke="#0E2E5E" stroke-width="2"') + pth('M-9 -15c0 -7 18 -7 18 0z', '#1F5FA8', ink(2)) + pth('M-16 -4l-9 -6M-16 4l-10 2M-15 10l-8 7M16 -4l9 -6M16 4l10 2M15 10l8 7', 'none', ink(2.4)) + '</g>';
-    /* the eye of Horus at the left, an ankh at the right */
+    s += '<circle cx="' + cx + '" cy="' + (by - 20) + '" r="42" fill="url(#slSn' + u + ')"/><circle cx="' + cx + '" cy="' + (by - 20) + '" r="29" fill="#F2A81E" stroke="' + INK + '" stroke-width="2.6"/><circle cx="' + cx + '" cy="' + (by - 20) + '" r="19" fill="#FFDC66"/>';
+    s += '<g transform="translate(' + cx + ' ' + (by + 30) + ')">' + pth('M-16 -6c0 -14 32 -14 32 0v8c0 12 -32 12 -32 0z', '#1F5FA8', ink(2.2)) + pth('M-8 -11c5 1 11 1 16 0v18c-5 2-11 2-16 0z', '#2F79CA', 'opacity=".55"') + pth('M0 -12v24M-16 2h32', 'none', 'stroke="#0D2954" stroke-width="2"') + pth('M-9 -15c0 -7 18 -7 18 0z', '#1F5FA8', ink(2)) + pth('M-16 -4l-9 -6M-16 4l-10 2M-15 10l-8 7M16 -4l9 -6M16 4l10 2M15 10l8 7', 'none', ink(2.4)) + '</g>';
+    /* Wedjat Eye of Horus on left, gilded Ankh of life on right */
     const hx = W * 0.25, hy = H * (G.r === 4 ? 0.72 : 0.66);
-    s += '<g transform="translate(' + hx + ' ' + hy + ')">' + tpDbl('M-24 -15q24 -13 50 -1', '#1F3F78', 4) + pth('M-24 0q24 -19 48 0q-24 14 -48 0z', '#FBF3DF', ink(2.2)) + '<circle cx="1" cy="-1.5" r="6.5" fill="#1F3F78" stroke="' + INK + '" stroke-width="1.6"/>' + tpDbl('M24 0h13M-4 9v16M7 9q6 11 15 11q6 0 6 -6q0 -4 -4 -4', '#1F3F78', 3) + '</g>';
+    s += '<g transform="translate(' + hx + ' ' + hy + ')">' + tpDbl('M-24 -15q24 -13 50 -1', '#1F3F78', 4) + pth('M-24 0q24 -19 48 0q-24 14 -48 0z', '#FFF8E6', ink(2.2)) + '<circle cx="1" cy="-1.5" r="6.8" fill="#1F3F78" stroke="' + INK + '" stroke-width="1.6"/><circle cx="-1" cy="-3" r="1.8" fill="#B8D4F8"/>' + tpDbl('M24 0h13M-4 9v16M7 9q6 11 15 11q6 0 6 -6q0 -4 -4 -4', '#1F3F78', 3) + '</g>';
     const ax = W * 0.83, ay = H - 76;
-    s += '<g transform="translate(' + ax + ' ' + ay + ')">' + tpDbl('M0 -8c-9 0 -9 -20 0 -20s9 20 0 20zM-12 -6h24M0 -8v52', '#D9A43A', 5) + '</g>';
-    /* the sun boat on the river */
+    s += '<g transform="translate(' + ax + ' ' + ay + ')">' + tpDbl('M0 -8c-9 0 -9 -20 0 -20s9 20 0 20zM-12 -6h24M0 -8v52', '#DFAB38', 5) + pth('M-8 -6h16', 'none', 'stroke="#FFF6CA" stroke-width="1.4" stroke-linecap="round"') + '</g>';
+    /* the sun boat gliding across rippled Nile blue */
     const ry = H - 26;
-    s += '<rect x="9" y="' + (ry - 4) + '" width="' + (W - 18) + '" height="' + (H - ry - 5) + '" fill="#4F8FC9"/>';
-    let wv = ''; for (let x = 12; x < W - 14; x += 14) wv += 'M' + x + ' ' + (ry + 6) + 'l4 -4 4 4 4 -4'; s += pth(wv, 'none', 'stroke="#DCEBF7" stroke-width="2" stroke-linecap="round"');
-    s += pth('M' + (cx - 70) + ' ' + (ry - 16) + 'c10 14 130 14 140 0l-8 14h-124z', '#8E5A33', ink(2.2)) + pth('M' + (cx - 70) + ' ' + (ry - 16) + 'l-6 -10M' + (cx + 70) + ' ' + (ry - 16) + 'l6 -10', 'none', ink(2.6));
-    s += '<rect x="' + (cx - 16) + '" y="' + (ry - 34) + '" width="32" height="20" fill="#B7412E" stroke="' + INK + '" stroke-width="2"/>';
-    /* hieroglyph columns at both sides */
+    s += '<rect x="9" y="' + (ry - 4) + '" width="' + (W - 18) + '" height="' + (H - ry - 5) + '" fill="#3D7DB9"/><rect x="9" y="' + (ry - 4) + '" width="' + (W - 18) + '" height="4" fill="#82BCE9" opacity=".45"/>';
+    let wv = ''; for (let x = 12; x < W - 14; x += 14) wv += 'M' + x + ' ' + (ry + 6) + 'l4 -4 4 4 4 -4'; s += pth(wv, 'none', 'stroke="#E3F2FC" stroke-width="2" stroke-linecap="round"');
+    s += pth('M' + (cx - 72) + ' ' + (ry - 16) + 'c10 14 134 14 144 0l-9 14h-126z', '#9E663A', ink(2.2)) + pth('M' + (cx - 60) + ' ' + (ry - 10) + 'h120', 'none', 'stroke="#E9C46A" stroke-width="1.6"') + pth('M' + (cx - 72) + ' ' + (ry - 16) + 'l-8 -11M' + (cx + 72) + ' ' + (ry - 16) + 'l8 -11', 'none', ink(2.6));
+    s += '<rect x="' + (cx - 17) + '" y="' + (ry - 35) + '" width="34" height="21" rx="2" fill="#BF432E" stroke="' + INK + '" stroke-width="2"/><path d="M' + (cx - 21) + ' ' + (ry - 35) + 'h42l-4 -5h-34z" fill="#D9A43A" stroke="' + INK + '" stroke-width="1.6"/>';
+    /* hieroglyph columns flanking both margins */
     const col = (x, y0, ks) => ks.map((g, i) => '<g transform="translate(' + x + ' ' + (y0 + i * 36) + ') scale(.72)">' + GL_SIGN[g][2]() + '</g>').join('');
     const nCol = G.r === 4 ? 4 : 2, y0 = 112;
     s += col(W * 0.07, y0 + 8, ['N', 'R', 'A', 'M'].slice(0, nCol)) + col(W * 0.93, y0 + 8, ['M', 'U', 'T', 'S'].slice(0, nCol));
-    if (k) s += pth('M' + (W * 0.3) + ' ' + (H - 50) + 'q8 -30 2 -60M' + (W * 0.7) + ' ' + (H - 50) + 'q-8 -30 -2 -60', 'none', 'stroke="#2BA59A" stroke-width="4" stroke-linecap="round" opacity=".8"');
+    if (k) s += pth('M' + (W * 0.3) + ' ' + (H - 50) + 'q8 -30 2 -60M' + (W * 0.7) + ' ' + (H - 50) + 'q-8 -30 -2 -60', 'none', 'stroke="#269B90" stroke-width="4" stroke-linecap="round" opacity=".82"');
     return s + '</g>';
   }
   TPK.slide = {
@@ -265,7 +267,7 @@
       let s = '<div class="slwrap"><div class="slbd" id="slBd" style="aspect-ratio:' + G.c + '/' + G.r + '"><svg class="slart" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true">' + slArt(G, u) + '</svg>';
       for (let t = 1; t < N; t++) {
         const g = t - 1, gx = (g % G.c) * SL_U, gy = Math.floor(g / G.c) * SL_U;
-        s += '<button type="button" class="slt" data-tps="' + t + '" aria-label="Taş ' + t + '" style="width:' + (100 / G.c) + '%;height:' + (100 / G.r) + '%"><svg viewBox="' + gx + ' ' + gy + ' ' + SL_U + ' ' + SL_U + '" aria-hidden="true"><use href="#slArt' + u + '"/><rect x="' + (gx + 1.5) + '" y="' + (gy + 1.5) + '" width="' + (SL_U - 3) + '" height="' + (SL_U - 3) + '" rx="5" fill="none" stroke="' + INK + '" stroke-width="3"/><path d="M' + (gx + 5) + ' ' + (gy + SL_U - 5) + 'V' + (gy + 5) + 'H' + (gx + SL_U - 5) + '" fill="none" stroke="#FFF4D6" stroke-width="2.4" opacity=".7"/></svg><i>' + t + '</i></button>';
+        s += '<button type="button" class="slt" data-tps="' + t + '" aria-label="Taş ' + t + '" style="width:' + (100 / G.c) + '%;height:' + (100 / G.r) + '%"><svg viewBox="' + gx + ' ' + gy + ' ' + SL_U + ' ' + SL_U + '" aria-hidden="true"><use href="#slArt' + u + '"/><rect x="' + (gx + 1.5) + '" y="' + (gy + 1.5) + '" width="' + (SL_U - 3) + '" height="' + (SL_U - 3) + '" rx="6" fill="none" stroke="' + INK + '" stroke-width="3"/><path d="M' + (gx + 5) + ' ' + (gy + SL_U - 5) + 'V' + (gy + 5) + 'H' + (gx + SL_U - 5) + '" fill="none" stroke="#FFF9E4" stroke-width="2.6" opacity=".72"/><path d="M' + (gx + 6) + ' ' + (gy + SL_U - 4.5) + 'H' + (gx + SL_U - 4.5) + 'V' + (gy + 6) + '" fill="none" stroke="#6E4A24" stroke-width="2.2" opacity=".45"/></svg><i>' + t + '</i></button>';
       }
       s += '</div><div class="slpv"><small>Resim böyle olmalı</small><svg viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true"><use href="#slArt' + u + '"/></svg></div></div>';
       return s;
@@ -346,31 +348,42 @@
     },
     goal:G => 'Teraziyi <b>dengele</b>: taşa dokun, kefeye konsun.' + (G.both ? ' Taş <b>sağ kefe → sol kefe → masa</b> diye gezer.' : ' Bir daha dokun: masaya döner.') + (G.all ? ' <b>Bütün taşlar</b> terazide olmalı.' : ''),
     html(G) {
-      let s = '<div class="scwrap"><svg class="scsvg" viewBox="0 0 360 270" role="img" aria-label="Terazi"><defs>' + grad('scBz' + PZ.uid, [[0, '#F7D57A'], [0.5, '#D9A43A'], [1, '#9C6A2A']], true) + '</defs>';
-      s += '<ellipse cx="180" cy="256" rx="120" ry="10" fill="#2B1D14" opacity=".14"/>';
-      s += '<rect x="142" y="242" width="76" height="14" rx="4" fill="#6E4425" stroke="' + INK + '" stroke-width="2.2"/><rect x="150" y="232" width="60" height="14" rx="4" fill="#8E5A33" stroke="' + INK + '" stroke-width="2.4"/><rect x="171" y="64" width="18" height="170" rx="4" fill="url(#scBz' + PZ.uid + ')" stroke="' + INK + '" stroke-width="2.4"/>';
-      s += pth('M162 84q18-10 36 0l-5-16h-26Z', '#2BA59A', ink(2)) + '<rect x="168" y="84" width="24" height="5" rx="2" fill="#D9A43A" stroke="' + INK + '" stroke-width="1.6"/>';
-      s += pth('M180 22c-10 6 -12 26 -4 44h8c8 -18 6 -38 -4 -44z', '#FBF3DF', ink(2)) + pth('M180 26v38M174 36l6 5M186 38l-6 5M173 46l7 5M187 48l-7 5', 'none', 'stroke="#C9B38A" stroke-width="1.4" stroke-linecap="round"');
-      s += '<g id="scBeam" class="scbeam"><rect x="56" y="58" width="248" height="11" rx="5.5" fill="url(#scBz' + PZ.uid + ')" stroke="' + INK + '" stroke-width="2.4"/><circle cx="180" cy="63.5" r="7" fill="#B7412E" stroke="' + INK + '" stroke-width="2"/>' + pth('M168 75l12 -10 12 10', 'none', ink(2.2)) + '</g>';
+      const u = PZ.uid;
+      let s = '<div class="scwrap"><svg class="scsvg" viewBox="0 0 360 270" role="img" aria-label="Terazi"><defs>' +
+        grad('scBz' + u, [[0, '#FFF1B4'], [0.45, '#DFAB38'], [1, '#8C581D']], true) +
+        grad('scSt' + u, [[0, '#787168'], [0.55, '#524C44'], [1, '#322D28']], true) +
+        grad('scWa' + u, [[0, '#F5E6C2'], [0.6, '#E8CF9C'], [1, '#D5B272']], true) +
+        '<radialGradient id="scAu' + u + '"><stop offset="0" stop-color="#FFF7D0" stop-opacity=".75"/><stop offset=".6" stop-color="#F2B83A" stop-opacity=".2"/><stop offset="1" stop-color="#F2B83A" stop-opacity="0"/></radialGradient></defs>';
+      /* temple alcove backdrop with lotus side pillars and glowing Maat sanctuary */
+      s += '<rect x="4" y="4" width="352" height="262" rx="14" fill="url(#scWa' + u + ')" stroke="' + INK + '" stroke-width="2.4"/>';
+      s += '<path d="M56 262V72q124-48 248 0v190z" fill="#EAD4A2" stroke="#B69156" stroke-width="1.6"/>';
+      s += '<rect x="18" y="28" width="22" height="232" rx="3" fill="#DEC086" stroke="' + INK + '" stroke-width="1.8"/><rect x="320" y="28" width="22" height="232" rx="3" fill="#DEC086" stroke="' + INK + '" stroke-width="1.8"/>';
+      s += '<path d="M13 28q16-10 32 0zM315 28q16-10 32 0z" fill="#2BA59A" stroke="' + INK + '" stroke-width="1.8"/>';
+      s += '<circle cx="180" cy="46" r="52" fill="url(#scAu' + u + ')"/>';
+      s += '<ellipse cx="180" cy="254" rx="124" ry="9.5" fill="#2B1D14" opacity=".18"/>';
+      s += '<rect x="140" y="240" width="80" height="15" rx="4" fill="#6E4425" stroke="' + INK + '" stroke-width="2.2"/><rect x="148" y="230" width="64" height="14" rx="4" fill="#8E5A33" stroke="' + INK + '" stroke-width="2.4"/><rect x="171" y="64" width="18" height="168" rx="4" fill="url(#scBz' + u + ')" stroke="' + INK + '" stroke-width="2.4"/>';
+      s += pth('M160 85q20-11 40 0l-6-17h-28Z', '#2BA59A', ink(2)) + '<rect x="167" y="85" width="26" height="5" rx="2" fill="#E6B64E" stroke="' + INK + '" stroke-width="1.6"/>';
+      s += pth('M180 20c-10 6 -12 27 -4 45h8c8 -18 6 -39 -4 -45z', '#FFFDF4', ink(2)) + pth('M180 24v39M174 35l6 5M186 37l-6 5M173 46l7 5M187 48l-7 5', 'none', 'stroke="#C9B38A" stroke-width="1.4" stroke-linecap="round"');
+      s += '<g id="scBeam" class="scbeam"><rect x="52" y="58" width="256" height="11" rx="5.5" fill="url(#scBz' + u + ')" stroke="' + INK + '" stroke-width="2.4"/><path d="M58 61.5h244" stroke="#FFF8DC" stroke-width="1.4" opacity=".6"/><circle cx="180" cy="63.5" r="7.5" fill="#B7412E" stroke="' + INK + '" stroke-width="2"/><circle cx="180" cy="63.5" r="2.6" fill="#FFE07A"/>' + pth('M168 75l12 -10 12 10', 'none', ink(2.2)) + '</g>';
       ['L', 'R'].forEach(sd => {
-        s += '<g id="scPan' + sd + '" class="scpan"><path d="M0 0L-54 74M0 0L54 74" stroke="' + INK + '" stroke-width="1.8"/><circle r="5" fill="#D9A43A" stroke="' + INK + '" stroke-width="2"/><path d="M-64 74h128c-7 22 -114 22 -128 0z" fill="url(#scBz' + PZ.uid + ')" stroke="' + INK + '" stroke-width="2.4"/><g class="scin" id="scIn' + sd + '"></g></g>';
+        s += '<g id="scPan' + sd + '" class="scpan"><path d="M0 0L-56 74M0 0L56 74M0 0V74" stroke="' + INK + '" stroke-width="1.7" opacity=".8"/><circle r="5.5" fill="#E6B64E" stroke="' + INK + '" stroke-width="2"/><path d="M-65 74h130c-7 23 -116 23 -130 0z" fill="url(#scBz' + u + ')" stroke="' + INK + '" stroke-width="2.4"/><path d="M-54 78h108" stroke="#FFF6CA" stroke-width="1.3" opacity=".65"/><g class="scin" id="scIn' + sd + '"></g></g>';
       });
-      s += '<text x="64" y="30" class="sctot" id="scTL"></text><text x="296" y="30" class="sctot" id="scTR" text-anchor="end"></text>';
+      s += '<text x="54" y="28" class="sctot" id="scTL"></text><text x="306" y="28" class="sctot" id="scTR" text-anchor="end"></text>';
       s += '</svg></div><div class="sctable" id="scTable" role="group" aria-label="Masadaki taşlar"></div>';
       return s;
     },
     stone(w, x, y, k, on) {
-      const r = 9 + Math.min(5, w * 0.4), rw = (r * 0.78).toFixed(1), ry = (r * 0.95).toFixed(1), rt = (r * 1.25).toFixed(1);
-      return '<g class="scst' + (on ? ' on' : '') + '" transform="translate(' + x + ' ' + y + ')"' + (k != null ? ' data-tpw="' + k + '" role="button" tabindex="0" aria-label="' + w + ' deben taşı: başka yere koy"' : '') + '><path d="M' + (-r) + ' 0L' + (-rw) + ' ' + (-ry) + 'Q0 ' + (-rt) + ' ' + rw + ' ' + (-ry) + 'L' + r + ' 0Z" fill="#5A554E" stroke="' + INK + '" stroke-width="2"/><path d="M' + (-r * 0.78).toFixed(1) + ' ' + (-r * 0.25).toFixed(1) + 'H' + (r * 0.78).toFixed(1) + '" stroke="#D9A43A" stroke-width="1.3" opacity=".8"/><path d="M' + (-r * 0.56).toFixed(1) + ' ' + (-r * 0.68).toFixed(1) + 'Q0 ' + (-r * 0.96).toFixed(1) + ' ' + (r * 0.44).toFixed(1) + ' ' + (-r * 0.74).toFixed(1) + '" stroke="#A9A296" stroke-width="1.6" fill="none" stroke-linecap="round"/><text y="-3.5" text-anchor="middle" class="scnum">' + w + '</text></g>';
+      const r = 9.5 + Math.min(5.2, w * 0.4), rw = (r * 0.78).toFixed(1), ry = (r * 0.96).toFixed(1), rt = (r * 1.28).toFixed(1);
+      return '<g class="scst' + (on ? ' on' : '') + '" transform="translate(' + x + ' ' + y + ')"' + (k != null ? ' data-tpw="' + k + '" role="button" tabindex="0" aria-label="' + w + ' deben taşı: başka yere koy"' : '') + '><path d="M' + (-r) + ' 0L' + (-rw) + ' ' + (-ry) + 'Q0 ' + (-rt) + ' ' + rw + ' ' + (-ry) + 'L' + r + ' 0Z" fill="#544E46" stroke="' + INK + '" stroke-width="2"/><path d="M' + (-r * 0.76).toFixed(1) + ' -1.5L' + (-r * 0.56).toFixed(1) + ' ' + (-r * 0.85).toFixed(1) + 'Q0 ' + (-r * 1.12).toFixed(1) + ' ' + (r * 0.4).toFixed(1) + ' ' + (-r * 0.9).toFixed(1) + '" fill="none" stroke="#9D968A" stroke-width="1.5" stroke-linecap="round"/><path d="M' + (-r * 0.8).toFixed(1) + ' ' + (-r * 0.25).toFixed(1) + 'H' + (r * 0.8).toFixed(1) + '" stroke="#D9A43A" stroke-width="1.4" opacity=".9"/><text y="-3.5" text-anchor="middle" class="scnum">' + w + '</text></g>';
     },
     gift(gi, wt, x, y) {
       const c = SC_GIFT[gi][1];
       let g = '<g transform="translate(' + x + ' ' + y + ') scale(1.3)">';
-      if (gi === 4) g += pth('M0 2c-14 -8 -14 -22 -6 -24c4 -1 6 2 6 5c0 -3 2 -6 6 -5c8 2 8 16 -6 24z', c, ink(2));
-      else if (gi === 1) g += pth('M-14 -20q14 26 28 0', 'none', 'stroke="' + INK + '" stroke-width="5" stroke-linecap="round"') + pth('M-14 -20q14 26 28 0', 'none', 'stroke="' + c + '" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 4"') + '<circle cy="-6" r="6" fill="' + c + '" stroke="' + INK + '" stroke-width="2"/>';
-      else if (gi === 2) g += pth('M-14 -10h28c0 10 -6 12 -14 12s-14 -2 -14 -12z', c, ink(2)) + pth('M-4 -12q-4 -8 2 -12M4 -12q4 -8 -2 -14', 'none', 'stroke="#8E8A80" stroke-width="2" stroke-linecap="round"');
-      else g += pth('M-10 0c-6 -6 -6 -18 0 -22h20c6 4 6 16 0 22z', c, ink(2)) + '<rect x="-7" y="-27" width="14" height="6" rx="2" fill="' + c + '" stroke="' + INK + '" stroke-width="1.8"/>';
-      return g + '<rect x="-11" y="-' + (gi === 4 ? 14 : 16) + '" width="22" height="13" rx="4" fill="#FBF3DF" stroke="' + INK + '" stroke-width="1.4"/><text y="-' + (gi === 4 ? 4.5 : 6.5) + '" text-anchor="middle" class="scgw">' + wt + '</text></g>';
+      if (gi === 4) g += pth('M0 -2c-14 -8 -14 -22 -6 -24c4 -1 6 2 6 5c0 -3 2 -6 6 -5c8 2 8 16 -6 24z', c, ink(2)) + pth('M-5 -19c1 -3 3 -4 4 -2', 'none', 'stroke="#FFB4A2" stroke-width="1.4" stroke-linecap="round"');
+      else if (gi === 1) g += '<g transform="translate(0 -7)">' + pth('M-13 -21q13 18 26 0', 'none', 'stroke="' + INK + '" stroke-width="5" stroke-linecap="round"') + pth('M-13 -21q13 18 26 0', 'none', 'stroke="' + c + '" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 4"') + '<circle cy="-10" r="5.8" fill="' + c + '" stroke="' + INK + '" stroke-width="2"/><circle cx="-1.4" cy="-11.4" r="1.4" fill="#A6D4FA"/></g>';
+      else if (gi === 2) g += pth('M-14 -14h28c0 10 -6 12 -14 12s-14 -2 -14 -12z', c, ink(2)) + pth('M-11 -11h22', 'none', 'stroke="#E9C46A" stroke-width="1.4"') + pth('M-4 -16q-4 -8 2 -12M4 -16q4 -8 -2 -14', 'none', 'stroke="#9E978B" stroke-width="2" stroke-linecap="round"');
+      else g += pth('M-10 -2c-6 -6 -6 -18 0 -22h20c6 4 6 16 0 22z', c, ink(2)) + '<rect x="-7" y="-29" width="14" height="6" rx="2" fill="' + c + '" stroke="' + INK + '" stroke-width="1.8"/><path d="M-8 -18v10" stroke="#FFF4D0" stroke-width="1.5" stroke-linecap="round" opacity=".6"/>';
+      return g + '<rect x="-11" y="-11" width="22" height="12" rx="4" fill="#FFF7E2" stroke="' + INK + '" stroke-width="1.4"/><text y="-2" text-anchor="middle" class="scgw">' + wt + '</text></g>';
     },
     draw(G, now) {
       const L = scSum(G, G.a, 2) + G.W, R = scSum(G, G.a, 1), d = L - R, ang = -Math.max(-13, Math.min(13, d * 2.2)), rad = ang * Math.PI / 180;
@@ -430,7 +443,7 @@
     { n:'Sopdet (Sirius)', s:[[0.0, -0.1], [-0.3, -0.5], [0.28, -0.6], [-0.08, 0.32], [-0.5, 0.62], [0.42, 0.5], [0.66, -0.12]], l:[[0, 1], [0, 2], [0, 3], [3, 4], [3, 5], [0, 6]] }
   ];
   const ST_C = 170, ST_R0 = 36, ST_R1 = 160;
-  const stStar = (r, big, c) => '<path d="M0 ' + (-r) + 'L' + (r * 0.29) + ' ' + (-r * 0.36) + 'L' + r + ' ' + (-r * 0.31) + 'L' + (r * 0.47) + ' ' + (r * 0.15) + 'L' + (r * 0.59) + ' ' + (r * 0.81) + 'L0 ' + (r * 0.45) + 'L' + (-r * 0.59) + ' ' + (r * 0.81) + 'L' + (-r * 0.47) + ' ' + (r * 0.15) + 'L' + (-r) + ' ' + (-r * 0.31) + 'L' + (-r * 0.29) + ' ' + (-r * 0.36) + 'Z" fill="' + (c || (big ? '#FFD24A' : '#C9B37A')) + '"' + (big ? ' stroke="' + INK + '" stroke-width="1.4"' : ' opacity=".65"') + '/>';
+  const stStar = (r, big, c) => '<path d="M0 ' + (-r) + 'L' + (r * 0.29) + ' ' + (-r * 0.36) + 'L' + r + ' ' + (-r * 0.31) + 'L' + (r * 0.47) + ' ' + (r * 0.15) + 'L' + (r * 0.59) + ' ' + (r * 0.81) + 'L0 ' + (r * 0.45) + 'L' + (-r * 0.59) + ' ' + (r * 0.81) + 'L' + (-r * 0.47) + ' ' + (r * 0.15) + 'L' + (-r) + ' ' + (-r * 0.31) + 'L' + (-r * 0.29) + ' ' + (-r * 0.36) + 'Z" fill="' + (c || (big ? '#FFE072' : '#DFC484')) + '"' + (big ? ' stroke="' + INK + '" stroke-width="1.3"' : ' opacity=".7"') + '/>';
   /* tapping ring i turns these rings one step */
   function stLinks(G, i) { if (G.link === 0) return [i]; if (G.link === 1) return i < G.k - 1 ? [i, i + 1] : [i]; return [i, (i + 1) % G.k]; }
   function stApply(G, o, i, back) { const n = o.slice(); stLinks(G, i).forEach(j => { n[j] = (n[j] + (back ? ST_P - 1 : 1)) % ST_P; }); return n; }
@@ -471,26 +484,31 @@
     goal:G => 'Halkalara dokun, bir adım dönsünler. Parlak yıldızlar <b>altın halkaların</b> içine otursun: ' + esc(G.con.n) + '.' + (G.link ? ' <b>Zincirli</b> halkalar birlikte döner.' : ''),
     html(G) {
       const u = PZ.uid;
-      let s = '<svg class="stsvg" viewBox="0 0 340 340" role="img" aria-label="Yıldız tavanı: ' + esc(G.con.n) + '"><defs><radialGradient id="stSky' + u + '"><stop offset="0" stop-color="#2E4C92"/><stop offset="1" stop-color="#0F1D45"/></radialGradient></defs>';
-      s += '<rect width="340" height="340" rx="16" fill="#C9A46A"/><rect x="5" y="5" width="330" height="330" rx="13" fill="none" stroke="#8E6A3C" stroke-width="2.5"/>';
-      s += '<circle cx="' + ST_C + '" cy="' + ST_C + '" r="' + (ST_R1 + 6) + '" fill="#E9C46A" stroke="' + INK + '" stroke-width="3"/><circle cx="' + ST_C + '" cy="' + ST_C + '" r="' + (ST_R1 + 2) + '" fill="url(#stSky' + u + ')"/>';
+      let s = '<svg class="stsvg" viewBox="0 0 340 340" role="img" aria-label="Yıldız tavanı: ' + esc(G.con.n) + '"><defs>' +
+        grad('stCff' + u, [[0, '#DFBF86'], [0.55, '#C89E5C'], [1, '#A4783C']], true) +
+        grad('stGld' + u, [[0, '#FFF1B4'], [0.5, '#E2AC38'], [1, '#98631E']], true) +
+        '<radialGradient id="stSky' + u + '"><stop offset="0" stop-color="#284A96"/><stop offset=".6" stop-color="#172A61"/><stop offset="1" stop-color="#0B1538"/></radialGradient></defs>';
+      /* carved astronomical coffer frame with corner zodiac stars & lapis trim */
+      s += '<rect width="340" height="340" rx="18" fill="url(#stCff' + u + ')" stroke="' + INK + '" stroke-width="2.5"/><rect x="6" y="6" width="328" height="328" rx="14" fill="none" stroke="#7E572C" stroke-width="2"/>';
+      [[24, 24], [316, 24], [24, 316], [316, 316]].forEach(([cx0, cy0]) => {
+        s += '<circle cx="' + cx0 + '" cy="' + cy0 + '" r="10" fill="#1B326A" stroke="' + INK + '" stroke-width="1.6"/><g transform="translate(' + cx0 + ' ' + cy0 + ')">' + stStar(6, true, '#FFE072') + '</g>';
+      });
+      s += '<circle cx="' + ST_C + '" cy="' + ST_C + '" r="' + (ST_R1 + 7) + '" fill="url(#stGld' + u + ')" stroke="' + INK + '" stroke-width="3"/><circle cx="' + ST_C + '" cy="' + ST_C + '" r="' + (ST_R1 + 2) + '" fill="url(#stSky' + u + ')"/>';
+      s += '<ellipse cx="' + ST_C + '" cy="' + ST_C + '" rx="146" ry="52" transform="rotate(-32 ' + ST_C + ' ' + ST_C + ')" fill="#6C97E8" opacity=".12"/>';
       for (let i = G.k - 1; i >= 0; i--) {
-        const r0 = ST_R0 + G.band * i, r1 = r0 + G.band, c = i % 2 ? '#1B2C63' : '#22397A';
+        const r0 = ST_R0 + G.band * i, r1 = r0 + G.band, c = i % 2 ? '#152556' : '#1E3473';
         s += '<g class="stg" id="stR' + i + '" data-tpr="' + i + '" role="button" tabindex="0" aria-label="' + (i + 1) + '. halka: döndür" style="transform:rotate(' + G.ang[i] + 'deg)">';
-        s += '<path d="M' + (ST_C + r1) + ' ' + ST_C + 'A' + r1 + ' ' + r1 + ' 0 1 0 ' + (ST_C - r1) + ' ' + ST_C + 'A' + r1 + ' ' + r1 + ' 0 1 0 ' + (ST_C + r1) + ' ' + ST_C + 'ZM' + (ST_C + r0) + ' ' + ST_C + 'A' + r0 + ' ' + r0 + ' 0 1 1 ' + (ST_C - r0) + ' ' + ST_C + 'A' + r0 + ' ' + r0 + ' 0 1 1 ' + (ST_C + r0) + ' ' + ST_C + 'Z" fill="' + c + '" fill-rule="evenodd" stroke="#D9A43A" stroke-width="2"/>';
-        /* little notches so the turning shows */
-        for (let j = 0; j < ST_P; j++) { const a = j * Math.PI / 4 + Math.PI / 8; s += '<circle cx="' + (ST_C + Math.cos(a) * (r1 - 4)).toFixed(1) + '" cy="' + (ST_C + Math.sin(a) * (r1 - 4)).toFixed(1) + '" r="1.6" fill="#D9A43A" opacity=".7"/>'; }
+        s += '<path d="M' + (ST_C + r1) + ' ' + ST_C + 'A' + r1 + ' ' + r1 + ' 0 1 0 ' + (ST_C - r1) + ' ' + ST_C + 'A' + r1 + ' ' + r1 + ' 0 1 0 ' + (ST_C + r1) + ' ' + ST_C + 'ZM' + (ST_C + r0) + ' ' + ST_C + 'A' + r0 + ' ' + r0 + ' 0 1 1 ' + (ST_C - r0) + ' ' + ST_C + 'A' + r0 + ' ' + r0 + ' 0 1 1 ' + (ST_C + r0) + ' ' + ST_C + 'Z" fill="' + c + '" fill-rule="evenodd" stroke="#E2B042" stroke-width="2.1"/>';
+        for (let j = 0; j < ST_P; j++) { const a = j * Math.PI / 4 + Math.PI / 8; s += '<circle cx="' + (ST_C + Math.cos(a) * (r1 - 4.5)).toFixed(1) + '" cy="' + (ST_C + Math.sin(a) * (r1 - 4.5)).toFixed(1) + '" r="1.8" fill="#FFE072" opacity=".75"/>'; }
         G.dec.filter(d => d.ring === i).forEach((d, di) => { s += '<g class="st-tw" style="animation-delay:' + ((di * 0.45 + i * 0.3) % 2).toFixed(2) + 's" transform="translate(' + (ST_C + Math.cos(d.a) * d.r).toFixed(1) + ' ' + (ST_C + Math.sin(d.a) * d.r).toFixed(1) + ')">' + stStar(d.sz, false) + '</g>'; });
-        G.stars.forEach(st => { if (st.ring === i) s += '<g class="stbig" transform="translate(' + (ST_C + Math.cos(st.a) * st.r).toFixed(1) + ' ' + (ST_C + Math.sin(st.a) * st.r).toFixed(1) + ')"><circle r="10" fill="#FFE9A0" opacity=".25"/>' + stStar(7.5, true) + '</g>'; });
+        G.stars.forEach(st => { if (st.ring === i) s += '<g class="stbig" transform="translate(' + (ST_C + Math.cos(st.a) * st.r).toFixed(1) + ' ' + (ST_C + Math.sin(st.a) * st.r).toFixed(1) + ')"><circle r="11" fill="#FFE9A0" opacity=".28"/><circle r="5.5" fill="#FFF8DA" opacity=".35"/>' + stStar(8, true) + '</g>'; });
         s += '</g>';
       }
-      /* the hub: Nut's sun */
-      s += '<circle cx="' + ST_C + '" cy="' + ST_C + '" r="' + (ST_R0 - 2) + '" fill="#F2A81E" stroke="' + INK + '" stroke-width="2.4"/><circle cx="' + ST_C + '" cy="' + ST_C + '" r="' + (ST_R0 - 12) + '" fill="#FFD24A"/>';
-      /* the target: gold rings where the bright stars must sit, and the constellation lines */
+      /* central solar hub of sky goddess Nut */
+      s += '<circle cx="' + ST_C + '" cy="' + ST_C + '" r="' + (ST_R0 - 2) + '" fill="url(#stGld' + u + ')" stroke="' + INK + '" stroke-width="2.4"/><circle cx="' + ST_C + '" cy="' + ST_C + '" r="' + (ST_R0 - 11) + '" fill="#FFF3B8" stroke="#98631E" stroke-width="1.4"/><circle cx="' + ST_C + '" cy="' + ST_C + '" r="6" fill="#2BA59A" stroke="' + INK + '" stroke-width="1.3"/>';
       const P = st => [(ST_C + Math.cos(st.a) * st.r).toFixed(1), (ST_C + Math.sin(st.a) * st.r).toFixed(1)];
       s += '<g class="stgoal" pointer-events="none">' + G.con.l.map(([a, b]) => { const p = P(G.stars[a]), q = P(G.stars[b]); return '<path d="M' + p.join(' ') + 'L' + q.join(' ') + '"/>'; }).join('');
-      s += G.stars.map(st => { const p = P(st); return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="11"/>'; }).join('') + '</g>';
-      /* chains between rings that turn together */
+      s += G.stars.map(st => { const p = P(st); return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="11.5"/>'; }).join('') + '</g>';
       if (G.link) for (let i = 0; i < G.k; i++) { const ls = stLinks(G, i); if (ls.length < 2) continue; const j = ls[1], ra = ST_R0 + G.band * (i + 0.5), rb = ST_R0 + G.band * (j + 0.5), a = Math.PI / 2 + (j < i ? 0.32 : 0) + i * 0.05; s += '<g class="stchain" pointer-events="none">' + tpDbl('M' + (ST_C + Math.cos(a) * ra).toFixed(1) + ' ' + (ST_C + Math.sin(a) * ra).toFixed(1) + 'L' + (ST_C + Math.cos(a) * rb).toFixed(1) + ' ' + (ST_C + Math.sin(a) * rb).toFixed(1), '#E9C46A', 3) + '<circle cx="' + (ST_C + Math.cos(a) * ra).toFixed(1) + '" cy="' + (ST_C + Math.sin(a) * ra).toFixed(1) + '" r="4" fill="#E9C46A" stroke="' + INK + '" stroke-width="1.6"/><circle cx="' + (ST_C + Math.cos(a) * rb).toFixed(1) + '" cy="' + (ST_C + Math.sin(a) * rb).toFixed(1) + '" r="4" fill="#E9C46A" stroke="' + INK + '" stroke-width="1.6"/></g>'; }
       return s + '</svg>';
     },

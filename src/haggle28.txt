@@ -409,11 +409,12 @@
   /* v40: the merchant as a live drawn character (CH40): his face shows the tell, he reacts to every answer */
   function hg33(st, ev, first) {
     const who = st.o.who != null ? st.o.who : st.ci;
-    if (!CH40.has(who)) return false;
+    const has = CH40.has(who) || (typeof CH3D !== 'undefined' && CH3D.has(who));
+    if (!has) return false;
     const bust = $('#hgBust');
     if (!PZ.c40 || !PZ.c40.alive) {
       if (!first && !PZ.c40) return false;
-      PZ.c40 = CH40.stage(bust, who, { mood:st.mood, tell:st.tell, frame:'bust' });
+      PZ.c40 = (typeof CH3D !== 'undefined' && CH3D.mountStage) ? CH3D.mountStage(bust, who, { mood:st.mood, tell:st.tell, frame:'bust' }) : CH40.stage(bust, who, { mood:st.mood, tell:st.tell, frame:'bust' });
       if (!PZ.c40) return false;
       try { H3.push(PZ.c40); } catch (e) {}
       return true;
