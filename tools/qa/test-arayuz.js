@@ -299,6 +299,22 @@ async function newGame(p, meta) {
     await q2.evaluate(() => document.querySelector('[data-act="cont"]').click()); await W(500); await settle(q2);
     const after = await q2.evaluate(() => ({ d:window.__nil.S.day, c:window.__nil.S.city, h:window.__nil.fn.hull(), cash:window.__nil.S.cash }));
     ok(JSON.stringify(before) === JSON.stringify(after), 'save/reload keeps day, city, hull, cash ' + JSON.stringify(after));
+    const restart = await q2.evaluate(() => {
+      const escape = () => document.dispatchEvent(new KeyboardEvent('keydown', { key:'Escape' }));
+      const button = () => document.querySelector('#sheet [data-act="newAsk"]');
+      const state = () => window.__nil.fn.state().sheet;
+      escape();
+      button().click();
+      escape();
+      escape();
+      button().click();
+      const prompted = state() === 'menu' && /Emin misin/.test(button().textContent);
+      if (prompted) button().click();
+      const confirmed = state() === 'hero';
+      escape();
+      return { prompted, confirmed };
+    });
+    ok(restart.prompted && restart.confirmed, 'restart requires fresh confirmation after reopening the menu');
     /* the last day: nothing to reach, finish the season from the action bar */
     await q2.evaluate(() => { const N = window.__nil; N.S.day = N.S.days; N.render(); }); await W(300);
     await q2.evaluate(() => window.__nil.fn.market && window.__nil.fn.market(true));

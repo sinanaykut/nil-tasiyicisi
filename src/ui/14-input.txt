@@ -1,5 +1,5 @@
   /* ================= input ================= */
-  const confirmA = {};
+  const confirmTimers = new WeakMap();
   /* Repainting amount controls removes the active button. Keep keyboard focus
      on the replacement in the same visible market/dialogue, if still enabled. */
   function focusAmountControl(name, value) {
@@ -202,11 +202,20 @@
     else if (act === 'pay') { const n = t.dataset.n === 'all' ? S.debt : 500; const p = payDebt(S, n); if (p) { play('sell'); floatAt(t, '−' + fmt(p), true); save(); renderAll(); if (!S.debt) toast('Hapu\'ya borcun kalmadı!'); if (sheetName === 'debt') showDebt(); } else play('no'); }
     else if (act === 'borrow') { const p = borrow(S, 500); if (p) { play('buy'); floatAt(t, '+' + fmt(p)); save(); renderAll(); if (sheetName === 'debt') showDebt(); } else play('no'); }
     else if (act === 'newAsk' || act === 'finishAsk') {
-      if (confirmA[act]) { confirmA[act] = false; if (act === 'newAsk') showHeroPick('free'); else { closeSheet(); endGame(); } return; }
-      confirmA[act] = true;
-      if (!t.dataset.orig) t.dataset.orig = t.textContent;
+      if (confirmTimers.has(t)) {
+        clearTimeout(confirmTimers.get(t));
+        confirmTimers.delete(t);
+        if (act === 'newAsk') showHeroPick('free');
+        else { closeSheet(); endGame(); }
+        return;
+      }
+      const label = t.textContent;
       t.textContent = 'Emin misin? Tekrar bas'; t.classList.add('red');
-      setTimeout(() => { confirmA[act] = false; if (document.body && document.body.contains(t) && t.dataset.orig) { t.textContent = t.dataset.orig; t.classList.remove('red'); } }, 4000);
+      confirmTimers.set(t, setTimeout(() => {
+        confirmTimers.delete(t);
+        t.textContent = label;
+        t.classList.remove('red');
+      }, 4000));
     }
   });
   document.addEventListener('change', e => {
