@@ -9,7 +9,7 @@ head = '<meta name="theme-color" content="#2B1D14"><link rel="manifest" href="ma
 import os, shutil
 os.makedirs('dist/site', exist_ok=True)
 open('dist/site/index.html', 'w').write(p.replace('<title>', head + '<title>', 1))
-for f in os.listdir('site'): shutil.copy('site/' + f, 'dist/site/' + f)
+shutil.copytree('site', 'dist/site', dirs_exist_ok=True)
 shutil.copy('dist/site/index.html', 'dist/nil-kervancisi.html')
 PY
 for f in site/*; do :; done

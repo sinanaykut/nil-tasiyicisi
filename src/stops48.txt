@@ -216,7 +216,8 @@
     const face = (CH40.has(fk) && CH40.icon(fk, fm)) || '';
     const fA = typeof CH3D !== 'undefined' && CH3D.attrs ? CH3D.attrs(fk, { mood:fm, frame:'face', size:84, seed:si }) : '';
     s += '<div class="m48-lay"><div class="m48-side">';
-    s += '<div class="m48-pic' + (sm ? ' nt' : '') + '">' + mk48Pic({ night:sm, si, torn:VG.torn, patched:MK.patched }) + '</div>';
+    const art48 = !sm ? '<img class="m48-art" src="art/scenes/market.webp" alt="" decoding="async" onload="this.parentElement.classList.add(\'has-art\')"><div class="m48-sun" aria-hidden="true"></div>' : '';
+    s += '<div class="m48-pic' + (sm ? ' nt' : '') + '">' + art48 + mk48Pic({ night:sm, si, torn:VG.torn, patched:MK.patched }) + '</div>';
     s += '<div class="m48-say"><span class="m48-face"' + fA + '>' + face + '</span><p><b>' + (sm ? 'Kaçakçı' : 'Pazarcı') + ':</b> "' + esc(MK.hi) + '"</p></div>';
     s += '<div class="m48-turns" aria-label="' + MK.left + ' tezgâh hakkın kaldı"><span>' + (MK.left === 2 ? 'Gün kısa: <b>iki tezgâha</b> uğrayabilirsin' : 'Bir tezgâha daha uğrayabilirsin') + '</span>' + [0, 1].map(k => '<i class="' + (k < MK.left ? 'on' : '') + '">' + ico('i-sun', 14) + '</i>').join('') + '<em>' + ico('i-coin', 14) + fmt(S.cash) + '</em></div>';
     s += '</div><div class="m48-main">';

@@ -198,7 +198,7 @@
     const s = ambushNew(o), root = document.createElement('section');
     root.className = 'ambush49 t-' + (o.terrain === 'desert' ? 'desert' : 'river');
     root.setAttribute('aria-label', 'Silahlı mücadele'); host.appendChild(root);
-    let dead = false, cb3 = (typeof CB3 !== 'undefined' && typeof V3 !== 'undefined' && V3.pref && V3.pref()) ? CB3.create(o) : null;
+    let dead = false, cb3 = null;
     const hearts = (n, max) => '<span aria-label="' + n + ' / ' + max + ' can">' + '♥'.repeat(n) + '<i>' + '♡'.repeat(max - n) + '</i></span>';
     function render() {
       const tell = ambushTell(s);
