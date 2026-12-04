@@ -269,7 +269,7 @@
         voyage.inChase = false; voyage.scene = null;
         const text = res.won ? 'Mızrak ve kalkanla saldırganları geri püskürttün. Yükün güvende.' : 'Geri çekildin. Saldırganlar yolculuğun sonunda yükünden pay alacak.';
         vnote(text + (res.hits ? ' Mücadelede ' + res.hits + ' can kaybettin.' : ''), res.won ? 'good' : 'bad');
-        Snd.mode('sea'); renderPlate();
+        Snd.mode(VG && VG.dz ? 'desert' : 'sea'); renderPlate();
         if (!faintCheck()) advance();
       });
       renderPanel();
