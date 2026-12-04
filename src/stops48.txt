@@ -342,7 +342,7 @@
     const ch = [{ label:'Meşaleyi yak, içeri gir', ico:'i-fener', gain:3, risk:2, sub:'Muska, papirüs, deben... ama açgözlülük lanet getirir', run() { tb48Go(); return '@keep'; } }];
     if (fogLeft) ch.push({ label:'Duvar resimlerini kopyala', ico:'i-map', gain:1, sub:'Mezara girmeden: duvardaki yol haritası sisi kaldırır, pusular görünür', run() { TB = null; VG.revealAll = true; VG.scout = true; return 'Kâtibin girişteki ölüler yolculuğunu kopyaladı: bütün duraklar ve pusular haritada.'; } });
     ch.push({ label:'Yola devam', ico:'i-close', sub:'Ölülerin huzurunu bozma', run() { TB = null; return ''; } });
-    tb48Show({ title:NODES[t].name, ico:'i-ankh', sub:CITIES[p.from].name + ' → ' + CITIES[p.dest].name, pic:out48(TB.pal, dz, { seal:v === 'seal' }), text:(dz ? 'Rüzgâr bir kum tepesini süpürmüş: altından boyalı bir mezar kapısı çıkmış. ' : 'Kıyıdaki kayalara oyulmuş eski bir mezar. ') + tease, ch });
+    tb48Show({ title:NODES[t].name, ico:'i-ankh', sub:CITIES[p.from].name + ' → ' + CITIES[p.dest].name, art:dz ? '' : 'tomb', pic:out48(TB.pal, dz, { seal:v === 'seal' }), text:(dz ? 'Rüzgâr bir kum tepesini süpürmüş: altından boyalı bir mezar kapısı çıkmış. ' : 'Kıyıdaki kayalara oyulmuş eski bir mezar. ') + tease, ch });
   }
   /* draws one step; o = { title, ico, pic, over (html over the picture), text, extra, ch, cls, bind() } */
   function tb48Show(o) {
@@ -350,8 +350,9 @@
     TB.k++;
     nodeChoices = o.ch; nodeType = TB.t;
     const hh = '<span class="t48-hh" aria-label="Canın ' + VG.hh + '/' + VG.hhMax + '">' + Array.from({ length:VG.hhMax }, (_, k) => '<svg viewBox="0 0 32 32" aria-hidden="true"' + (k < VG.hh ? '' : ' class="lost"') + '><use href="#i-heart"/></svg>').join('') + '</span>';
+    const artT = o.art ? '<img class="m48-art" src="art/scenes/' + o.art + '.webp" alt="" decoding="async" onload="this.parentElement.classList.add(\'has-art\')"><div class="m48-sun" aria-hidden="true"></div>' : '';
     let s = hdr48(TB.t, o.ico || 'i-ankh', o.title, (o.sub || NODES[TB.t].name) + ' · ' + day48());
-    s += '<div class="t48-pic' + (TB.dz ? ' dz' : '') + (o.cls ? ' ' + o.cls : '') + '" id="t48pic">' + o.pic + (o.over || '') + hh + '</div>';
+    s += '<div class="t48-pic' + (TB.dz ? ' dz' : '') + (o.cls ? ' ' + o.cls : '') + '" id="t48pic">' + artT + o.pic + (o.over || '') + hh + '</div>';
     s += '<p class="ntext" id="t48msg">' + o.text + '</p>' + (o.extra || '');
     s += '<div class="choices neutral' + (o.ch.length === 1 ? ' one' : '') + '">' + o.ch.map((c, k) => choiceHtml(c, 'data-nchoice="' + k + '"', !k, c.off, c.off)).join('') + '</div>';
     sheet48(s);
@@ -379,7 +380,7 @@
     const full = left ? ' Ambar dolu: ' + left + ' mezarda kaldı.' : '';
     const sum = text + (got ? ' Kazancın: ' + got + '.' : '') + full;
     play(kind === 'bad' ? 'bad' : got ? 'good' : 'click');
-    tb48Show({ title:kind === 'bad' ? 'Mezardan kaçtın' : got ? 'Mezardan çıktın' : 'Mezar sessiz kaldı', ico:got ? 'i-chest' : 'i-ankh', cls:'end ' + kind, pic:out48(TB.pal, TB.dz, { dusk:1, open:1 }),
+    tb48Show({ title:kind === 'bad' ? 'Mezardan kaçtın' : got ? 'Mezardan çıktın' : 'Mezar sessiz kaldı', ico:got ? 'i-chest' : 'i-ankh', cls:'end ' + kind, art:TB.dz ? '' : 'tomb', pic:out48(TB.pal, TB.dz, { dusk:1, open:1 }),
       text:esc(text) + (full ? ' <b>' + esc(full) + '</b>' : ''), extra:chips ? '<div class="t48-loot">' + chips + '</div>' : '',
       ch:[{ label:'Yola devam', ico:'i-boat', sub:'Teknene dön', run() { TB = null; return { t:sum, kind:kind === 'bad' ? 'bad' : got ? 'good' : 'info' }; } }] });
   }
@@ -430,7 +431,7 @@
     TB.seal = { tgt, cur, left, max:left, done:false };
     const car = '<div class="t48-car" aria-label="Kartuş: ' + tgt.map(g => GLYPH[g].n).join(', ') + '">' + tgt.map(g => '<span>' + glyph(g, 30) + '</span>').join('') + '</div>';
     const dials = '<div class="tl-dials t48-dials">' + cur.map((g, k) => '<button type="button" class="tl-d" data-t48d="' + k + '" aria-label="' + (k + 1) + '. taş: ' + GLYPH[g].n + '">' + glyph(g, 42) + '<small>' + GLYPH[g].n + '</small></button>').join('') + '</div><div class="tl-torch" id="t48torch"></div>';
-    tb48Show({ title:'Mühürlü kapı', pic:out48(TB.pal, TB.dz, { seal:1 }), over:car, cls:'seal', text:'Kapının üstündeki kartuşa bak. Aşağıdaki taşlara dokunup çevir: üçü de kartuştakiyle aynı olunca mühür açılır. Meşale bitmeden!', extra:dials,
+    tb48Show({ title:'Mühürlü kapı', art:TB.dz ? '' : 'tomb', pic:out48(TB.pal, TB.dz, { seal:1 }), over:car, cls:'seal', text:'Kapının üstündeki kartuşa bak. Aşağıdaki taşlara dokunup çevir: üçü de kartuştakiyle aynı olunca mühür açılır. Meşale bitmeden!', extra:dials,
       ch:[{ label:'Vazgeç, geri çekil', ico:'i-close', sub:'Mühre dokunmadan yola devam', run() { tb48End('info', 'Meşaleyi indirip geri çekildin. Mezar mühürlü kaldı.'); return '@keep'; } }],
       bind() { document.querySelectorAll('#sheet [data-t48d]').forEach(b => { b.onclick = () => tbSealTurn(+b.dataset.t48d); }); tbSealPaint(); } });
   }

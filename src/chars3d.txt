@@ -1,22 +1,33 @@
   /* ================= chars3d: CH3D — 2.5D illustrated character portraits & live stages =================
-     Cohesive hand-painted cel-shaded sprite sheets (art/faces/*.webp, 4x3 grid of 12 expressions)
-     for core heroes and rival cast, falling back cleanly to CH40 (inked 2D SVG) for minor cast.
+     High-resolution hand-painted cel-shaded sprite sheets (art/faces/*.webp):
+       - 4x3 (12 expressions): heroes & core cast (paneb, h_*, hapu, sethi)
+       - 3x1 (neutral, happy, angry): all 8 merchants (0..7) & ba spirit
+       - clean CH40 inked 2D SVG fallback for remaining minor/tavern cast.
        CH3D.on() -> bool                       true when illustrated portrait assets are active
        CH3D.ready() -> bool                    assets available
        CH3D.has(who) -> bool                   true when who has a curated illustrated sheet
        CH3D.portrait(who, opts) -> Promise     resolves sprite sheet URL
-       CH3D.stage(el, who, opts) -> handle     interactive live 2.5D bust stage (blink, lip-sync, parallax)
+       CH3D.stage(el, who, opts) -> handle     live 2.5D stage (blink, expressive speech pose, parallax)
        CH3D.hydrate(root)                      async upgrade [data-c3d] slots to crisp 2.5D portraits */
   const CH3D = (() => {
     const ART = {
-      paneb:     { url:'art/faces/paneb.webp',     bg:'#F2DFB5', theme:'river'  },
-      h_ahmose:  { url:'art/faces/h_ahmose.webp',  bg:'#E8CFA0', theme:'royal'  },
-      h_neferet: { url:'art/faces/h_neferet.webp', bg:'#F3D0B4', theme:'royal'  },
-      h_sitre:   { url:'art/faces/h_sitre.webp',   bg:'#CBE5DC', theme:'temple' },
-      h_bakenre: { url:'art/faces/h_bakenre.webp', bg:'#CBE0EE', theme:'river'  },
-      h_khepri:  { url:'art/faces/h_khepri.webp',  bg:'#F0DFB0', theme:'desert' },
-      hapu:      { url:'art/faces/hapu.webp',      bg:'#E9C3B4', theme:'royal'  },
-      sethi:     { url:'art/faces/sethi.webp',     bg:'#CFE3D2', theme:'river'  }
+      paneb:     { url:'art/faces/paneb.webp',     bg:'#F2DFB5', theme:'river',  cols:4, rows:3 },
+      h_ahmose:  { url:'art/faces/h_ahmose.webp',  bg:'#E8CFA0', theme:'royal',  cols:4, rows:3 },
+      h_neferet: { url:'art/faces/h_neferet.webp', bg:'#F3D0B4', theme:'royal',  cols:4, rows:3 },
+      h_sitre:   { url:'art/faces/h_sitre.webp',   bg:'#CBE5DC', theme:'temple', cols:4, rows:3 },
+      h_bakenre: { url:'art/faces/h_bakenre.webp', bg:'#CBE0EE', theme:'river',  cols:4, rows:3 },
+      h_khepri:  { url:'art/faces/h_khepri.webp',  bg:'#F0DFB0', theme:'desert', cols:4, rows:3 },
+      hapu:      { url:'art/faces/hapu.webp',      bg:'#E9C3B4', theme:'royal',  cols:4, rows:3 },
+      sethi:     { url:'art/faces/sethi.webp',     bg:'#CFE3D2', theme:'river',  cols:4, rows:3 },
+      0:         { url:'art/faces/0.webp',         bg:'#F0D6BE', theme:'river',  cols:3, rows:1 },
+      1:         { url:'art/faces/1.webp',         bg:'#EFD9AE', theme:'royal',  cols:3, rows:1 },
+      2:         { url:'art/faces/2.webp',         bg:'#CFE6D3', theme:'temple', cols:3, rows:1 },
+      3:         { url:'art/faces/3.webp',         bg:'#F2CDBE', theme:'royal',  cols:3, rows:1 },
+      4:         { url:'art/faces/4.webp',         bg:'#D8D0EE', theme:'royal',  cols:3, rows:1 },
+      5:         { url:'art/faces/5.webp',         bg:'#BFD6E4', theme:'desert', cols:3, rows:1 },
+      6:         { url:'art/faces/6.webp',         bg:'#F0D2B0', theme:'desert', cols:3, rows:1 },
+      7:         { url:'art/faces/7.webp',         bg:'#BFE3E0', theme:'river',  cols:3, rows:1 },
+      ba:        { url:'art/faces/ba.webp',        bg:'#1B2848', theme:'royal',  cols:3, rows:1 }
     };
 
     const MOOD_ALIAS = {
@@ -29,15 +40,14 @@
     };
     const moodOf = m => MOOD_ALIAS[m] || (m && /^(neutral|happy|laugh|angry|surprised|thinking|sad|blink|talk|talk_happy|talk_angry|talk_surprised)$/.test(m) ? m : 'neutral');
 
-    /* 4x3 grid indices matching docs/gemini-yuz-tarifleri.md:
-       row 0: neutral(0), happy(1), laugh(2), angry(3)
-       row 1: surprised(4), thinking(5), sad(6), blink(7)
-       row 2: talk_neutral(8), talk_happy(9), talk_angry(10), talk_surprised(11) */
-    const CELL_REST = { neutral:0, happy:1, laugh:2, angry:3, surprised:4, thinking:5, sad:6, blink:7, talk:8, talk_happy:9, talk_angry:10, talk_surprised:11 };
-    const CELL_TALK = { neutral:8, thinking:8, sad:8, blink:8, happy:9, laugh:9, angry:10, surprised:11, talk:8, talk_happy:9, talk_angry:10, talk_surprised:11 };
+    /* 4x3 grid indices: 0..3 rest/laugh/angry; 4..7 surprised/thinking/sad/blink; 8..11 talk poses */
+    const CELL_REST_43 = { neutral:0, happy:1, laugh:2, angry:3, surprised:4, thinking:5, sad:6, blink:7, talk:8, talk_happy:9, talk_angry:10, talk_surprised:11 };
+    const CELL_TALK_43 = { neutral:8, thinking:8, sad:8, blink:8, happy:9, laugh:9, angry:10, surprised:11, talk:8, talk_happy:9, talk_angry:10, talk_surprised:11 };
+    /* 3x1 horizontal strip indices: 0 neutral, 1 happy smile, 2 angry scowl */
+    const CELL_31 = { neutral:0, thinking:0, sad:0, blink:0, talk:0, happy:1, laugh:1, talk_happy:1, angry:2, surprised:2, talk_angry:2, talk_surprised:2 };
 
     function keyOf(who) {
-      if (who == null || typeof who === 'number') return null;
+      if (who == null) return null;
       const s = String(who).trim();
       if (ART[s]) return s;
       if (ART['h_' + s]) return 'h_' + s;
@@ -59,14 +69,18 @@
       return p;
     }
 
-    /* Warm cache once document settles so hero picker & early dialogue swap with zero flash */
+    /* Warm core portrait sheets quietly; merchants decode cleanly on demand or warmup */
     if (typeof window !== 'undefined' && typeof setTimeout === 'function') {
-      setTimeout(() => { Object.keys(ART).forEach(k => { loadImg(ART[k].url).catch(() => {}); }); }, 150);
+      setTimeout(() => {
+        ['paneb', 'h_ahmose', 'h_neferet', 'h_sitre', 'h_bakenre', 'h_khepri'].forEach(k => { loadImg(ART[k].url).catch(() => {}); });
+      }, 150);
     }
 
-    const cellPos = idx => {
-      const c = idx % 4, r = Math.floor(idx / 4);
-      return ((c * 100) / 3).toFixed(4) + '% ' + ((r * 100) / 2).toFixed(4) + '%';
+    const cellPos = (idx, cols, rows) => {
+      const c = idx % cols, r = Math.floor(idx / cols);
+      const bx = cols > 1 ? ((c * 100) / (cols - 1)).toFixed(4) + '%' : '0%';
+      const by = rows > 1 ? ((r * 100) / (rows - 1)).toFixed(4) + '%' : '0%';
+      return bx + ' ' + by;
     };
 
     const has = who => !!keyOf(who);
@@ -75,26 +89,25 @@
       return k ? loadImg(ART[k].url) : Promise.resolve(null);
     };
 
-    /* ---------------- interactive 2.5D illustrated bust stage (parallax, blink, lip-sync, reactions) ---------------- */
+    /* ---------------- interactive 2.5D illustrated bust stage (parallax, blink, expressive speech) ---------------- */
     function stage(el, who, o) {
       o = o || {};
       const k = keyOf(who);
       if (!el || !k) return null;
       const spec = ART[k];
+      const hasBlink = spec.cols === 4 && spec.rows === 3;
       const frame = o.frame || 'bust';
       const reduce = !!(typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
       let mood = moodOf(o.mood || 'neutral'), tell = o.tell || null, talk = !!o.talk;
       let alive = true, raf = 0, last = 0;
-      let blinking = false, blinkLeft = 0, nextBlink = 1.6 + Math.random() * 2.8;
-      let talkStep = false, talkTimer = 0;
+      let blinking = false, blinkLeft = 0, nextBlink = 2.2 + Math.random() * 3.0;
       let px = 0, py = 0, tx = 0, ty = 0;
-      let reactTm = 0, loaded = false;
+      let reactTm = 0;
 
       const wrap = document.createElement('div');
       wrap.className = 'c40s c25d ' + frame + ' t-' + spec.theme + (o.greet !== false && !reduce ? ' enter' : '');
       wrap.style.setProperty('--c40bg', spec.bg || '#F3E2B8');
 
-      /* Instant CH40 inked fallback underneath until WebP decodes (zero pop-in blank) */
       const fb = (typeof CH40 !== 'undefined' && CH40.svg) ? CH40.svg(k, { mood, tell, frame }) : '';
       const aura = '<div class="c25-aura" aria-hidden="true"></div>' + (fb ? '<div class="c25-fb">' + fb + '</div>' : '');
       wrap.innerHTML = aura + '<div class="c25-body"><div class="c25-spr' + (frame === 'face' ? ' face' : '') + '"></div></div>';
@@ -103,16 +116,21 @@
       const body = wrap.querySelector('.c25-body');
       const spr = wrap.querySelector('.c25-spr');
       spr.style.backgroundImage = 'url("' + spec.url + '")';
+      spr.style.backgroundSize = (spec.cols * 100) + '% ' + (spec.rows * 100) + '%';
 
       let curCell = -1;
       function applyCell() {
         let cell;
-        if (talk) cell = talkStep ? (CELL_TALK[mood] ?? 8) : (CELL_REST[mood] ?? 0);
-        else if (blinking && mood !== 'angry' && mood !== 'laugh' && mood !== 'sad' && mood !== 'surprised') cell = 7;
-        else cell = CELL_REST[mood] ?? 0;
+        if (hasBlink) {
+          if (talk) cell = CELL_TALK_43[mood] ?? 8;
+          else if (blinking && mood !== 'angry' && mood !== 'laugh' && mood !== 'sad' && mood !== 'surprised') cell = 7;
+          else cell = CELL_REST_43[mood] ?? 0;
+        } else {
+          cell = CELL_31[mood] ?? 0;
+        }
         if (cell !== curCell) {
           curCell = cell;
-          spr.style.backgroundPosition = cellPos(cell);
+          spr.style.backgroundPosition = cellPos(cell, spec.cols, spec.rows);
         }
         wrap.classList.toggle('talk', talk);
       }
@@ -120,7 +138,6 @@
 
       loadImg(spec.url).then(() => {
         if (!alive) return;
-        loaded = true;
         wrap.classList.add('c25-ready');
       }).catch(() => {});
 
@@ -132,39 +149,32 @@
         ty = Math.max(-1, Math.min(1, ((ev.clientY - r.top) / r.height - 0.5) * 2));
       };
       const onLeave = () => { tx = 0; ty = 0; };
-      const onTap = () => { if (alive) api.react('wave'); };
       wrap.addEventListener('pointermove', onMove, { passive:true });
       wrap.addEventListener('pointerleave', onLeave, { passive:true });
-      wrap.addEventListener('click', onTap);
 
       function step(now) {
         if (!alive) return;
         const dt = last ? Math.min(0.08, (now - last) / 1000) : 0.016;
         last = now;
         if (wrap.isConnected) {
-          px += (tx - px) * Math.min(1, dt * 8);
-          py += (ty - py) * Math.min(1, dt * 8);
-          body.style.setProperty('--px', (px * 4.5).toFixed(2) + 'px');
-          body.style.setProperty('--py', (py * 3.0).toFixed(2) + 'px');
-          body.style.setProperty('--pr', (px * 1.4).toFixed(2) + 'deg');
+          px += (tx - px) * Math.min(1, dt * 7);
+          py += (ty - py) * Math.min(1, dt * 7);
+          body.style.setProperty('--px', (px * 3.5).toFixed(2) + 'px');
+          body.style.setProperty('--py', (py * 2.0).toFixed(2) + 'px');
+          body.style.setProperty('--pr', (px * 0.8).toFixed(2) + 'deg');
 
-          if (talk) {
-            talkTimer -= dt;
-            if (talkTimer <= 0) {
-              talkStep = !talkStep;
-              talkTimer = 0.095 + Math.random() * 0.085;
-              applyCell();
-            }
-          } else {
-            if (talkStep) { talkStep = false; applyCell(); }
+          if (hasBlink && !talk) {
             nextBlink -= dt;
             if (nextBlink <= 0 && !blinking) {
-              blinking = true; blinkLeft = 0.13; nextBlink = 2.4 + Math.random() * 2.8;
+              blinking = true; blinkLeft = 0.14; nextBlink = 2.6 + Math.random() * 3.0;
               applyCell();
             } else if (blinking) {
               blinkLeft -= dt;
               if (blinkLeft <= 0) { blinking = false; applyCell(); }
             }
+          } else if (blinking) {
+            blinking = false;
+            applyCell();
           }
         }
         if (!reduce) raf = requestAnimationFrame(step);
@@ -178,17 +188,13 @@
           if (!alive || !u) return;
           if (u.mood != null) mood = moodOf(u.mood);
           if (u.tell !== undefined) tell = u.tell;
-          if (u.talk != null) {
-            talk = !!u.talk;
-            if (!talk) talkStep = false;
-            else talkTimer = 0;
-          }
+          if (u.talk != null) talk = !!u.talk;
           if (u.act) api.react(u.act);
           applyCell();
         },
         react(kind) {
           if (!alive) return;
-          const knd = kind === 'angry' ? 'shake' : kind === 'laugh' || kind === 'pop' ? 'hop' : kind === 'wave' || kind === 'shrug' ? 'pop' : 'hop';
+          const knd = kind === 'angry' ? 'shake' : kind === 'laugh' ? 'hop' : 'pop';
           if (kind === 'laugh') mood = 'happy'; else if (kind === 'angry') mood = 'angry';
           applyCell();
           if (reduce) return;
@@ -196,7 +202,7 @@
           void wrap.offsetWidth;
           wrap.classList.add(knd);
           clearTimeout(reactTm);
-          reactTm = setTimeout(() => { if (alive) wrap.classList.remove('hop', 'shake', 'pop'); }, 520);
+          reactTm = setTimeout(() => { if (alive) wrap.classList.remove('hop', 'shake', 'pop'); }, 440);
         },
         dispose() {
           if (!alive) return; alive = false;
@@ -204,7 +210,6 @@
           clearTimeout(reactTm);
           wrap.removeEventListener('pointermove', onMove);
           wrap.removeEventListener('pointerleave', onLeave);
-          wrap.removeEventListener('click', onTap);
           if (wrap.parentNode) wrap.remove();
         }
       };
@@ -223,7 +228,7 @@
         const tok = k + ':' + mood + ':' + frame;
         if (el.dataset.c3tok === tok && el.querySelector('.c25-img')) return;
         el.dataset.c3tok = tok;
-        const idx = CELL_REST[mood] ?? 0;
+        const idx = spec.cols === 4 ? (CELL_REST_43[mood] ?? 0) : (CELL_31[mood] ?? 0);
         let div = el.querySelector(':scope > .c25-img');
         if (!div) {
           div = document.createElement('div');
@@ -231,7 +236,8 @@
         }
         div.className = 'c25-img c25-spr' + (frame === 'face' ? ' face' : '');
         div.style.backgroundImage = 'url("' + spec.url + '")';
-        div.style.backgroundPosition = cellPos(idx);
+        div.style.backgroundSize = (spec.cols * 100) + '% ' + (spec.rows * 100) + '%';
+        div.style.backgroundPosition = cellPos(idx, spec.cols, spec.rows);
         loadImg(spec.url).then(() => {
           if (!el.isConnected || el.dataset.c3tok !== tok || el.querySelector('.c25d')) return;
           el.classList.add('c3d-on');
