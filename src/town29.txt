@@ -78,8 +78,14 @@ void main() {
 }`;
     const TW_F = `
 uniform vec3 uSun, uLit, uShd, uTint, uGlow, uInkC, uHaze; uniform float uTintA, uNight; uniform vec4 uLamp[12];
+uniform sampler2D uPlaster, uRock;
 varying vec3 vC; varying vec3 vN; varying vec3 vW; varying float vE;
 float hh(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+float triLum(sampler2D t, vec3 w, vec3 n, float sc) {
+  vec3 aw = abs(n); aw = aw / max(aw.x + aw.y + aw.z, 1e-4);
+  vec3 tx = texture2D(t, w.zy * sc).rgb * aw.x + texture2D(t, w.xz * sc).rgb * aw.y + texture2D(t, w.xy * sc).rgb * aw.z;
+  return dot(tx, vec3(0.3, 0.59, 0.11));
+}
 /* v35: warm pools of lamplight at night (12 nearest lamps; uniform branch, so free by day) */
 vec3 lampPool(vec3 w) { vec3 lp = vec3(0.0); for (int i = 0; i < 12; i++) { vec3 d = w - uLamp[i].xyz; float r = max(0.0, 1.0 - dot(d, d) / (uLamp[i].w * uLamp[i].w)); lp += vec3(r * r); } return lp; }
 void main() {
@@ -88,14 +94,16 @@ void main() {
 #else
   vec3 n = normalize(vN), c = vC;
   float tone;
-  if (n.y > 0.86) tone = 0.98;
-  else if (n.y < -0.5) tone = 0.42;
-  else { float d = dot(normalize(n.xz + vec2(1e-4)), normalize(uSun.xz)); tone = mix(0.54, 0.90, smoothstep(-0.75, 0.75, d)); if (n.y > 0.25) tone = mix(tone, 0.98, clamp((n.y - 0.25) * 0.65, 0.0, 0.45)); }
-  if (vE < 0.5 && n.y < 0.95) {
-    /* organic mud-plaster micro-variation + sunward stucco warmth (replaces coarse block hash) */
-    float n1 = sin(vW.x * 0.45 + vW.z * 0.35) * cos(vW.y * 0.6 - vW.x * 0.2);
-    float n2 = hh(floor(vW.xz * 2.8) + floor(vW.y * 1.4)) * 0.018;
-    c *= 0.975 + 0.024 * n1 + n2;
+  if (n.y > 0.86) tone = 0.99;
+  else if (n.y < -0.5) tone = 0.40;
+  else { float d = dot(normalize(n.xz + vec2(1e-4)), normalize(uSun.xz)); tone = mix(0.52, 0.92, smoothstep(-0.75, 0.75, d)); if (n.y > 0.25) tone = mix(tone, 0.99, clamp((n.y - 0.25) * 0.65, 0.0, 0.45)); }
+  if (vE < 0.5) {
+    /* CC0 hand-troweled mud-plaster on vertical walls + weathered sandstone micro-detail on roofs/stone */
+    float pL = triLum(uPlaster, vW, n, 0.028);
+    float rL = triLum(uRock, vW, n, 0.022);
+    float detail = n.y < 0.84 ? (pL - 0.50) * 0.26 : (rL - 0.50) * 0.16;
+    float micro = sin(vW.x * 0.42 + vW.z * 0.34) * cos(vW.y * 0.55 - vW.x * 0.2) * 0.016;
+    c *= clamp(1.0 + detail + micro, 0.82, 1.16);
   }
   if (vE > 1.5 && vE < 2.5 && n.y > 0.86) {
     vec2 q = vW.xz / 7.5, f = abs(fract(q) - 0.5), id = floor(q); float aa = fwidth(q.x) * 1.4 + 0.01;
@@ -103,23 +111,28 @@ void main() {
     c = mix(c, c * 0.72, 1.0 - smoothstep(0.5 - aa * 1.6, 0.5 - aa * 0.2, max(f.x, f.y)));
   }
   vec3 alb = c;
-  float r0 = clamp(1.0 - abs(n.y), 0.0, 1.0), rim = r0 * r0 * max(0.0, dot(n, normalize(uSun))) * 0.12;
-  c = c * mix(uShd, uLit, (tone - 0.42) / 0.58) + uLit * rim;
-  /* soft contact ambient occlusion at wall bases & eaves */
-  if (n.y < 0.86) c *= mix(0.74, 1.0, smoothstep(0.0, 10.0, vW.y));
+  vec3 sunN = normalize(uSun);
+  float r0 = clamp(1.0 - abs(n.y), 0.0, 1.0), rim = r0 * r0 * max(0.0, dot(n, sunN)) * 0.16;
+  vec3 bounce = vec3(1.0, 0.86, 0.62) * max(0.0, 0.55 - n.y * 0.5) * 0.075 * (1.0 - uNight * 0.85);
+  vec3 skyLift = vec3(0.76, 0.88, 1.0) * max(0.0, n.y) * (1.0 - tone) * 0.08;
+  c = c * mix(uShd, uLit, (tone - 0.40) / 0.60) + alb * (bounce + skyLift) + uLit * rim;
+  /* soft architectural contact ambient occlusion at wall bases */
+  if (n.y < 0.86) c *= mix(0.70, 1.0, smoothstep(0.0, 11.5, vW.y));
   if (uNight > 0.01) {
     c = mix(c, uHaze, uNight * 0.14 * (1.0 - smoothstep(0.0, 28.0, vW.y)));
-    c += alb * uGlow * min(lampPool(vW), vec3(1.2)) * uNight * 0.85;
+    c += alb * uGlow * min(lampPool(vW), vec3(1.2)) * uNight * 0.88;
   }
-  if (vE > 0.5 && vE < 1.5) c = mix(c, uGlow * 1.15, uNight);
+  if (vE > 0.5 && vE < 1.5) c = mix(c, uGlow * 1.2, uNight);
   gl_FragColor = vec4(mix(c, uTint, uTintA), 1.0);
 #endif
 }`;
     const GR_V = `varying vec2 vUv; varying vec3 vW; void main() { vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
-    const GR_F = `uniform sampler2D uMap; uniform vec3 uLit, uTint, uFar, uGlow, uHaze; uniform float uTintA, uNight; uniform vec4 uLamp[12]; varying vec2 vUv; varying vec3 vW;
+    const GR_F = `uniform sampler2D uMap, uSand; uniform vec3 uLit, uTint, uFar, uGlow, uHaze; uniform float uTintA, uNight; uniform vec4 uLamp[12]; varying vec2 vUv; varying vec3 vW;
 vec3 lampPool(vec3 w) { vec3 lp = vec3(0.0); for (int i = 0; i < 12; i++) { vec3 d = w - uLamp[i].xyz; float r = max(0.0, 1.0 - dot(d, d) / (uLamp[i].w * uLamp[i].w)); lp += vec3(r * r); } return lp; }
 void main() {
   vec3 a = texture2D(uMap, vUv).rgb; vec2 e = abs(vUv - 0.5) * 2.0; a = mix(a, uFar, smoothstep(0.82, 1.0, max(e.x, e.y)));
+  float sL = dot(texture2D(uSand, vW.xz * 0.022).rgb, vec3(0.3, 0.59, 0.11));
+  a *= 1.0 + (sL - 0.50) * 0.14;
   vec3 c = a * uLit;
   if (uNight > 0.01) { c = mix(c, uHaze, uNight * 0.16); c += a * uGlow * min(lampPool(vW + vec3(0.0, 6.0, 0.0)), vec3(1.2)) * uNight * 0.9; }
   gl_FragColor = vec4(mix(c, uTint, uTintA), 1.0);
@@ -127,28 +140,41 @@ void main() {
     const WA_F = `uniform vec3 uW1, uW2, uFoam, uLit, uTint; uniform float uTime, uShore, uTintA; varying vec2 vUv; varying vec3 vW;
 float hh(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void main() {
-  float d = vW.x - uShore; vec3 c = mix(uW1 * 1.06, uW2 * 0.92, smoothstep(0.0, 140.0, d));
+  float d = vW.x - uShore;
+  float dep = smoothstep(0.0, 150.0, d);
+  vec3 shallow = mix(uW1 * 1.12, vec3(0.28, 0.72, 0.74), 0.32);
+  vec3 c = mix(shallow, uW2 * 0.88, dep);
+  /* dual counter-scrolling sunlit underwater caustics near quay & shallow water */
+  float ca1 = sin(vW.z * 0.085 + uTime * 1.6 + sin(vW.x * 0.075 - uTime * 0.9) * 2.1);
+  float ca2 = cos(vW.x * 0.095 - uTime * 1.3 + cos(vW.z * 0.07 + uTime * 1.1) * 1.9);
+  float caust = pow(max(0.0, 0.5 + 0.5 * ca1 * ca2), 3.0);
+  c = mix(c, vec3(0.84, 0.98, 0.96), caust * (0.34 - 0.20 * dep));
   float flow = 0.5 + 0.5 * sin(vW.z * 0.045 + uTime * 1.4 + sin(vW.x * 0.03) * 1.5);
   float swell = 0.5 + 0.5 * sin(vW.x * 0.055 - uTime * 1.9 + cos(vW.z * 0.025) * 1.8);
-  c = mix(c, uW1 * 1.14, (0.12 * flow + 0.08 * swell) * smoothstep(4.0, 55.0, d));
+  c = mix(c, uW1 * 1.18, (0.14 * flow + 0.09 * swell) * smoothstep(4.0, 55.0, d));
+  /* subtle warm sky/sun sheen across open water */
+  float sheen = smoothstep(24.0, 190.0, d) * (0.5 + 0.5 * sin(vW.z * 0.025 + uTime * 0.9 + vW.x * 0.015));
+  c = mix(c, vec3(0.98, 0.94, 0.82), sheen * 0.10);
   float z = vW.z + uTime * 4.0, row = floor(z / 16.0), ly = z - row * 16.0 - 8.0, zz = abs(fract((vW.x + row * 9.0 - uTime * 3.0) / 12.0) - 0.5) * 7.0 - 1.75;
   float aa = fwidth(z) * 1.2 + 0.02;
-  c = mix(c, mix(c, uFoam, 0.45), (1.0 - smoothstep(0.45, 0.45 + aa * 2.0, abs(ly - zz))) * smoothstep(4.0, 16.0, d));
-  vec2 g = floor(vW.xz / 20.0); float s = hh(g), tw = pow(max(0.0, sin(uTime * 2.3 + s * 40.0)), 2.5);
-  vec2 p = vW.xz - (g + 0.5) * 20.0;
-  if (s < 0.34) c = mix(c, vec3(1.0, 0.98, 0.88), tw * (1.0 - smoothstep(0.4, 1.5, length(p * vec2(1.0, 2.5)))) * 0.88);
-  c = mix(c, uFoam, (1.0 - smoothstep(1.2, 3.2, d + sin(vW.z * 0.12 + uTime * 1.5) * 0.9)) * 0.92);
-  c = mix(c, uFoam, (1.0 - smoothstep(4.5, 8.0, d + cos(vW.z * 0.16 - uTime * 1.1) * 1.1)) * 0.36 * smoothstep(1.5, 4.0, d));
+  c = mix(c, mix(c, uFoam, 0.48), (1.0 - smoothstep(0.45, 0.45 + aa * 2.0, abs(ly - zz))) * smoothstep(4.0, 16.0, d));
+  vec2 g = floor(vW.xz / 18.0); float s = hh(g), tw = pow(max(0.0, sin(uTime * 2.5 + s * 40.0)), 2.4);
+  vec2 p = vW.xz - (g + 0.5) * 18.0;
+  if (s < 0.38) c = mix(c, vec3(1.0, 0.98, 0.88), tw * (1.0 - smoothstep(0.35, 1.5, length(p * vec2(1.0, 2.4)))) * 0.92);
+  /* double organic shoreline foam against the stone quay */
+  c = mix(c, uFoam, (1.0 - smoothstep(1.2, 3.6, d + sin(vW.z * 0.13 + uTime * 1.6) * 0.95)) * 0.94);
+  c = mix(c, uFoam, (1.0 - smoothstep(4.8, 8.8, d + cos(vW.z * 0.17 - uTime * 1.15) * 1.15)) * 0.42 * smoothstep(1.6, 4.4, d));
   gl_FragColor = vec4(mix(c * uLit, uTint, uTintA), 1.0);
 }`;
-    const FAR_F = `uniform vec3 uFar, uLit, uTint, uHaze; uniform float uTintA, uNight; varying vec2 vUv; varying vec3 vW;
+    const FAR_F = `uniform sampler2D uSand; uniform vec3 uFar, uLit, uTint, uHaze; uniform float uTintA, uNight; varying vec2 vUv; varying vec3 vW;
 void main() {
   float ridge = sin(vW.x * 0.015 + sin(vW.z * 0.012) * 1.7) * cos(vW.z * 0.011 - vW.x * 0.005);
   float rip = 0.5 + 0.5 * sin(vW.x * 0.11 + vW.z * 0.04 + ridge * 2.4);
-  vec3 base = uFar * (0.95 + 0.07 * smoothstep(-0.3, 0.7, ridge) + 0.02 * rip) * uLit;
+  float sL = dot(texture2D(uSand, vW.xz * 0.016).rgb, vec3(0.3, 0.59, 0.11));
+  vec3 base = uFar * (0.94 + 0.08 * smoothstep(-0.3, 0.7, ridge) + 0.025 * rip + (sL - 0.5) * 0.12) * uLit;
   float dist = max(0.0, (-vW.x - vW.z - 320.0) / 520.0);
-  vec3 sky = mix(vec3(0.95, 0.87, 0.74) * uLit, uHaze, clamp(uNight * 0.85, 0.0, 1.0));
-  vec3 c = mix(base, sky, smoothstep(0.0, 1.0, dist) * 0.78);
+  vec3 sky = mix(vec3(0.96, 0.88, 0.74) * uLit, uHaze, clamp(uNight * 0.85, 0.0, 1.0));
+  vec3 c = mix(base, sky, smoothstep(0.0, 1.0, dist) * 0.80);
   if (uNight > 0.01) c = mix(c, uHaze, uNight * 0.18);
   gl_FragColor = vec4(mix(c, uTint, uTintA * (1.0 + 0.35 * dist)), 1.0);
 }`;
@@ -880,7 +906,13 @@ void main() {
       if (SH) return SH;
       T = X.T(); const U = X.mkU(), col = h => new T.Color(h);
       const uw = { uRes:{ value:new T.Vector2(1, 1) }, uLW:{ value:1.55 }, uBias:{ value:0.004 }, uTime:U.uTime };
-      const tu = Object.assign({}, U, { uSun:{ value:new T.Vector3(sunH[0], sunH[1], sunH[2]) }, uLit:{ value:col('#FFFFFF') }, uShd:{ value:col('#9C7464') }, uTint:{ value:col('#FF9A5C') }, uTintA:{ value:0 }, uNight:{ value:0 }, uGlow:{ value:col('#FFB838') }, uInkC:{ value:col(INK) }, uHaze:{ value:col('#3E4272') }, uLamp:{ value:Array.from({ length:12 }, () => new T.Vector4(0, -1e4, 0, 1)) } });
+      const uPlaster = { value:null }, uRock = { value:null }, uSand = { value:null };
+      const bindT = (nm, u) => {
+        if (X.tex) u.value = X.tex(nm, { onLoad:tx => { u.value = tx; } });
+        else { const d = new T.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1, T.RGBAFormat); d.needsUpdate = true; u.value = d; }
+      };
+      bindT('plaster_diff', uPlaster); bindT('rock_diff', uRock); bindT('sand_diff', uSand);
+      const tu = Object.assign({}, U, { uPlaster, uRock, uSand, uSun:{ value:new T.Vector3(sunH[0], sunH[1], sunH[2]) }, uLit:{ value:col('#FFFFFF') }, uShd:{ value:col('#9C7464') }, uTint:{ value:col('#FF9A5C') }, uTintA:{ value:0 }, uNight:{ value:0 }, uGlow:{ value:col('#FFB838') }, uInkC:{ value:col(INK) }, uHaze:{ value:col('#3E4272') }, uLamp:{ value:Array.from({ length:12 }, () => new T.Vector4(0, -1e4, 0, 1)) } });
       const mk = (defs, side) => new T.ShaderMaterial({ uniforms:tu, vertexShader:TW_V, fragmentShader:TW_F, defines:defs || {}, side:side || T.FrontSide, extensions:{ derivatives:true } });
       const fm = new Map(), figMat = hex => { const k = String(hex); let m = fm.get(k); if (!m) { m = new T.ShaderMaterial({ uniforms:Object.assign({}, tu, { uCol:{ value:new T.Color(hex) } }), vertexShader:TW_V, fragmentShader:TW_F, defines:{ UCOL:1 }, extensions:{ derivatives:true } }); fm.set(k, m); } return m; };
       return (SH = { U, uw, tu, figMat, mats:{ toon:mk(), ink:mk({ INK:1 }, T.BackSide), line:X.lineMat(uw) } });
@@ -993,7 +1025,7 @@ void main() {
           const sc = new T.Scene(), g = new T.Group(); sc.add(g);
           g.add(new T.Mesh(t.geo, SHd.mats.toon)); g.add(new T.Mesh(t.geo, SHd.mats.ink)); if (t.lines) { const lm = new T.Mesh(t.lines, SHd.mats.line); lm.frustumCulled = false; lm.renderOrder = 2; g.add(lm); }
           const p = CP[CID[ci]] || CP.mennefer;
-          const gm = new T.ShaderMaterial({ uniforms:{ uMap:{ value:t.gtex }, uLit:tu.uLit, uTint:tu.uTint, uTintA:tu.uTintA, uFar:{ value:col(p.ground) }, uGlow:tu.uGlow, uHaze:tu.uHaze, uNight:tu.uNight, uLamp:tu.uLamp }, vertexShader:GR_V, fragmentShader:GR_F });
+          const gm = new T.ShaderMaterial({ uniforms:{ uMap:{ value:t.gtex }, uSand:tu.uSand, uLit:tu.uLit, uTint:tu.uTint, uTintA:tu.uTintA, uFar:{ value:col(p.ground) }, uGlow:tu.uGlow, uHaze:tu.uHaze, uNight:tu.uNight, uLamp:tu.uLamp }, vertexShader:GR_V, fragmentShader:GR_F });
           const gg = p.water ? new T.PlaneGeometry(GX + 82, GX * 2).rotateX(-Math.PI / 2) : new T.PlaneGeometry(GX * 2, GX * 2).rotateX(-Math.PI / 2);
           if (p.water) { const uv = gg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * (GX + 82) / (GX * 2)); gg.translate((82 - GX) / 2, 0, 0); }
           const ground = new T.Mesh(gg, gm); ground.renderOrder = -2; sc.add(ground);
@@ -1050,12 +1082,12 @@ void main() {
       U.uInk.value = 0.95; U.uPR.value = pr;
       const sc = new T.Scene(), cam = new T.OrthographicCamera(-1, 1, 1, -1, 1, 4000), ODIST = 1800;
       /* ground: painted canvas on a plane, and a wide plain under it */
-      const gmat = kp(new T.ShaderMaterial({ uniforms:{ uMap:{ value:null }, uLit:tu.uLit, uTint:tu.uTint, uTintA:tu.uTintA, uFar:{ value:col('#E2C68E') }, uGlow:tu.uGlow, uHaze:tu.uHaze, uNight:tu.uNight, uLamp:tu.uLamp }, vertexShader:GR_V, fragmentShader:GR_F }));
+      const gmat = kp(new T.ShaderMaterial({ uniforms:{ uMap:{ value:null }, uSand:tu.uSand, uLit:tu.uLit, uTint:tu.uTint, uTintA:tu.uTintA, uFar:{ value:col('#E2C68E') }, uGlow:tu.uGlow, uHaze:tu.uHaze, uNight:tu.uNight, uLamp:tu.uLamp }, vertexShader:GR_V, fragmentShader:GR_F }));
       /* the painted ground stops at the quay in river towns (the water lies lower) */
       const gFull = kp(new T.PlaneGeometry(GX * 2, GX * 2).rotateX(-Math.PI / 2)), gCut = kp(new T.PlaneGeometry(GX + 82, GX * 2).rotateX(-Math.PI / 2));
       { const uv = gCut.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * (GX + 82) / (GX * 2)); gCut.translate((82 - GX) / 2, 0, 0); }
       const ground = new T.Mesh(gFull, gmat); ground.renderOrder = -2; sc.add(ground);
-      const far = new T.Mesh(kp(new T.PlaneGeometry(4000, 4000).rotateX(-Math.PI / 2)), kp(new T.ShaderMaterial({ uniforms:{ uFar:gmat.uniforms.uFar, uLit:tu.uLit, uTint:tu.uTint, uTintA:tu.uTintA, uHaze:tu.uHaze, uNight:tu.uNight }, vertexShader:GR_V, fragmentShader:FAR_F }))); far.position.y = -8; far.renderOrder = -3; sc.add(far);
+      const far = new T.Mesh(kp(new T.PlaneGeometry(4000, 4000).rotateX(-Math.PI / 2)), kp(new T.ShaderMaterial({ uniforms:{ uSand:tu.uSand, uFar:gmat.uniforms.uFar, uLit:tu.uLit, uTint:tu.uTint, uTintA:tu.uTintA, uHaze:tu.uHaze, uNight:tu.uNight }, vertexShader:GR_V, fragmentShader:FAR_F }))); far.position.y = -8; far.renderOrder = -3; sc.add(far);
       const wu = { uW1:{ value:col('#4D8DD2') }, uW2:{ value:col('#1F5FA8') }, uFoam:{ value:col('#E8FAFC') }, uLit:tu.uLit, uTint:tu.uTint, uTintA:tu.uTintA, uTime:U.uTime, uShore:{ value:88 } };
       const water = new T.Mesh(kp(new T.PlaneGeometry(700, 900).rotateX(-Math.PI / 2)), kp(new T.ShaderMaterial({ uniforms:wu, vertexShader:GR_V, fragmentShader:WA_F, extensions:{ derivatives:true } })));
       water.position.set(88 + 350, -3, 0); water.renderOrder = -1; sc.add(water);
