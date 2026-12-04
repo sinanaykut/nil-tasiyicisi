@@ -221,7 +221,7 @@
       else { const h = dkHurt(K, 2, dzR(31)); VG.acc.hits += 2; VG.dzHurt += 2; dzSync(); const t = 'Su kalmadı! Susuz kalan ' + h.down.concat(h.tired).map(i => DK_NAMES[i % 8]).join(' ve ') + ' yoruldu.'; VG.dzLines.push({ k:'bad', t }); dzNote('Su bitti', t, 'bad', 'i-water'); }
     }
     VG.dzStage = 'camp'; VG.tod = VG.picks[VG.layer] != null && VG.layers[VG.layer][VG.picks[VG.layer]].t === 'stars' ? 'night' : 'dusk';
-    Snd.mode('sea');
+    Snd.mode('night');
     dzRender();
   }
   const dzOver = () => { const K = dzK(); return K ? load(S) - cap(S) : 0; };
@@ -266,6 +266,7 @@
     if (k === 3) { const n = addGoods(S, 'hurma', 6); VG.dzOasisDates = false; if (n) { VG.dzLines.push({ k:'good', t:n + ' hurma topladın.' }); dzNote('Vaha', n + ' hurma topladın.', 'good', 'i-hurma'); play('pick'); } dzRender(); return; }
     if (over > 0) { dzRender(); return; }
     VG.dzStage = 'pick'; VG.tod = 'dawn'; VG.dzOasisDates = false;
+    Snd.mode('desert');
     advance();
   }
 
