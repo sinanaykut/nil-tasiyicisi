@@ -28,7 +28,17 @@
       6:         { url:'art/faces/6.webp',         bg:'#F0D2B0', theme:'desert', cols:3, rows:1 },
       7:         { url:'art/faces/7.webp',         bg:'#BFE3E0', theme:'river',  cols:3, rows:1 },
       ba:        { url:'art/faces/ba.webp',        bg:'#1B2848', theme:'royal',  cols:3, rows:1 },
-      merenre:   { url:'art/faces/merenre.webp',   bg:'#D8E3EC', theme:'royal',  cols:3, rows:1 }
+      merenre:   { url:'art/faces/merenre.webp',   bg:'#D8E3EC', theme:'royal',  cols:3, rows:1 },
+      djedi:     { url:'art/faces/djedi.webp',     bg:'#F0CFC4', theme:'royal',  cols:3, rows:1 },
+      nakht:     { url:'art/faces/nakht.webp',     bg:'#CDDCEB', theme:'royal',  cols:3, rows:1 },
+      guard:     { url:'art/faces/guard.webp',     bg:'#EFE0C2', theme:'royal',  cols:3, rows:1 },
+      priest:    { url:'art/faces/priest.webp',    bg:'#D8EBE4', theme:'temple', cols:3, rows:1 },
+      scribe:    { url:'art/faces/scribe.webp',    bg:'#D5E2EE', theme:'royal',  cols:3, rows:1 },
+      folk:      { url:'art/faces/folk.webp',      bg:'#F2E2C2', theme:'river',  cols:3, rows:1 },
+      tv0:       { url:'art/faces/tv0.webp',       bg:'#E4D4EC', theme:'royal',  cols:3, rows:1 },
+      tv1:       { url:'art/faces/tv1.webp',       bg:'#EEDBC0', theme:'desert', cols:3, rows:1 },
+      tv3:       { url:'art/faces/tv3.webp',       bg:'#CCD8E6', theme:'river',  cols:3, rows:1 },
+      tv4:       { url:'art/faces/tv4.webp',       bg:'#F2D2C4', theme:'desert', cols:3, rows:1 }
     };
 
     const MOOD_ALIAS = {

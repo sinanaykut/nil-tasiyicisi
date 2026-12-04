@@ -868,10 +868,15 @@ button.st.debt.here{background:#F7DFA8;outline:2px solid var(--gold);outline-off
 .t28-ray{transform-origin:top center;animation:t28RayPulse 7s ease-in-out infinite alternate;mix-blend-mode:screen}
 @keyframes t28RayPulse{0%{opacity:.20}100%{opacity:.36}}
 /* ---------- v56: event & quest scene dioramas ---------- */
-.istage.ev-sc{display:block;height:auto;max-height:146px;padding:0;background:none}
+.istage.ev-sc{position:relative;display:block;height:auto;max-height:146px;padding:0;background:none;overflow:hidden}
 .istage.ev-sc::before{display:none}
-.istage.ev-sc .ist-i{left:10px;top:8px;transform:none;width:32px;height:32px}
-.ev-svg{width:100%;height:100%;display:block}
+.istage.ev-sc .ist-i{left:10px;top:8px;transform:none;width:32px;height:32px;z-index:3}
+.ev-svg{width:100%;height:100%;display:block;transition:opacity .22s ease}
+.ev-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 44%;z-index:2;opacity:0;transition:opacity .24s ease}
+.istage.ev-sc.has-art .ev-art{opacity:1}
+.istage.ev-sc.has-art .ev-svg{opacity:0}
+.istage.ev-sc.dusk .ev-art{filter:sepia(.32) brightness(.86) contrast(1.06)}
+.istage.ev-sc.nt .ev-art{filter:brightness(.56) contrast(1.14) saturate(.88) hue-rotate(-14deg)}
 .ev-res-art,.q-art{border:2.5px solid var(--ink);border-radius:12px;overflow:hidden;box-shadow:inset 0 0 18px rgba(43,29,20,.18), 0 2px 0 rgba(43,29,20,.14);margin-bottom:8px;background:var(--pap2)}
 .ev-res-art svg,.q-art svg{display:block;width:100%;height:auto;max-height:112px}
 .q-art svg{max-height:98px}
