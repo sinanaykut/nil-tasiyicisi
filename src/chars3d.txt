@@ -27,7 +27,8 @@
       5:         { url:'art/faces/5.webp',         bg:'#BFD6E4', theme:'desert', cols:3, rows:1 },
       6:         { url:'art/faces/6.webp',         bg:'#F0D2B0', theme:'desert', cols:3, rows:1 },
       7:         { url:'art/faces/7.webp',         bg:'#BFE3E0', theme:'river',  cols:3, rows:1 },
-      ba:        { url:'art/faces/ba.webp',        bg:'#1B2848', theme:'royal',  cols:3, rows:1 }
+      ba:        { url:'art/faces/ba.webp',        bg:'#1B2848', theme:'royal',  cols:3, rows:1 },
+      merenre:   { url:'art/faces/merenre.webp',   bg:'#D8E3EC', theme:'royal',  cols:3, rows:1 }
     };
 
     const MOOD_ALIAS = {

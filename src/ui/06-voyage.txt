@@ -337,7 +337,7 @@
     if (plan.days0) plan.days = plan.days0;
     S.voyageSnap = null; try { S.voyageSnap = JSON.parse(JSON.stringify(S)); } catch (e) { S.voyageSnap = null; }
     VG = makeVoyage(plan);
-    Snd.mode('sea'); play('sail');
+    Snd.mode(plan.terrain === 'desert' ? 'desert' : 'sea'); play('sail');
     /* the town goes away and the river map comes up under the papyrus curtain */
     const my = VG, desert = plan.terrain === 'desert';
     curtain({ kick:desert ? 'Kervan yola çıktı' : 'Yelkenler açıldı', title:CITIES[plan.from].name + ' → ' + CITIES[plan.dest].name, sub:plan.days + ' günlük ' + (desert ? 'çöl yolu' : 'yolculuk') }, () => {

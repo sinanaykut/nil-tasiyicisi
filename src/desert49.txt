@@ -185,20 +185,30 @@
         const rMesh = new T.Mesh(rg, matSm('#FFFFFF', { vertexColors:true, bumpMap:sandBump, bumpScale:0.06, roughness:0.96 }));
         rMesh.receiveShadow = true; roadWorld.add(rMesh);
       }
+      const horizonMesas = new T.Group(), mesaSpecs = [];
       for (let i = 0; i < 10; i++) {
-        const g = new T.Group(), x = (i - 4.5) * 9.5, z = -29 - random() * 14, h0 = 2.6 + random() * 3.4, y0 = groundY(x, z) - 0.4;
+        const g = new T.Group(), x = (i - 4.5) * 9.5, z = -29 - random() * 14, h0 = 2.6 + random() * 3.4, y0 = surfaceY(x, z) - 0.5;
+        mesaSpecs.push({ x, z, h0, y0, ry:random() * Math.PI * 2, w:4.4 + random() * 2.4 });
         mesh(g, ballGeo, i % 2 ? clay : rock, 0, y0 + h0 * 0.32, 0, 4.2 + random() * 2.0, h0 * 0.65, 3.6 + random() * 1.6);
         mesh(g, boxGeo, rock, 0, y0 + h0 * 0.72, 0, 4.4, h0 * 0.25, 3.2);
         mesh(g, boxGeo, stone, 0, y0 + h0 * 0.9, 0, 3.4, 0.28, 2.5);
-        g.position.set(x, 0, z); roadWorld.add(g);
+        g.position.set(x, 0, z); horizonMesas.add(g);
       }
+      bake(horizonMesas, true, true); roadWorld.add(horizonMesas);
+      /* Sculpted battered Egyptian desert temple pylon (sloped towers, cavetto cornice, carved lintel & winged solar disc) */
+      const pylonGeo = own(new T.CylinderGeometry(0.92, 1.36, 4.5, 4));
       for (let i = 0; i < 2; i++) {
-        const gx = -20 + i * 4.3, gy = groundY(gx, -10);
-        mesh(roadWorld, boxGeo, stone, gx, gy + 1.8, -10, 1.5, 4.2, 1.7);
-        mesh(roadWorld, boxGeo, litSand, gx, gy + 4.1, -10, 1.9, 0.35, 2.0);
+        const gx = -20 + i * 4.3, gy = surfaceY(gx, -10);
+        const tw = mesh(roadWorld, pylonGeo, stone, gx, gy + 2.1, -10, 1.15, 1, 1.25); tw.rotation.y = Math.PI / 4;
+        mesh(roadWorld, boxGeo, litSand, gx, gy + 4.45, -10, 2.15, 0.38, 2.25);
+        mesh(roadWorld, boxGeo, blue, gx, gy + 4.18, -8.98, 1.55, 0.14, 0.08);
       }
-      mesh(roadWorld, boxGeo, stone, -17.85, groundY(-17.85, -10) + 4.4, -10, 6.5, 0.65, 2.0);
-      mesh(roadWorld, boxGeo, blue, -17.8, groundY(-17.8, -10) + 4.4, -8.98, 4.6, 0.12, 0.04);
+      const gateY = surfaceY(-17.85, -10);
+      mesh(roadWorld, boxGeo, stone, -17.85, gateY + 3.85, -10, 5.2, 0.78, 1.85);
+      mesh(roadWorld, boxGeo, litSand, -17.85, gateY + 4.36, -10, 5.7, 0.28, 2.1);
+      mesh(roadWorld, boxGeo, blue, -17.85, gateY + 3.85, -9.04, 4.2, 0.14, 0.06);
+      mesh(roadWorld, smoothGeo, gold, -17.85, gateY + 3.85, -9.0, 0.28, 0.28, 0.12);
+      mesh(roadWorld, boxGeo, gold, -17.85, gateY + 3.85, -9.02, 2.2, 0.1, 0.06);
       const obGeo = own(new T.CylinderGeometry(0.32, 0.65, 7, 4)), obCap = own(new T.ConeGeometry(0.45, 1, 4)), obY = groundY(26, -15);
       mesh(roadWorld, obGeo, stone, 26, obY + 3.2, -15, 1, 1, 1);
       mesh(roadWorld, obCap, gold, 26, obY + 7.2, -15, 1, 1, 1);
@@ -429,11 +439,12 @@
         const pGroup = new T.Group(); mg.add(pGroup);
         palm(pGroup, -1.2, -0.4, 0.55); palm(pGroup, 1.1, -0.2, 0.45);
         bake(pGroup, false, true);
+        mirageSites.push({ mg, wPool, pGroup, birds:null, ghost:null });
         const birds = new T.Group(); birds.position.y = 4.2; mg.add(birds);
         for (let b = 0; b < 3; b++) mesh(birds, boxGeo, birdMat, (b - 1) * 1.1, b * 0.25, b * 0.3, 0.55, 0.06, 0.14).rotation.z = 0.2;
         bake(birds);
         const gp1 = mesh(mg, discGeo, matBasic('#9FE0F7', { transparent:true, opacity:0.7, depthWrite:false }), 0, 0.35, 0, 2.4, 1.1, 1); gp1.rotation.x = -Math.PI / 2;
-        mirageSites.push({ mg, wPool, pGroup, birds, ghost:gp1 });
+        mirageSites[k].birds = birds; mirageSites[k].ghost = gp1;
       }
       const trackDots = new T.InstancedMesh(discGeo, darkSand, 6); own(trackDots.geometry);
       mirageG.add(trackDots);
@@ -472,6 +483,12 @@
         X.glb('boulder', g => {
           if (dead) { g.dispose(); return; }
           own(g); stones.geometry = g; stones.material = glbRockMat; boulderReady = true;
+          /* Replace crude horizon sphere+box mesas with sculpted Nubian sandstone ridge outcrops */
+          horizonMesas.visible = false;
+          mesaSpecs.forEach(ms => {
+            putG(roadWorld, g, glbRockMat, ms.x, ms.y0 + ms.h0 * 0.35, ms.z, ms.w * 1.1, ms.h0 * 1.55, ms.w * 0.95, ms.ry);
+            putG(roadWorld, g, glbRockMat, ms.x + ms.w * 0.45, ms.y0 + ms.h0 * 0.18, ms.z + 1.2, ms.w * 0.65, ms.h0 * 0.95, ms.w * 0.6, ms.ry + 1.1);
+          });
           [[-14.4, -9.2, 1.45, 0.4], [-21.8, -8.5, 1.65, 1.8], [14.6, -10.5, 1.25, 2.5], [20.8, -13.2, 1.55, 0.9]].forEach(([x, z, s, ry]) => {
             putG(roadWorld, g, glbRockMat, x, surfaceY(x, z) + s * 0.18, z, s * 1.15, s * 1.35, s * 1.15, ry);
           });
@@ -484,6 +501,12 @@
             const m = putG(p.g, g, glbMat, 0, 0, 0, 5.8, 5.8, 5.8, p.ry);
             shade(p.g, 1.2, 0.7, 2.4, 1.15);
             if (p.wIdx >= 0) palms[p.wIdx] = m;
+          });
+          /* Also upgrade all Mirage oasis palms so zero old propeller palms remain */
+          mirageSites.forEach((ms, idx) => {
+            while (ms.pGroup.children.length) ms.pGroup.remove(ms.pGroup.children[0]);
+            putG(ms.pGroup, g, glbMat, -1.2, 0, -0.4, 3.2, 3.2, 3.2, idx * 1.8 + 0.5);
+            putG(ms.pGroup, g, glbMat, 1.1, 0, -0.2, 2.6, 2.6, 2.6, idx * 2.1 + 3.4);
           });
           [[-11.2, -11.4, 4.9, 1.1], [9.8, -10.4, 4.6, 4.2]].forEach(([x, z, s, ry]) => {
             const m = putG(roadWorld, g, glbMat, x, surfaceY(x, z) - 0.18, z, s, s, s, ry);

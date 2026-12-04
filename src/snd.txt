@@ -66,7 +66,7 @@
     };
     /* the scene kinds of Sea.play and the tune each one gets (calm water keeps the sail tune, night crossings play Nil'de Gece) */
     const SCENE = { calm:'sea', night:'night', rapids:'rough', storm:'rough', sandstorm:'rough', chase:'chase', race:'race', dive:'dive' };
-    const MODE = { menu:1, port:1, sea:1, rough:1, chase:1, race:1, dive:1, night:1 };
+    const MODE = { menu:1, port:1, sea:1, desert:1, tomb:1, market:1, rough:1, chase:1, race:1, dive:1, night:1 };
     /* the race tune is locked to the race drum (0.6 s a beat): the first drum stroke of the countdown is bar 0 */
     const RACE_BEAT = 0.6;
     let grid = null;
@@ -307,6 +307,9 @@
       if (mode === 'menu') return { [menuTrack]:0.6 };
       if (mode === 'port') return { [spotTrack || curPort]:0.62 };
       if (mode === 'sea') return { sail:0.6 };
+      if (mode === 'desert') return { port4:0.62 };
+      if (mode === 'tomb') return { port3:0.60 };
+      if (mode === 'market') return { port2:0.60 };
       if (mode === 'night') return { port8:0.58 };
       return { [mode]: mode === 'dive' ? 0.6 : 0.62 };
     }

@@ -207,16 +207,17 @@
       MK.used[o.id] = 1; MK.left--; MK.txt.push(tx); renderHud(); renderPanel();
       const more = MK.left > 0;
       if (more) { mk48(t, false); if (nodeChoices && nodeChoices.some(c => c.id !== 'go' && !c.off)) { toast(tx); return '@keep'; } }
-      const all = MK.txt.join(' '); MK = null; return { t:all, kind:'good' };
+      const all = MK.txt.join(' '); MK = null; if (typeof Snd !== 'undefined' && Snd.mode) Snd.mode(VG && VG.dz ? 'desert' : 'sea'); return { t:all, kind:'good' };
     } });
     nodeChoices = ch.map(wrap); nodeType = t;
+    if (typeof Snd !== 'undefined' && Snd.mode) Snd.mode(sm ? 'night' : 'market');
     /* the sheet */
     let s = hdr48(t, NODES[t].ico, sm ? 'Kaçakçı iskelesi' : 'Köy pazarı', day48() + ' · ' + CITIES[p.from].name + ' → ' + CITIES[p.dest].name);
     const fk = sm ? 'tv7' : 'folk', fm = sm ? 'thinking' : 'happy';
     const face = (CH40.has(fk) && CH40.icon(fk, fm)) || '';
     const fA = typeof CH3D !== 'undefined' && CH3D.attrs ? CH3D.attrs(fk, { mood:fm, frame:'face', size:84, seed:si }) : '';
     s += '<div class="m48-lay"><div class="m48-side">';
-    const art48 = !sm ? '<img class="m48-art" src="art/scenes/market.webp" alt="" decoding="async" onload="this.parentElement.classList.add(\'has-art\')"><div class="m48-sun" aria-hidden="true"></div>' : '';
+    const art48 = '<img class="m48-art" src="art/scenes/market.webp" alt="" decoding="async" onload="this.parentElement.classList.add(\'has-art\')"><div class="m48-sun" aria-hidden="true"></div>';
     s += '<div class="m48-pic' + (sm ? ' nt' : '') + '">' + art48 + mk48Pic({ night:sm, si, torn:VG.torn, patched:MK.patched }) + '</div>';
     s += '<div class="m48-say"><span class="m48-face"' + fA + '>' + face + '</span><p><b>' + (sm ? 'Kaçakçı' : 'Pazarcı') + ':</b> "' + esc(MK.hi) + '"</p></div>';
     s += '<div class="m48-turns" aria-label="' + MK.left + ' tezgâh hakkın kaldı"><span>' + (MK.left === 2 ? 'Gün kısa: <b>iki tezgâha</b> uğrayabilirsin' : 'Bir tezgâha daha uğrayabilirsin') + '</span>' + [0, 1].map(k => '<i class="' + (k < MK.left ? 'on' : '') + '">' + ico('i-sun', 14) + '</i>').join('') + '<em>' + ico('i-coin', 14) + fmt(S.cash) + '</em></div>';
@@ -342,7 +343,8 @@
     const ch = [{ label:'Meşaleyi yak, içeri gir', ico:'i-fener', gain:3, risk:2, sub:'Muska, papirüs, deben... ama açgözlülük lanet getirir', run() { tb48Go(); return '@keep'; } }];
     if (fogLeft) ch.push({ label:'Duvar resimlerini kopyala', ico:'i-map', gain:1, sub:'Mezara girmeden: duvardaki yol haritası sisi kaldırır, pusular görünür', run() { TB = null; VG.revealAll = true; VG.scout = true; return 'Kâtibin girişteki ölüler yolculuğunu kopyaladı: bütün duraklar ve pusular haritada.'; } });
     ch.push({ label:'Yola devam', ico:'i-close', sub:'Ölülerin huzurunu bozma', run() { TB = null; return ''; } });
-    tb48Show({ title:NODES[t].name, ico:'i-ankh', sub:CITIES[p.from].name + ' → ' + CITIES[p.dest].name, art:dz ? '' : 'tomb', pic:out48(TB.pal, dz, { seal:v === 'seal' }), text:(dz ? 'Rüzgâr bir kum tepesini süpürmüş: altından boyalı bir mezar kapısı çıkmış. ' : 'Kıyıdaki kayalara oyulmuş eski bir mezar. ') + tease, ch });
+    if (typeof Snd !== 'undefined' && Snd.mode) Snd.mode('tomb');
+    tb48Show({ title:NODES[t].name, ico:'i-ankh', sub:CITIES[p.from].name + ' → ' + CITIES[p.dest].name, art:'tomb', pic:out48(TB.pal, dz, { seal:v === 'seal' }), text:(dz ? 'Rüzgâr bir kum tepesini süpürmüş: altından boyalı bir mezar kapısı çıkmış. ' : 'Kıyıdaki kayalara oyulmuş eski bir mezar. ') + tease, ch });
   }
   /* draws one step; o = { title, ico, pic, over (html over the picture), text, extra, ch, cls, bind() } */
   function tb48Show(o) {
@@ -380,9 +382,9 @@
     const full = left ? ' Ambar dolu: ' + left + ' mezarda kaldı.' : '';
     const sum = text + (got ? ' Kazancın: ' + got + '.' : '') + full;
     play(kind === 'bad' ? 'bad' : got ? 'good' : 'click');
-    tb48Show({ title:kind === 'bad' ? 'Mezardan kaçtın' : got ? 'Mezardan çıktın' : 'Mezar sessiz kaldı', ico:got ? 'i-chest' : 'i-ankh', cls:'end ' + kind, art:TB.dz ? '' : 'tomb', pic:out48(TB.pal, TB.dz, { dusk:1, open:1 }),
+    tb48Show({ title:kind === 'bad' ? 'Mezardan kaçtın' : got ? 'Mezardan çıktın' : 'Mezar sessiz kaldı', ico:got ? 'i-chest' : 'i-ankh', cls:'end ' + kind, art:'tomb', pic:out48(TB.pal, TB.dz, { dusk:1, open:1 }),
       text:esc(text) + (full ? ' <b>' + esc(full) + '</b>' : ''), extra:chips ? '<div class="t48-loot">' + chips + '</div>' : '',
-      ch:[{ label:'Yola devam', ico:'i-boat', sub:'Teknene dön', run() { TB = null; return { t:sum, kind:kind === 'bad' ? 'bad' : got ? 'good' : 'info' }; } }] });
+      ch:[{ label:'Yola devam', ico:'i-boat', sub:'Teknene dön', run() { TB = null; if (typeof Snd !== 'undefined' && Snd.mode) Snd.mode(VG && VG.dz ? 'desert' : 'sea'); return { t:sum, kind:kind === 'bad' ? 'bad' : got ? 'good' : 'info' }; } }] });
   }
   /* the coffin: take a little in peace, or everything and risk the curse */
   function tb48Coffin(head) {
@@ -431,7 +433,7 @@
     TB.seal = { tgt, cur, left, max:left, done:false };
     const car = '<div class="t48-car" aria-label="Kartuş: ' + tgt.map(g => GLYPH[g].n).join(', ') + '">' + tgt.map(g => '<span>' + glyph(g, 30) + '</span>').join('') + '</div>';
     const dials = '<div class="tl-dials t48-dials">' + cur.map((g, k) => '<button type="button" class="tl-d" data-t48d="' + k + '" aria-label="' + (k + 1) + '. taş: ' + GLYPH[g].n + '">' + glyph(g, 42) + '<small>' + GLYPH[g].n + '</small></button>').join('') + '</div><div class="tl-torch" id="t48torch"></div>';
-    tb48Show({ title:'Mühürlü kapı', art:TB.dz ? '' : 'tomb', pic:out48(TB.pal, TB.dz, { seal:1 }), over:car, cls:'seal', text:'Kapının üstündeki kartuşa bak. Aşağıdaki taşlara dokunup çevir: üçü de kartuştakiyle aynı olunca mühür açılır. Meşale bitmeden!', extra:dials,
+    tb48Show({ title:'Mühürlü kapı', art:'tomb', pic:out48(TB.pal, TB.dz, { seal:1 }), over:car, cls:'seal', text:'Kapının üstündeki kartuşa bak. Aşağıdaki taşlara dokunup çevir: üçü de kartuştakiyle aynı olunca mühür açılır. Meşale bitmeden!', extra:dials,
       ch:[{ label:'Vazgeç, geri çekil', ico:'i-close', sub:'Mühre dokunmadan yola devam', run() { tb48End('info', 'Meşaleyi indirip geri çekildin. Mezar mühürlü kaldı.'); return '@keep'; } }],
       bind() { document.querySelectorAll('#sheet [data-t48d]').forEach(b => { b.onclick = () => tbSealTurn(+b.dataset.t48d); }); tbSealPaint(); } });
   }
@@ -491,7 +493,7 @@
   function tbHidden() {
     TB.hid = { h:Math.floor(TB.r() * 6), tries:3 };
     const over = '<div class="t48-wall">' + [0, 1, 2, 3, 4, 5].map(k => '<button type="button" class="t48-blk' + (k === TB.hid.h ? ' odd' : '') + '" data-t48b="' + k + '" aria-label="' + (k + 1) + '. taşa vur">' + '<svg viewBox="0 0 14 14" aria-hidden="true">' + GL48[k === TB.hid.h ? 2 : k % 2 ? 5 : 0](INK) + '</svg></button>').join('') + '</div>';
-    tb48Show({ title:'Yankı yapan duvar', pic:tb48Pic('', { plain:1 }), over, cls:'hid', text:'Duvar taşlarına tıkla, sesi dinle. Biri boş: arkasında gizli bir oda var. <b>Üç</b> vuruş hakkın var. (İpucu: işaretlere iyi bak.)', extra:'<div class="t48-tries" id="t48tries">' + ico('i-hammer', 16) + ' <b>3</b> vuruş</div>',
+    tb48Show({ title:'Yankı yapan duvar', art:'tomb', pic:tb48Pic('', { plain:1 }), over, cls:'hid inner', text:'Duvar taşlarına tıkla, sesi dinle. Biri boş: arkasında gizli bir oda var. <b>Üç</b> vuruş hakkın var. (İpucu: işaretlere iyi bak.)', extra:'<div class="t48-tries" id="t48tries">' + ico('i-hammer', 16) + ' <b>3</b> vuruş</div>',
       ch:[{ label:'Vazgeç, çık', ico:'i-close', sub:'Duvarı rahat bırak', run() { tb48End('info', 'Duvarın sırrını çözmeden çıktın.'); return '@keep'; } }],
       bind(tk) { document.querySelectorAll('#sheet [data-t48b]').forEach(b => { b.onclick = () => tbKnock(+b.dataset.t48b, tk); }); } });
   }
@@ -533,7 +535,7 @@
     const hasK = S.inv.kyphi && S.inv.kyphi.n > 0;
     const ch = [{ label:'Meşaleyi salla, geri çekil', ico:'i-close', sub:'Böceklerle uğraşma, eli boş çık', run() { T.done = true; tb48End('info', 'Meşaleyi sallayarak geri geri çıktın. Böcekler lahdin başında kaldı.'); return '@keep'; } }];
     if (hasK) ch.push({ label:'Kyphi yak', ico:'i-kyphi', gain:2, sub:'1 kyphi harcanır · kokusundan böcekler kaçar', run() { T.done = true; loseGoods(S, 'kyphi', 1); tb48Coffin('Kyphi dumanı odayı sardı; böcekler deliklerine kaçıştı.'); return '@keep'; } });
-    tb48Show({ title:'Bok böceği sürüsü', pic:tb48Pic(jars48() + coffin48(false)), over, cls:'bugs', text:'Lahdin altından bir bok böceği sürüsü çıktı! Meşale sönmeden <b>hepsine dokunup kovala</b>: yol açılırsa lahde ulaşırsın.', ch,
+    tb48Show({ title:'Bok böceği sürüsü', art:'tomb', pic:tb48Pic(jars48() + coffin48(false)), over, cls:'bugs inner', text:'Lahdin altından bir bok böceği sürüsü çıktı! Meşale sönmeden <b>hepsine dokunup kovala</b>: yol açılırsa lahde ulaşırsın.', ch,
       bind(tk) {
         document.querySelectorAll('#sheet [data-t48s]').forEach(b => { b.onclick = () => {
           if (!TB || TB.k !== tk || T.done || b.disabled) return;
