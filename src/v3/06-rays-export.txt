@@ -197,6 +197,6 @@ void main() {
       };
     }
     /* internals for town29.txt (same IIFE family): the kit, the shared renderer and the little model builders */
-    const _x = { riverInfo:() => ren ? { calls:ren.info.render.calls, tris:ren.info.render.triangles, geos:ren.info.memory.geometries } : null, snap, zoomPan, VIS, visOK, weak, T:() => T, tpl, Kit, mtx, col3, mkU, mats, boatKit, BT, palm, papyrus, reeds, person, donkey, house, obelisk, pylon, elephant, rockKit, acacia, shaduf, CITYK, camel, available, pref, load, rng, radTex, RED, glsClaim, glsRelease, glsSnap, glsGet, GLS, lineMat, LINE_V, K, tex:getTex };
+    const _x = { riverInfo:() => ren ? { calls:ren.info.render.calls, tris:ren.info.render.triangles, geos:ren.info.memory.geometries } : null, snap, zoomPan, VIS, visOK, weak, T:() => T, tpl, Kit, mtx, col3, mkU, mats, boatKit, BT, palm, papyrus, reeds, person, donkey, house, obelisk, pylon, elephant, rockKit, acacia, shaduf, CITYK, camel, available, pref, load, rng, radTex, RED, glsClaim, glsRelease, glsSnap, glsGet, GLS, lineMat, LINE_V, K, tex:getTex, glb:loadGLB, glbToon };
     return { available, pref, setPref, load, enable, disable, river, shipViewer, mapTable, ambience, snap, _x };
   })();

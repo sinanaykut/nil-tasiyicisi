@@ -32,8 +32,8 @@
       const sandBump = own(new T.DataTexture(bumpData, bumpSize, bumpSize, T.RGBAFormat));
       sandBump.wrapS = T.RepeatWrapping; sandBump.wrapT = T.RepeatWrapping; sandBump.repeat.set(16, 12); sandBump.needsUpdate = true;
 
-      const mat = (color, extra) => own(new T.MeshStandardMaterial(Object.assign({ color, flatShading:true, roughness:0.94, metalness:0 }, extra || {})));
-      const matSm = (color, extra) => own(new T.MeshStandardMaterial(Object.assign({ color, flatShading:false, roughness:0.86, metalness:0 }, extra || {})));
+      const mat = (color, extra) => own(new T.MeshStandardMaterial(Object.assign({ color, flatShading:true, roughness:0.94, metalness:0, envMapIntensity:0.22 }, extra || {})));
+      const matSm = (color, extra) => own(new T.MeshStandardMaterial(Object.assign({ color, flatShading:false, roughness:0.86, metalness:0, envMapIntensity:0.22 }, extra || {})));
       const matBasic = (color, extra) => own(new T.MeshBasicMaterial(Object.assign({ color }, extra || {})));
       const sand = mat('#D2A265'), litSand = matSm('#D5A86A', { bumpMap:sandBump, bumpScale:0.11, roughness:0.95 });
       const clay = mat('#A25F3E'), rock = mat('#9E6D46'), canyonMat = mat('#8E4C2E'), canyonLit = mat('#C48252'), stone = mat('#B48250');
@@ -42,10 +42,12 @@
       const tarpMat = matSm('#E3CE9E', { roughness:0.92 }), darkSand = mat('#6F4826'), pitRingMat = matBasic('#3B2314', { transparent:true, opacity:0.65 });
       const shadow = own(new T.MeshBasicMaterial({ color:'#3B261C', transparent:true, opacity:0.24, depthWrite:false }));
       const terrainMat = matSm('#FFFFFF', { vertexColors:true, bumpMap:sandBump, bumpScale:0.14, roughness:0.96 });
-      let sandNorRef = null;
+      const glbMat = matSm('#FFFFFF', { vertexColors:true, roughness:0.86 });
+      const glbRockMat = matSm('#FFFFFF', { vertexColors:true, roughness:0.92 });
+      let sandNorRef = null, boulderReady = false;
       if (X && X.tex) {
         X.tex('sand_nor', { rep:[12, 9], onLoad:tx => { if (dead) return; sandNorRef = tx; terrainMat.normalMap = tx; terrainMat.normalScale = new T.Vector2(0.85, 0.85); terrainMat.bumpMap = null; terrainMat.needsUpdate = true; litSand.normalMap = tx; litSand.normalScale = new T.Vector2(0.55, 0.55); litSand.bumpMap = null; litSand.needsUpdate = true; } });
-        X.tex('rock_nor', { rep:[3, 3], onLoad:tx => { if (dead) return; [rock, canyonMat, canyonLit, stone].forEach(m => { m.normalMap = tx; m.normalScale = new T.Vector2(0.9, 0.9); m.flatShading = false; m.needsUpdate = true; }); } });
+        X.tex('rock_nor', { rep:[3, 3], onLoad:tx => { if (dead) return; [rock, canyonMat, canyonLit, stone, glbRockMat].forEach(m => { m.normalMap = tx; m.normalScale = new T.Vector2(0.9, 0.9); m.flatShading = false; m.needsUpdate = true; }); } });
         X.tex('plaster_nor', { rep:[3, 3], onLoad:tx => { if (dead) return; clay.normalMap = tx; clay.normalScale = new T.Vector2(0.55, 0.55); clay.needsUpdate = true; } });
       }
 
@@ -87,6 +89,14 @@
       scene.add(hemi, sun, rim);
 
       const groundY = (x, z) => -0.2 + 0.16 * Math.sin(x * 0.22 + z * 0.13) + 0.13 * Math.cos(z * 0.31);
+      const surfaceY = (x, z) => {
+        const road = Math.sin(x * 0.08) * 1.9, sFade = z > 4 ? Math.max(0.28, 1 - (z - 4) / 36) : 1;
+        const edge = Math.min(1, Math.max(0, (Math.abs(z - road) - 3.6) / 9.5)) * sFade;
+        const dune = edge * (1.45 + 1.85 * Math.sin(x * 0.11 + z * 0.13) + 0.9 * Math.cos(x * 0.21 - z * 0.18));
+        let y = groundY(x, z) + Math.max(0, dune);
+        if (z > 8) y -= (z - 8) * 0.65;
+        return y;
+      };
       function mesh(parent, geo, material, x, y, z, sx, sy, sz, sh) {
         const m = new T.Mesh(geo, material); m.position.set(x, y, z); m.scale.set(sx || 1, sy || 1, sz || 1);
         if (sh) m.castShadow = true;
@@ -197,8 +207,9 @@
       const pool = mesh(oasis, discGeo, waterMat, 0, 0.12, 0, 4.8, 2.5, 1); pool.rotation.x = -Math.PI / 2;
       bake(roadWorld, true, true);
 
+      const palmNodes = [];
       function palm(parent, x, z, size, windList) {
-        const g = new T.Group(), crown = new T.Group(), y0 = groundY(x, z);
+        const g = new T.Group(), crown = new T.Group(), y0 = windList ? surfaceY(x, z) : groundY(x, z);
         mesh(g, trunkGeo, leather, 0, 2.2, 0, 1, 4.6, 1, true);
         crown.position.y = 4.6; g.add(crown);
         for (let j = 0; j < 7; j++) {
@@ -206,7 +217,9 @@
           f.rotation.y = -a; f.rotation.z = 0.2;
         }
         shade(g, 1.3, 0.8, 2.5, 1.2); g.remove(crown); bake(g, false, true); bake(crown, false, true); g.add(crown);
-        g.scale.setScalar(size); g.position.set(x, y0 - 0.1, z); parent.add(g); if (windList) windList.push(crown);
+        g.scale.setScalar(size); g.position.set(x, y0 - 0.1, z); parent.add(g);
+        const wIdx = windList ? windList.push(crown) - 1 : -1;
+        if (windList) palmNodes.push({ g, wIdx, ry:random() * Math.PI * 2 });
         return g;
       }
       for (let i = 0; i < 6; i++) palm(roadWorld, 12 + random() * 12, -11.5 - random() * 5.5, 0.72 + random() * 0.35, palms);
@@ -449,6 +462,86 @@
         raiders.push(rg);
       }
 
+      /* 5. Lightweight gltfpack-optimized CC0 3D models (Kenney + Poly Haven)
+         Swapped in asynchronously in real browser; Node VM tests keep procedural fallback. */
+      if (X && X.glb) {
+        const putG = (parent, geo, mat0, x, y, z, sx, sy, sz, ry) => {
+          const m = new T.Mesh(geo, mat0); m.position.set(x, y, z); m.scale.set(sx, sy, sz);
+          if (ry) m.rotation.y = ry; m.castShadow = true; m.receiveShadow = true; m.userData.glb = true; parent.add(m); return m;
+        };
+        X.glb('boulder', g => {
+          if (dead) { g.dispose(); return; }
+          own(g); stones.geometry = g; stones.material = glbRockMat; boulderReady = true;
+          [[-14.4, -9.2, 1.45, 0.4], [-21.8, -8.5, 1.65, 1.8], [14.6, -10.5, 1.25, 2.5], [20.8, -13.2, 1.55, 0.9]].forEach(([x, z, s, ry]) => {
+            putG(roadWorld, g, glbRockMat, x, surfaceY(x, z) + s * 0.18, z, s * 1.15, s * 1.35, s * 1.15, ry);
+          });
+        });
+        X.glb('palm', g => {
+          if (dead) { g.dispose(); return; }
+          own(g);
+          palmNodes.forEach(p => {
+            while (p.g.children.length) p.g.remove(p.g.children[0]);
+            const m = putG(p.g, g, glbMat, 0, 0, 0, 5.8, 5.8, 5.8, p.ry);
+            shade(p.g, 1.2, 0.7, 2.4, 1.15);
+            if (p.wIdx >= 0) palms[p.wIdx] = m;
+          });
+          [[-11.2, -11.4, 4.9, 1.1], [9.8, -10.4, 4.6, 4.2]].forEach(([x, z, s, ry]) => {
+            const m = putG(roadWorld, g, glbMat, x, surfaceY(x, z) - 0.18, z, s, s, s, ry);
+            palms.push(m);
+          });
+        });
+        X.glb('tent', g => {
+          if (dead) { g.dispose(); return; }
+          own(g);
+          putG(roadWorld, g, glbMat, 11.4, surfaceY(11.4, -9.5) - 0.12, -9.5, 2.85, 2.75, 2.85, -0.55);
+          putG(fire, g, glbMat, 3.15, -0.05, -1.05, 2.35, 2.25, 2.35, -2.15);
+        });
+        X.glb('column', g => {
+          if (dead) { g.dispose(); return; }
+          own(g);
+          [[-22.6, -9.4, 4.2, 0.2], [-13.4, -10.4, 3.6, 1.5], [-15.2, -7.8, 2.2, 2.7], [-10.6, -8.8, 2.5, 0.9], [23.4, -13.6, 3.1, 2.1]].forEach(([x, z, h0, ry]) => {
+            putG(roadWorld, g, glbRockMat, x, surfaceY(x, z) - 0.14, z, 4.2, h0, 4.2, ry);
+          });
+        });
+        X.glb('amphora', g => {
+          if (dead) { g.dispose(); return; }
+          own(g);
+          [[13.0, -9.2, 1.15, 0.3], [13.55, -9.65, 0.95, 1.4], [12.55, -10.0, 0.88, 2.2]].forEach(([x, z, s, ry]) => {
+            putG(roadWorld, g, glbMat, x, surfaceY(x, z) - 0.08, z, s, s, s, ry);
+          });
+          putG(fire, g, glbMat, 1.25, -0.04, 0.65, 0.95, 0.95, 0.95, 0.5);
+          putG(fire, g, glbMat, 1.65, -0.04, 0.35, 0.78, 0.78, 0.78, 1.8);
+          dunesPool.forEach(slot => {
+            while (slot.waterP.children.length) slot.waterP.remove(slot.waterP.children[0]);
+            putG(slot.waterP, g, glbMat, 0, 0.06, 0, 1.25, 1.25, 1.25, 0.3);
+          });
+          animals.forEach((a, idx) => {
+            if (idx % 2 === 1) {
+              const j = putG(a.packs, g, glbMat, 0.16, 1.18, 0.54, 0.66, 0.66, 0.66, 0.4);
+              j.rotation.x = 0.12;
+            }
+          });
+        });
+        X.glb('crate', g => {
+          if (dead) { g.dispose(); return; }
+          own(g);
+          putG(roadWorld, g, glbMat, 10.1, surfaceY(10.1, -8.9) - 0.08, -8.9, 1.05, 0.95, 1.05, 0.35);
+          putG(roadWorld, g, glbMat, 10.85, surfaceY(10.85, -9.35) - 0.08, -9.35, 0.85, 0.78, 0.85, -0.4);
+          putG(fire, g, glbMat, -1.35, -0.04, -0.55, 0.9, 0.82, 0.9, 0.42);
+          animals.forEach(a => {
+            a.packs.children.slice().forEach(ch => { if (!ch.userData.glb) a.packs.remove(ch); });
+            putG(a.packs, g, glbMat, -0.08, 1.12, 0.54, 0.56, 0.58, 0.36, 0);
+            putG(a.packs, g, glbMat, -0.08, 1.12, -0.54, 0.56, 0.58, 0.36, Math.PI);
+          });
+        });
+        X.glb('barrel', g => {
+          if (dead) { g.dispose(); return; }
+          own(g);
+          putG(roadWorld, g, glbMat, 12.15, surfaceY(12.15, -8.7) - 0.08, -8.7, 0.98, 1.02, 0.98, 0.6);
+          putG(fire, g, glbMat, -1.85, -0.04, 0.15, 0.88, 0.92, 0.88, 1.1);
+        });
+      }
+
       const carWidth = 4.3 + Math.max(0, count - 1) * 2.55, carCenter = (7.7 + 3.4 - Math.max(0, count - 1) * 2.55) / 2;
       const projV = new T.Vector3(), laneRef = { cur:1 };
       const owner = {
@@ -610,13 +703,13 @@
           const bg = storm ? '#BF7A46' : night ? '#111C38' : dusk ? '#C97A5C' : '#96C7DE';
           const fg = storm ? '#CA8952' : night ? '#1D2D52' : dusk ? '#CF8B68' : '#E8C696';
           scene.background = new T.Color(bg);
-          scene.fog.color.set(fg); scene.fog.near = storm ? 11 : 38; scene.fog.far = storm ? 38 : 96;
-          skyUni.uTop.value.set(storm ? '#944D24' : night ? '#0A1128' : dusk ? '#4C3D6E' : '#6AAED4');
-          skyUni.uBot.value.set(storm ? '#DC9D60' : night ? '#26345E' : dusk ? '#E99B62' : '#F2D9AE');
+          scene.fog.color.set(fg); scene.fog.near = storm ? 11 : 48; scene.fog.far = storm ? 38 : 115;
+          skyUni.uTop.value.set(storm ? '#944D24' : night ? '#0A1128' : dusk ? '#4C3D6E' : '#5EA4CC');
+          skyUni.uBot.value.set(storm ? '#DC9D60' : night ? '#26345E' : dusk ? '#E99B62' : '#EED1A2');
           skyUni.uSunC.value.set(storm ? '#F2B870' : night ? '#94B8F0' : dusk ? '#FFB462' : '#FFF3C4');
           skyUni.uSunP.value.set(dusk ? 0.8 : 0.72, night ? 0.8 : dusk ? 0.46 : 0.72);
-          hemi.color.set(night ? '#7C9ED0' : '#FFF0D4'); hemi.intensity = night ? 0.55 : storm ? 0.58 : 0.64;
-          sun.color.set(night ? '#A8C4EA' : dusk ? '#FFB070' : '#FFE4BA'); sun.intensity = night ? 0.45 : storm ? 0.65 : 0.86;
+          hemi.color.set(night ? '#7C9ED0' : '#FFEAD0'); hemi.intensity = night ? 0.46 : storm ? 0.48 : 0.46;
+          sun.color.set(night ? '#A8C4EA' : dusk ? '#FFA662' : '#FFE0AA'); sun.intensity = night ? 0.44 : storm ? 0.72 : 0.96;
           sun.position.set(dusk ? 22 : -16, night ? 16 : dusk ? 10 : 26, 14);
           starsBg.visible = night && !storm; moon.visible = night && !storm;
         }
@@ -634,9 +727,14 @@
         if (stones.visible) {
           for (let i = 0; i < props.length; i++) {
             const p = props[i]; if (march) { p.x -= dt * 2.2; if (p.x < -38) p.x += 76; }
-            const y = groundY(p.x, p.z);
-            stamp.position.set(p.x, y + p.s * 0.28, p.z); stamp.scale.set(p.s, p.s * 0.68, p.s * 0.8); stamp.rotation.set(p.rx, p.ry, p.rz); stamp.updateMatrix(); stones.setMatrixAt(i, stamp.matrix);
-            stamp.position.set(p.x + 0.25, y + 0.04, p.z + 0.2); stamp.scale.set(p.s * 1.25, p.s * 0.65, 1); stamp.rotation.set(-Math.PI / 2, 0, 0); stamp.updateMatrix(); stoneShadows.setMatrixAt(i, stamp.matrix);
+            const y = surfaceY(p.x, p.z);
+            if (boulderReady) {
+              stamp.position.set(p.x, y + p.s * 0.16, p.z); stamp.scale.set(p.s * 1.15, p.s * 1.35, p.s * 1.15); stamp.rotation.set(p.rx * 0.14, p.ry, p.rz * 0.14);
+            } else {
+              stamp.position.set(p.x, y + p.s * 0.28, p.z); stamp.scale.set(p.s, p.s * 0.68, p.s * 0.8); stamp.rotation.set(p.rx, p.ry, p.rz);
+            }
+            stamp.updateMatrix(); stones.setMatrixAt(i, stamp.matrix);
+            stamp.position.set(p.x + 0.22, y + 0.04, p.z + 0.18); stamp.scale.set(p.s * 1.18, p.s * 0.62, 1); stamp.rotation.set(-Math.PI / 2, 0, 0); stamp.updateMatrix(); stoneShadows.setMatrixAt(i, stamp.matrix);
           }
           stones.instanceMatrix.needsUpdate = true; stoneShadows.instanceMatrix.needsUpdate = true;
         }
@@ -708,7 +806,7 @@
         const prevTM = renderer.toneMapping, prevExp = renderer.toneMappingExposure;
         if ('toneMapping' in renderer && T.ACESFilmicToneMapping != null) {
           renderer.toneMapping = T.ACESFilmicToneMapping;
-          renderer.toneMappingExposure = 1.06;
+          renderer.toneMappingExposure = 0.94;
         }
         renderer.setClearColor(scene.background, 1); renderer.render(scene, camera);
         if ('toneMapping' in renderer && T.ACESFilmicToneMapping != null) {
