@@ -288,11 +288,14 @@
     }
     return out + '</svg>';
   }
+  const EV_SCENE_ART = { lapis:'market', babun:'market', kitlik:'market', market:'market' };
   function isoStage(kind, o) {
     o = o || {};
     if (EV_SCENES.has(kind)) {
       const dz = o.desert || (VT.desert && VT.desert(kind)), night = /night|smugglers|forgers|dice|kahin|hirsiz/.test(kind) || o.mood === 'night';
-      return '<div class="istage ev-sc' + (dz ? ' dz' : '') + (night ? ' nt' : '') + (o.cls ? ' ' + o.cls : '') + '" aria-hidden="true">' + evSceneSVG(kind, o) + (o.ico ? '<i class="ist-i">' + ico(o.ico, 22) + '</i>' : '') + '</div>';
+      const art = EV_SCENE_ART[kind];
+      const img = art ? '<img class="ev-art" src="art/scenes/' + art + '.webp" alt="" decoding="async" onload="this.parentElement.classList.add(\'has-art\')">' : '';
+      return '<div class="istage ev-sc' + (dz ? ' dz' : '') + (night ? ' nt' : '') + (kind === 'kitlik' ? ' dusk' : '') + (o.cls ? ' ' + o.cls : '') + '" aria-hidden="true">' + img + evSceneSVG(kind, o) + (o.ico ? '<i class="ist-i">' + ico(o.ico, 22) + '</i>' : '') + '</div>';
     }
     const dz = o.desert || (VT.desert && VT.desert(kind)), night = /night|smugglers|forgers/.test(kind) || o.mood === 'night', side = dz ? 'dunes' : night ? 'night' : 'calm';
     return '<div class="istage' + (dz ? ' dz' : '') + (night ? ' nt' : '') + (o.cls ? ' ' + o.cls : '') + '" aria-hidden="true"><span class="ist-s l">' + VT.tile(o.left || side) + '</span><span class="ist-m">' + VT.tile(kind, 'big') + (o.ico ? '<i class="ist-i">' + ico(o.ico, 22) + '</i>' : '') + '</span><span class="ist-s r">' + VT.tile(o.right || (dz ? 'oasis' : night ? 'night' : 'boatman')) + '</span></div>';
