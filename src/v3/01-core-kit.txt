@@ -108,10 +108,20 @@ void main() {
   vec3 c = vec3(0.169, 0.114, 0.078);
 #else
   vec3 nn = normalize(vN);
-  float d = dot(nn, uSun), k = d > 0.22 ? 1.0 : d > -0.3 ? 0.62 : 0.34;
-  float r0 = clamp(1.0 - abs(nn.y), 0.0, 1.0), rim = r0 * r0 * max(0.0, d) * 0.14;
-  vec3 c = vC * mix(uShade, uSunCol, k) + uSunCol * rim;
-  c *= mix(0.84, 1.0, smoothstep(0.0, 5.5, max(0.0, vW.y)));
+  float d = dot(nn, uSun);
+  /* smooth stylized 3-band cel ramp (avoids harsh binary stair-stepping) */
+  float k = mix(0.36, 0.66, smoothstep(-0.36, -0.16, d));
+  k = mix(k, 1.0, smoothstep(0.14, 0.34, d));
+  /* subtle world-space limestone/wood tactile grain */
+  float g1 = sin(vW.x * 0.55 + vW.z * 0.42) * cos(vW.y * 0.65 - vW.x * 0.25);
+  float g2 = sin(vW.x * 1.9 - vW.z * 1.4 + vW.y * 1.2) * 0.5;
+  vec3 base = vC * (0.97 + 0.028 * g1 + 0.014 * g2);
+  /* warm golden sand bounce from below + cool sky zenith fill + crisp sun rim */
+  float r0 = clamp(1.0 - abs(nn.y), 0.0, 1.0), rim = r0 * r0 * max(0.0, d) * 0.18;
+  vec3 bounce = vec3(1.0, 0.84, 0.58) * max(0.0, -nn.y * 0.5 + 0.5) * 0.07;
+  vec3 skyFill = vec3(0.72, 0.84, 0.96) * max(0.0, nn.y) * (1.0 - k) * 0.08;
+  vec3 c = base * mix(uShade, uSunCol, k) + base * (bounce + skyFill) + uSunCol * rim;
+  c *= mix(0.80, 1.0, smoothstep(0.0, 6.5, max(0.0, vW.y)));
 #endif
   gl_FragColor = vec4(finish(c, vW), 1.0);
 }`;
@@ -153,10 +163,14 @@ void main() {
   if (uDes > 0.5) {
     c = uSand;
     float n1 = sin(x * 0.011 + sin(wy * 0.007) * 2.2) * sin(wy * 0.013 + x * 0.003);
-    c = mix(c, uSand2, smoothstep(0.15, 0.55, n1) * 0.7);
+    float n2 = sin(x * 0.045 - wy * 0.025 + n1 * 2.4) * 0.5 + 0.5;
+    c = mix(c, uSand2, smoothstep(0.12, 0.58, n1) * 0.72);
+    c *= 0.96 + 0.07 * n2;
     if (ax > hw + 3.0) {
       float rp = (wy + x * 0.28 + sin(x * 0.021 + wy * 0.002) * 10.0) / 13.0;
-      c = mix(c, uRip, 0.42 * ln(abs(fract(rp) - 0.5) * 13.0, 0.9) * smoothstep(-0.2, 0.5, sin(x * 0.004 + wy * 0.006)));
+      float rCrest = ln(abs(fract(rp) - 0.5) * 13.0, 1.05) * smoothstep(-0.2, 0.5, sin(x * 0.004 + wy * 0.006));
+      c = mix(c, uRip, 0.44 * rCrest);
+      c = mix(c, vec3(1.0, 0.94, 0.78), 0.14 * rCrest);
     } else {
       c = mix(c, uTrack, 0.5);
       vec2 hc = floor(vec2(dx / 14.0, wy / 22.0)); float hr = hh(hc.x * 5.3 + hc.y * 11.1);
@@ -184,13 +198,23 @@ void main() {
         }
       }
     }
-    if (ax < hw + 26.0) c = mix(c, vec3(0.353, 0.275, 0.157), 0.16 + 0.08 * ln(ax, hw + 14.0));
-    if (ax < hw + 10.0) c = mix(uEdge, vec3(0.28, 0.21, 0.14), 0.28 * ln(abs(ax - hw), 3.0));
+    if (ax < hw + 26.0) c = mix(c, vec3(0.353, 0.275, 0.157), 0.18 + 0.10 * ln(ax, hw + 15.0));
+    if (ax < hw + 10.0) c = mix(uEdge, vec3(0.24, 0.18, 0.11), 0.36 * ln(abs(ax - hw), 3.4));
     if (ax < hw) {
-      c = mix(uDeep, uWater, ln(ax, hw - 14.0));
+      float depth = smoothstep(0.0, hw * 0.85, hw - ax);
+      vec3 shallow = mix(uWater, vec3(0.24, 0.68, 0.72), 0.38);
+      c = mix(shallow, mix(uWater, uDeep, 0.82), depth);
+      /* animated dual-layer sunlit Nile underwater caustics */
+      float cau1 = sin(wy * 0.055 - uT * 2.1 + sin(x * 0.048 + uT * 0.7) * 2.2);
+      float cau2 = cos(x * 0.062 + uT * 1.4 - sin(wy * 0.042 - uT * 1.6) * 2.0);
+      float caust = pow(max(0.0, 0.5 + 0.5 * cau1 * cau2), 3.2);
+      c = mix(c, vec3(0.84, 0.96, 0.94), caust * (0.28 - 0.14 * depth) * (1.0 - uNight * 0.75));
       float flowBand = 0.5 + 0.5 * sin(wy * 0.032 - uT * 2.2 + sin(x * 0.024) * 2.0);
-      c = mix(c, uWater * 1.12, 0.12 * flowBand * (1.0 - smoothstep(0.0, hw * 0.8, ax)));
-      c = mix(c, vec3(1.0), uSheen * ln(abs(dx - sin(wy * 0.01) * 10.0), 0.32 * hw));
+      c = mix(c, uWater * 1.16, 0.14 * flowBand * (1.0 - smoothstep(0.0, hw * 0.8, ax)));
+      /* golden sunlit sky-path reflection down the Nile */
+      float sunBand = ln(abs(dx - sin(wy * 0.012 - uT * 0.4) * 12.0), 0.34 * hw);
+      float sunRip = 0.65 + 0.35 * sin(wy * 0.14 - uT * 3.2 + x * 0.05);
+      c = mix(c, vec3(1.0, 0.96, 0.84), (uSheen + 0.07) * sunBand * sunRip * (1.0 - uNight * 0.8));
       float rw = floor(wy / 34.0 + 0.5), ly = wy - rw * 34.0, off = (mod(rw, 2.0) > 0.5 ? 9.0 : 0.0) + mod(uT * 18.0, 18.0), xs = dx + hw - 16.0 - off;
       if (xs > 0.0 && dx < hw - 16.0) { float f = fract(xs / 18.0), tr = 16.0 * abs(f - 0.5) - 4.0; c = mix(c, uZig, 0.5 * ln(abs(-ly - tr) * 0.49, 1.0)); }
       vec2 gc = floor(vec2(x / 120.0, wy / 110.0)); float g1 = hh(gc.x * 3.7 + gc.y * 17.3 + 5.0), g2 = hh(g1 * 77.0 + 1.0);
@@ -388,6 +412,56 @@ void main() {
     const visBump = () => { VIS.epoch++; VIS.t = performance.now(); mapSlow = false; };
     try { window.addEventListener('blur', visBump); window.addEventListener('focus', visBump); document.addEventListener('visibilitychange', visBump); window.addEventListener('pageshow', visBump); } catch (e) {}
     const visOK = now => !document.hidden && (!document.hasFocus || document.hasFocus()) && now - VIS.t > 1500;
+    /* Shared CC0 WebP PBR texture cache (safe 1x1 neutral fallback in Node VM & while loading) */
+    const TEX_CACHE = new Map(), TEX_WAIT = new Map();
+    let TEX_NEUT = null, TEX_NOR = null;
+    function neutTex(isNor) {
+      if (!T) return null;
+      if (isNor) {
+        if (!TEX_NOR) { TEX_NOR = new T.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1, T.RGBAFormat); TEX_NOR.needsUpdate = true; }
+        return TEX_NOR;
+      }
+      if (!TEX_NEUT) { TEX_NEUT = new T.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1, T.RGBAFormat); TEX_NEUT.needsUpdate = true; }
+      return TEX_NEUT;
+    }
+    function getTex(name, opts) {
+      opts = opts || {};
+      if (!T) return null;
+      const isNor = /_nor$/.test(name);
+      const rep = opts.rep ? opts.rep[0] + 'x' + opts.rep[1] : '1x1';
+      const key = name + ':' + rep + (opts.srgb ? ':s' : '');
+      if (TEX_CACHE.has(key)) {
+        const hit = TEX_CACHE.get(key);
+        if (opts.onLoad) {
+          if (hit._loaded) opts.onLoad(hit);
+          else { let w = TEX_WAIT.get(key); if (!w) { w = []; TEX_WAIT.set(key, w); } w.push(opts.onLoad); }
+        }
+        return hit._loaded ? hit : neutTex(isNor);
+      }
+      if (typeof Image === 'undefined' || !T.TextureLoader) return neutTex(isNor);
+      if (opts.onLoad) TEX_WAIT.set(key, [opts.onLoad]);
+      const setCS = t => {
+        if (!opts.srgb) return;
+        if (T.SRGBColorSpace && 'colorSpace' in t) t.colorSpace = T.SRGBColorSpace;
+        else if (T.sRGBEncoding != null && 'encoding' in t) t.encoding = T.sRGBEncoding;
+      };
+      const tx = new T.TextureLoader().load('art/tex/' + name + '.webp', loaded => {
+        loaded.wrapS = loaded.wrapT = T.RepeatWrapping;
+        if (opts.rep) loaded.repeat.set(opts.rep[0], opts.rep[1]);
+        setCS(loaded);
+        loaded.anisotropy = 4;
+        loaded._loaded = true;
+        loaded.needsUpdate = true;
+        const cbs = TEX_WAIT.get(key); TEX_WAIT.delete(key);
+        if (cbs) cbs.forEach(fn => { try { fn(loaded); } catch (e) {} });
+      });
+      tx.wrapS = tx.wrapT = T.RepeatWrapping;
+      if (opts.rep) tx.repeat.set(opts.rep[0], opts.rep[1]);
+      setCS(tx);
+      tx.anisotropy = 4;
+      TEX_CACHE.set(key, tx);
+      return neutTex(isNor);
+    }
     const GLS = { r:null, cv:null, owner:null, dead:false };
     function glsGet() {
       if (GLS.r) return GLS.r;

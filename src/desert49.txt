@@ -18,7 +18,8 @@
       let dead = false, raf = 0, last = 0, time = 0, host = null, renderer = null, mode = '', skyKey = '', w = 0, h = 0;
       const own = v => { resources.add(v); return v; };
 
-      /* Procedural wind-rippled desert sand bump texture (works cleanly in WebGL & Node VM). */
+      /* Real CC0 PBR desert textures (Poly Haven sand_01, sandstone_cracks, yellow_plaster)
+         with safe procedural bump fallback for Node VM tests & offline load. */
       const bumpSize = 128, bumpData = new Uint8Array(bumpSize * bumpSize * 4);
       for (let y = 0; y < bumpSize; y++) for (let x = 0; x < bumpSize; x++) {
         const u = x / bumpSize * Math.PI * 2, v = y / bumpSize * Math.PI * 2;
@@ -31,15 +32,22 @@
       const sandBump = own(new T.DataTexture(bumpData, bumpSize, bumpSize, T.RGBAFormat));
       sandBump.wrapS = T.RepeatWrapping; sandBump.wrapT = T.RepeatWrapping; sandBump.repeat.set(16, 12); sandBump.needsUpdate = true;
 
-      const mat = (color, extra) => own(new T.MeshStandardMaterial(Object.assign({ color, flatShading:true, roughness:0.96, metalness:0 }, extra || {})));
+      const mat = (color, extra) => own(new T.MeshStandardMaterial(Object.assign({ color, flatShading:true, roughness:0.94, metalness:0 }, extra || {})));
       const matSm = (color, extra) => own(new T.MeshStandardMaterial(Object.assign({ color, flatShading:false, roughness:0.86, metalness:0 }, extra || {})));
       const matBasic = (color, extra) => own(new T.MeshBasicMaterial(Object.assign({ color }, extra || {})));
-      const sand = mat('#D2A265'), litSand = matSm('#E6BF82', { bumpMap:sandBump, bumpScale:0.11, roughness:0.95 });
-      const clay = mat('#A25F3E'), rock = mat('#AC7E58'), canyonMat = mat('#8E4C2E'), canyonLit = mat('#C48252'), stone = mat('#D3B381');
+      const sand = mat('#D2A265'), litSand = matSm('#D5A86A', { bumpMap:sandBump, bumpScale:0.11, roughness:0.95 });
+      const clay = mat('#A25F3E'), rock = mat('#9E6D46'), canyonMat = mat('#8E4C2E'), canyonLit = mat('#C48252'), stone = mat('#B48250');
       const linen = matSm('#F4E6C5'), blue = matSm('#2E668A'), crimson = mat('#B44332'), leather = mat('#6E4C38'), ink = matSm('#2B1D14');
-      const leaf = matSm('#3F6E4E'), leafLight = matSm('#629258'), gold = matSm('#DBA43C', { roughness:0.42, metalness:0.25 });
+      const leaf = matSm('#3F6E4E'), leafLight = matSm('#629258'), gold = matSm('#E2AE3E', { roughness:0.32, metalness:0.42, envMapIntensity:1.15 });
       const tarpMat = matSm('#E3CE9E', { roughness:0.92 }), darkSand = mat('#6F4826'), pitRingMat = matBasic('#3B2314', { transparent:true, opacity:0.65 });
-      const shadow = own(new T.MeshBasicMaterial({ color:'#3B261C', transparent:true, opacity:0.2, depthWrite:false }));
+      const shadow = own(new T.MeshBasicMaterial({ color:'#3B261C', transparent:true, opacity:0.24, depthWrite:false }));
+      const terrainMat = matSm('#FFFFFF', { vertexColors:true, bumpMap:sandBump, bumpScale:0.14, roughness:0.96 });
+      let sandNorRef = null;
+      if (X && X.tex) {
+        X.tex('sand_nor', { rep:[12, 9], onLoad:tx => { if (dead) return; sandNorRef = tx; terrainMat.normalMap = tx; terrainMat.normalScale = new T.Vector2(0.85, 0.85); terrainMat.bumpMap = null; terrainMat.needsUpdate = true; litSand.normalMap = tx; litSand.normalScale = new T.Vector2(0.55, 0.55); litSand.bumpMap = null; litSand.needsUpdate = true; } });
+        X.tex('rock_nor', { rep:[3, 3], onLoad:tx => { if (dead) return; [rock, canyonMat, canyonLit, stone].forEach(m => { m.normalMap = tx; m.normalScale = new T.Vector2(0.9, 0.9); m.flatShading = false; m.needsUpdate = true; }); } });
+        X.tex('plaster_nor', { rep:[3, 3], onLoad:tx => { if (dead) return; clay.normalMap = tx; clay.normalScale = new T.Vector2(0.55, 0.55); clay.needsUpdate = true; } });
+      }
 
       const boxGeo = own(new T.BoxGeometry(1, 1, 1)), ballGeo = own(new T.IcosahedronGeometry(1, 1)), smoothGeo = own(new T.SphereGeometry(1, 12, 9));
       const discGeo = own(new T.CircleGeometry(1, 24)), trunkGeo = own(new T.CylinderGeometry(0.15, 0.24, 1, 10)), coneGeo = own(new T.ConeGeometry(0.5, 1, 8));
@@ -53,12 +61,12 @@
       camera.position.copy(camDayPos); camera.lookAt(camLook); camera.updateMatrixWorld(true);
       scene.fog = new T.Fog('#E8C696', 36, 95);
 
-      /* Painterly sky gradient dome behind horizon */
-      const skyUni = { uTop:{ value:new T.Color('#74B4D8') }, uBot:{ value:new T.Color('#F3DEC0') }, uSunP:{ value:new T.Vector2(0.75, 0.72) }, uSunC:{ value:new T.Color('#FFF0B8') }, uSunR:{ value:0.14 } };
+      /* Painterly sky gradient dome with warm Mie horizon atmospheric scatter & crisp sun halo */
+      const skyUni = { uTop:{ value:new T.Color('#74B4D8') }, uBot:{ value:new T.Color('#F3DEC0') }, uSunP:{ value:new T.Vector2(0.75, 0.72) }, uSunC:{ value:new T.Color('#FFF0B8') }, uSunR:{ value:0.16 } };
       const skyPlane = new T.Mesh(own(new T.PlaneGeometry(2, 2)), own(new T.ShaderMaterial({
         uniforms:skyUni, depthTest:false, depthWrite:false, fog:false,
         vertexShader:'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.9999, 1.0); }',
-        fragmentShader:'uniform vec3 uTop, uBot, uSunC; uniform vec2 uSunP; uniform float uSunR; varying vec2 vUv; void main() { vec3 c = mix(uBot, uTop, smoothstep(0.18, 0.96, vUv.y)); float d = length((vUv - uSunP) * vec2(1.4, 1.0)); c = mix(c, uSunC, smoothstep(uSunR, 0.0, d) * 0.55); gl_FragColor = vec4(c, 1.0); }'
+        fragmentShader:'uniform vec3 uTop, uBot, uSunC; uniform vec2 uSunP; uniform float uSunR; varying vec2 vUv; void main() { float h = smoothstep(0.10, 0.95, vUv.y); vec3 c = mix(uBot, uTop, pow(h, 0.85)); float haze = exp(-abs(vUv.y - 0.24) * 7.5); c = mix(c, mix(uBot, uSunC, 0.45), haze * 0.26); float d = length((vUv - uSunP) * vec2(1.45, 1.0)); c += uSunC * (smoothstep(uSunR * 2.4, 0.0, d) * 0.24 + smoothstep(uSunR * 0.48, 0.0, d) * 0.55); gl_FragColor = vec4(c, 1.0); }'
       })));
       skyPlane.frustumCulled = false; skyPlane.renderOrder = -100; scene.add(skyPlane);
 
@@ -85,7 +93,6 @@
         parent.add(m); return m;
       }
       function shade(parent, x, z, sx, sz) { const m = mesh(parent, discGeo, shadow, x, 0.04, z, sx, sz, 1); m.rotation.x = -Math.PI / 2; return m; }
-      const terrainMat = matSm('#FFFFFF', { vertexColors:true, bumpMap:sandBump, bumpScale:0.14, roughness:0.96 });
       const bakedMat = mat('#FFFFFF', { vertexColors:true, roughness:0.9 });
       function bake(root, recSh, castSh) {
         root.updateMatrixWorld(true);
@@ -94,7 +101,7 @@
           if (!m.isMesh) return;
           const matrix = new T.Matrix4().multiplyMatrices(inv, m.matrixWorld);
           const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); g.applyMatrix4(matrix);
-          const canVC = !m.material.transparent && m.material.isMeshStandardMaterial && !m.material.map && !m.material.bumpMap;
+          const canVC = !m.material.transparent && m.material.isMeshStandardMaterial && !m.material.map && !m.material.bumpMap && !m.material.normalMap && m.material !== canyonMat && m.material !== canyonLit && m.material !== stone && m.material !== rock;
           const key = canVC ? bakedMat : m.material;
           let b = buckets.get(key); if (!b) { b = []; buckets.set(key, b); } b.push({ g, src:m.material, vc:canVC }); remove.push(m);
         });
@@ -459,9 +466,10 @@
         else if (kind === 'mirage') camera.position.set(0, 8.2, 24);
         else if (kind === 'sstorm') camera.position.set(0, 9.5, 22);
         else if (kind === 'canyon') camera.position.set(0, 18.5, 21);
-        else camera.position.set(0, 17, 25);
+        else if (kind === 'dunes') camera.position.set(0, 17, 25);
+        else camera.position.set(0, 8.8, 28);
         if (nowShake > 0) { camera.position.x += Math.sin(time * 55) * nowShake; camera.position.y += Math.cos(time * 47) * nowShake * 0.6; }
-        camera.lookAt(0, kind === 'stars' ? 6.2 : kind === 'mirage' ? 1.8 : kind === 'sstorm' ? 0.9 : 0, kind === 'mirage' ? -4 : 0);
+        camera.lookAt(0, kind === 'stars' ? 6.2 : kind === 'mirage' ? 1.8 : kind === 'sstorm' ? 0.9 : !kind ? 2.2 : 0, kind === 'mirage' ? -4 : 0);
         camera.updateMatrixWorld(true);
       }
       function updateDunes(z) {
@@ -617,7 +625,11 @@
         const moving = stage ? !DZS.done && !(kind === 'sstorm' && DZS.hold) && (kind === 'dunes' || kind === 'sstorm') : voyage.dzStage === 'walk';
         if (!reduce) time += dt;
         const pace = moving ? 1.1 : 0.14, march = moving && !reduce;
-        if (march && !reduce) sandBump.offset.x = (sandBump.offset.x + dt * 0.42) % 1;
+        if (march && !reduce) {
+          sandBump.offset.x = (sandBump.offset.x + dt * 0.42) % 1;
+          if (sandNorRef) sandNorRef.offset.x = (sandNorRef.offset.x + dt * 0.36) % 1;
+          if (terrainMat.map) terrainMat.map.offset.x = (terrainMat.map.offset.x + dt * 0.36) % 1;
+        }
 
         if (stones.visible) {
           for (let i = 0; i < props.length; i++) {
@@ -682,7 +694,27 @@
           dustPos[i + 1] = dustBase[i + 1] + Math.sin(time + i) * 0.1; dustPos[i + 2] = dustBase[i + 2];
         }
         dustGeo.attributes.position.needsUpdate = true; dustMat.opacity = storm ? 0.65 : moving ? 0.34 : 0.14;
+        /* Lightweight procedural warm Egyptian PMREM environment for metallic gold & desert light bounce */
+        if (!scene.environment && renderer && renderer.getContext && T.PMREMGenerator && !(X.weak && X.weak())) {
+          try {
+            const pmrem = new T.PMREMGenerator(renderer), envSc = new T.Scene();
+            envSc.background = new T.Color('#E8CFA0');
+            envSc.add(new T.HemisphereLight('#FFF2CE', '#9A6338', 1.4));
+            const envRT = pmrem.fromScene(envSc, 0.04);
+            scene.environment = envRT.texture;
+            own(envRT); pmrem.dispose();
+          } catch (e) {}
+        }
+        const prevTM = renderer.toneMapping, prevExp = renderer.toneMappingExposure;
+        if ('toneMapping' in renderer && T.ACESFilmicToneMapping != null) {
+          renderer.toneMapping = T.ACESFilmicToneMapping;
+          renderer.toneMappingExposure = 1.06;
+        }
         renderer.setClearColor(scene.background, 1); renderer.render(scene, camera);
+        if ('toneMapping' in renderer && T.ACESFilmicToneMapping != null) {
+          renderer.toneMapping = prevTM;
+          renderer.toneMappingExposure = prevExp;
+        }
         host.classList.add('dz3-ready');
       }
       const guardedFrame = now => { try { frame(now); } catch (e) { stop(); } };
