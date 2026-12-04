@@ -436,7 +436,7 @@ void main() {
     /* a ridge tent: sculpted CC0 canvas tent when available, procedural striped fallback */
     function tent(B, x, z, w, d, c1, c2) {
       B.sh.push([x - w / 2, z - d / 2, x + w / 2, z + d / 2, 7]);
-      if (useGlb(B)) { B.glbs.tent.push([x, 0, z, x > 0 ? -1.45 : 0.4, Math.max(w, d) * 0.62]); return; }
+      if (useGlb(B)) { B.glbs.tent.push([x, 0, z, x > 0 ? -1.45 : 0.4, Math.max(w, d) * 0.94]); return; }
       const k = B.k, h = 11, e = 2.6, n = 4;
       for (let i = 0; i < n; i++) {
         const x0 = x - w / 2 + i * w / n, x1 = x0 + w / n, c = i % 2 ? c2 : c1;
@@ -777,9 +777,11 @@ void main() {
         /* Elephantine: granite boulders, the Nilometer, Khnum's rams, Nubian houses, the unfinished obelisk in its pit, cataract rocks */
         temple(() => X.pylon(k, 0, 0));
         onT('ramK', -110, -66, 0, 0.6); onT('ramK', -58, -66, 0, 0.6);
-        [[102, 86, 1.4], [98, -102, 1], [104, 60, 1.3], [-170, -150, 2.6], [-150, 140, 1.8], [160, 150, 2.2], [-226, 90, 2], [170, 100, 1.6], [236, -126, 2.2], [238, 36, 1.4]].forEach(([x, z, s], i) => {
-          if (useGlb(B)) B.glbs.boulder.push([x, x > 88 ? -1.5 : 0.8, z, i * 1.7, s * 6.8, s * 7.8, s * 6.8]);
-          else put(B, i % 3 ? 'boulder' : 'boulderS', x, x > 88 ? -3 : 0, z, i * 1.7, s, { noShadow:x > 88 });
+        [[108, 96, 1.3], [98, -102, 1], [106, 58, 1.2], [-170, -150, 2.6], [-150, 140, 1.8], [160, 150, 2.2], [-226, 90, 2], [170, 100, 1.6], [236, -126, 2.2], [238, 36, 1.4]].forEach(([x, z, s], i) => {
+          if (useGlb(B)) {
+            const sc = x > 88 ? s * 4.2 : s * 6.4;
+            B.glbs.boulder.push([x, x > 88 ? -2.0 : 0.6, z, i * 1.7, sc, sc * 1.15, sc]);
+          } else put(B, i % 3 ? 'boulder' : 'boulderS', x, x > 88 ? -3 : 0, z, i * 1.7, s, { noShadow:x > 88 });
         });
         for (let i = 0; i < 6; i++) B3(k, '#C9A46E', 80 + i * 3, -6 - i * 0.2, -86, 3.2, 6 - i * 1.4, 14);
         B3(k, '#D9BC86', -34, 0, -2, 12, 4, 16); k.ed = false; X.elephant(k, -34, -2, -0.6); k.ed = true;
