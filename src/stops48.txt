@@ -341,8 +341,9 @@
       riddle:'Kapıya bir ressam imzasını atmış; altında bir bilmece varmış.'
     }[v];
     const ch = [{ label:'Meşaleyi yak, içeri gir', ico:'i-fener', gain:3, risk:2, sub:'Muska, papirüs, deben... ama açgözlülük lanet getirir', run() { tb48Go(); return '@keep'; } }];
-    if (fogLeft) ch.push({ label:'Duvar resimlerini kopyala', ico:'i-map', gain:1, sub:'Mezara girmeden: duvardaki yol haritası sisi kaldırır, pusular görünür', run() { TB = null; VG.revealAll = true; VG.scout = true; return 'Kâtibin girişteki ölüler yolculuğunu kopyaladı: bütün duraklar ve pusular haritada.'; } });
-    ch.push({ label:'Yola devam', ico:'i-close', sub:'Ölülerin huzurunu bozma', run() { TB = null; return ''; } });
+    const leaveTomb = () => { TB = null; if (typeof Snd !== 'undefined' && Snd.mode) Snd.mode(VG && VG.dz ? 'desert' : 'sea'); };
+    if (fogLeft) ch.push({ label:'Duvar resimlerini kopyala', ico:'i-map', gain:1, sub:'Mezara girmeden: duvardaki yol haritası sisi kaldırır, pusular görünür', run() { leaveTomb(); VG.revealAll = true; VG.scout = true; return 'Kâtibin girişteki ölüler yolculuğunu kopyaladı: bütün duraklar ve pusular haritada.'; } });
+    ch.push({ label:'Yola devam', ico:'i-close', sub:'Ölülerin huzurunu bozma', run() { leaveTomb(); return ''; } });
     if (typeof Snd !== 'undefined' && Snd.mode) Snd.mode('tomb');
     tb48Show({ title:NODES[t].name, ico:'i-ankh', sub:CITIES[p.from].name + ' → ' + CITIES[p.dest].name, art:'tomb', pic:out48(TB.pal, dz, { seal:v === 'seal' }), text:(dz ? 'Rüzgâr bir kum tepesini süpürmüş: altından boyalı bir mezar kapısı çıkmış. ' : 'Kıyıdaki kayalara oyulmuş eski bir mezar. ') + tease, ch });
   }
@@ -384,7 +385,7 @@
     play(kind === 'bad' ? 'bad' : got ? 'good' : 'click');
     tb48Show({ title:kind === 'bad' ? 'Mezardan kaçtın' : got ? 'Mezardan çıktın' : 'Mezar sessiz kaldı', ico:got ? 'i-chest' : 'i-ankh', cls:'end ' + kind, art:'tomb', pic:out48(TB.pal, TB.dz, { dusk:1, open:1 }),
       text:esc(text) + (full ? ' <b>' + esc(full) + '</b>' : ''), extra:chips ? '<div class="t48-loot">' + chips + '</div>' : '',
-      ch:[{ label:'Yola devam', ico:'i-boat', sub:'Teknene dön', run() { TB = null; if (typeof Snd !== 'undefined' && Snd.mode) Snd.mode(VG && VG.dz ? 'desert' : 'sea'); return { t:sum, kind:kind === 'bad' ? 'bad' : got ? 'good' : 'info' }; } }] });
+      ch:[{ label:'Yola devam', ico:TB.dz ? 'i-donkey' : 'i-boat', sub:TB.dz ? 'Kervana dön' : 'Teknene dön', run() { TB = null; if (typeof Snd !== 'undefined' && Snd.mode) Snd.mode(VG && VG.dz ? 'desert' : 'sea'); return { t:sum, kind:kind === 'bad' ? 'bad' : got ? 'good' : 'info' }; } }] });
   }
   /* the coffin: take a little in peace, or everything and risk the curse */
   function tb48Coffin(head) {
@@ -413,7 +414,7 @@
     xs.forEach((x, i) => { const op = TB.open.includes(i); body += door48(x, sym[i].g, op ? (TB.rooms[i] === 'trap' ? 'trap' : 'open') : ''); if (TB.hint && !op && TB.rooms[i] === 'trap') body += '<path d="M' + (x - 10) + ' 122l8 3M' + (x + 2) + ' 126l9 -2M' + (x - 4) + ' 130h7" stroke="#F4ECD8" stroke-width="2.6" stroke-linecap="round"/><circle cx="' + (x + 8) + '" cy="121" r="3" fill="#F4ECD8"/>'; });
     const ch = [];
     xs.forEach((x, i) => { if (TB.open.includes(i)) return; ch.push({ label:sym[i].n + ' işaretli kapı', ico:i === 0 ? 'i-goz' : i === 1 ? 'i-scroll' : 'i-ankh', gain:1, risk:1, sub:['Soldaki', 'Ortadaki', 'Sağdaki'][i] + ' kapı · içinde ne var, bilinmez', run() { tbRoomOpen(i); return '@keep'; } }); });
-    ch.push(TB.open.length ? { label:'Yeter, dışarı çık', ico:'i-close', sub:'Bulduklarınla teknene dön', run() { tb48End('good', 'Üç kapının sırrını orada bıraktın.'); return '@keep'; } } : { label:'Geri dön', ico:'i-close', sub:'Hiçbir kapıya dokunma', run() { tb48End('info', 'Koridorun soğuğu içini ürpertti; geri döndün.'); return '@keep'; } });
+    ch.push(TB.open.length ? { label:'Yeter, dışarı çık', ico:'i-close', sub:TB.dz ? 'Bulduklarınla kervana dön' : 'Bulduklarınla teknene dön', run() { tb48End('good', 'Üç kapının sırrını orada bıraktın.'); return '@keep'; } } : { label:'Geri dön', ico:'i-close', sub:'Hiçbir kapıya dokunma', run() { tb48End('info', 'Koridorun soğuğu içini ürpertti; geri döndün.'); return '@keep'; } });
     const text = TB.open.length ? 'Bir kapı daha açmak ister misin? Kalanlardan biri tuzak olabilir.' : 'Koridor üç kapıya açılıyor: üstlerinde göz, kuş ve ankh işaretleri.' + (TB.hint ? ' Kapılardan birinin önünde kemikler var...' : ' Hangisinin tuzaklı olduğu belli değil.');
     tb48Show({ title:'Üç kapılı koridor', pic:tb48Pic(body), text, ch });
   }

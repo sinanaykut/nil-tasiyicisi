@@ -400,7 +400,7 @@
         ambGain.gain.setTargetAtTime(0, t, 0.5);
         return;
       }
-      const want = (mode === 'port' && (lastCity === 5 || lastCity === 6)) || mode === 'rough' ? 'wind' : 'water';
+      const want = (mode === 'port' && (lastCity === 5 || lastCity === 6)) || mode === 'rough' || mode === 'desert' || mode === 'tomb' ? 'wind' : 'water';
       if (ambKind !== want || !ambSrc) {
         if (ambSrc) { try { ambSrc.stop(t + 0.08); } catch (e) {} try { ambSrc.disconnect(); } catch (e) {} ambSrc = null; }
         const s = ac.createBufferSource();
@@ -508,7 +508,8 @@
       if (m !== 'port') spotTrack = null;
       clearTimeout(raceT);
       if (m === 'race') { grid = null; raceT = setTimeout(() => { if (mode === 'race' && grid == null && ac) { grid = ac.currentTime; apply(0.3); } }, 1500); }
-      if (m !== 'sea' && atSea()) ensure(m, true);
+      const wantTrack = Object.keys(desired())[0];
+      if (wantTrack && wantTrack !== 'sail' && atSea() && TRACKS[wantTrack]) ensure(wantTrack, true);
       /* into a chase or the race briskly; calmer transitions swell smoothly across port/sea/dive */
       apply(m === 'chase' || m === 'race' ? 0.65 : m === 'rough' ? 0.95 : m === 'dive' ? 1.5 : was === 'chase' || was === 'race' || was === 'rough' ? 1.8 : 2.1);
       ambSync();
@@ -543,7 +544,7 @@
     function setMusicVol(v) { pref.mVol = clampV(v, 1); lsSet(MUS + '-v', String(+pref.mVol.toFixed(2))); if (ac && pref.music && started) mGain.gain.setTargetAtTime(pref.mVol, ac.currentTime, 0.05); if (onChange) onChange(); }
     function setSfxVol(v) { pref.sVol = clampV(v, 0.7); lsSet(SFX + '-v', String(+pref.sVol.toFixed(2))); if (ac && pref.sfx) sBus.gain.setTargetAtTime(pref.sVol, ac.currentTime, 0.05); if (onChange) onChange(); }
     function info() {
-      const playing = mode === 'menu' ? menuTrack : mode === 'port' ? (spotTrack || curPort) : mode === 'sea' ? 'sail' : mode;
+      const playing = Object.keys(desired())[0] || curPort;
       const ready = id => !!bufs[id] || !!stored[id] || !!(srcs[id] && streams[id]);
       const mem = Object.keys(bufs).reduce((s, k) => s + bufs[k].length * 8, 0);
       return { err:lastErr, ac:ac ? ac.state : 'none', srcs:Object.keys(srcs), gains:Object.fromEntries(Object.keys(gains).map(k => [k, +gains[k].gain.value.toFixed(2)])), mg:mGain ? +mGain.gain.value.toFixed(2) : -1, mode, auto, cur:curPort, playing, music:pref.music, started, worker:wkOk, memMB:+(mem / 1048576).toFixed(1), held:Object.keys(bufs), streaming:Object.keys(streams), stats, tracks:PORTS.concat(['sail', 'rough', 'chase', 'race', 'dive']).map(id => ({ id, name:TRACKS[id].name, desc:TRACKS[id].desc, scene:!!TRACKS[id].scene, ready:ready(id), prog:Math.round((prog[id] || 0) * 100) })), race:{ grid:grid != null, rate:srcs.race ? +srcs.race.rate.toFixed(3) : null, err:+beatErr.toFixed(3), e:+lastE.toFixed(3), reph:rephN }, allReady:Object.keys(TRACKS).every(k => bufs[k] || stored[k]) };

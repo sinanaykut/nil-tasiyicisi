@@ -163,11 +163,16 @@
       wrap.addEventListener('pointermove', onMove, { passive:true });
       wrap.addEventListener('pointerleave', onLeave, { passive:true });
 
+      let goneAt = 0;
       function step(now) {
         if (!alive) return;
         const dt = last ? Math.min(0.08, (now - last) / 1000) : 0.016;
         last = now;
-        if (wrap.isConnected) {
+        if (!wrap.isConnected) {
+          goneAt = goneAt || now;
+          if (now - goneAt > 1000) { api.dispose(); return; }
+        } else {
+          goneAt = 0;
           px += (tx - px) * Math.min(1, dt * 7);
           py += (ty - py) * Math.min(1, dt * 7);
           body.style.setProperty('--px', (px * 3.5).toFixed(2) + 'px');
