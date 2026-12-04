@@ -462,6 +462,92 @@ void main() {
       TEX_CACHE.set(key, tx);
       return neutTex(isNor);
     }
+    /* Minimal zero-dependency binary GLB 2.0 loader for gltfpack-optimized CC0 3D models
+       (supports FLOAT POSITION/NORMAL/TEXCOORD_0, FLOAT/UINT8 COLOR_0, UINT16/UINT32 indices;
+       caches parsed BufferGeometry once and hands callers a disposable clone). */
+    const GLB_CACHE = new Map(), GLB_WAIT = new Map();
+    function parseGLB(buf) {
+      const dv = new DataView(buf);
+      if (buf.byteLength < 20 || dv.getUint32(0, true) !== 0x46546C67) return null;
+      let off = 12, json = null, binOff = 0, binLen = 0;
+      while (off + 8 <= buf.byteLength) {
+        const len = dv.getUint32(off, true), typ = dv.getUint32(off + 4, true);
+        if (typ === 0x4E4F534A) json = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, off + 8, len)));
+        else if (typ === 0x004E4942) { binOff = off + 8; binLen = len; }
+        off += 8 + len;
+      }
+      if (!json || !json.meshes || !json.meshes[0] || !binLen) return null;
+      const prim = json.meshes[0].primitives[0];
+      if (!prim || prim.attributes.POSITION == null) return null;
+      const readAcc = idx => {
+        const acc = json.accessors[idx], bv = json.bufferViews[acc.bufferView];
+        const comps = acc.type === 'SCALAR' ? 1 : acc.type === 'VEC2' ? 2 : acc.type === 'VEC3' ? 3 : 4;
+        const ct = acc.componentType, bpe = ct === 5126 || ct === 5125 ? 4 : ct === 5123 || ct === 5122 ? 2 : 1;
+        const stride = bv.byteStride || comps * bpe, start = binOff + (bv.byteOffset || 0) + (acc.byteOffset || 0);
+        const out = ct === 5126 ? new Float32Array(acc.count * comps)
+          : ct === 5123 ? new Uint16Array(acc.count * comps)
+          : ct === 5125 ? new Uint32Array(acc.count * comps)
+          : new Uint8Array(acc.count * comps);
+        for (let i = 0; i < acc.count; i++) {
+          const base = start + i * stride;
+          for (let c = 0; c < comps; c++) {
+            const o = base + c * bpe;
+            out[i * comps + c] = ct === 5126 ? dv.getFloat32(o, true)
+              : ct === 5123 ? dv.getUint16(o, true)
+              : ct === 5125 ? dv.getUint32(o, true)
+              : dv.getUint8(o);
+          }
+        }
+        return { data:out, count:acc.count, comps, ct };
+      };
+      const geo = new T.BufferGeometry();
+      const pos = readAcc(prim.attributes.POSITION);
+      geo.setAttribute('position', new T.BufferAttribute(pos.data, 3));
+      if (prim.attributes.NORMAL != null) geo.setAttribute('normal', new T.BufferAttribute(readAcc(prim.attributes.NORMAL).data, 3));
+      if (prim.attributes.TEXCOORD_0 != null) geo.setAttribute('uv', new T.BufferAttribute(readAcc(prim.attributes.TEXCOORD_0).data, 2));
+      if (prim.attributes.COLOR_0 != null) {
+        const ca = readAcc(prim.attributes.COLOR_0), col = new Float32Array(ca.count * 3), div = ca.ct === 5121 ? 255 : 1;
+        for (let i = 0; i < ca.count; i++) {
+          col[i * 3] = ca.data[i * ca.comps] / div;
+          col[i * 3 + 1] = ca.data[i * ca.comps + 1] / div;
+          col[i * 3 + 2] = ca.data[i * ca.comps + 2] / div;
+        }
+        geo.setAttribute('color', new T.BufferAttribute(col, 3));
+      }
+      if (prim.indices != null) geo.setIndex(new T.BufferAttribute(readAcc(prim.indices).data, 1));
+      if (!geo.attributes.normal) geo.computeVertexNormals();
+      return geo;
+    }
+    function loadGLB(name, onLoad) {
+      if (!T || typeof fetch !== 'function' || typeof onLoad !== 'function') return;
+      if (GLB_CACHE.has(name)) {
+        const hit = GLB_CACHE.get(name);
+        if (hit) try { onLoad(hit.clone()); } catch (e) {}
+        return;
+      }
+      if (GLB_WAIT.has(name)) { GLB_WAIT.get(name).push(onLoad); return; }
+      GLB_WAIT.set(name, [onLoad]);
+      fetch('art/models/' + name + '.glb').then(r => r.ok ? r.arrayBuffer() : null).then(buf => {
+        const geo = buf ? parseGLB(buf) : null;
+        GLB_CACHE.set(name, geo);
+        const cbs = GLB_WAIT.get(name); GLB_WAIT.delete(name);
+        if (geo && cbs) cbs.forEach(fn => { try { fn(geo.clone()); } catch (e) {} });
+      }).catch(() => { GLB_CACHE.set(name, null); GLB_WAIT.delete(name); });
+    }
+    /* Convert a vertex-colored GLB BufferGeometry to town29's cel-shaded + ink-outline attribute layout */
+    function glbToon(src, swayMax) {
+      const g = new T.BufferGeometry(), pos = src.attributes.position, nor = src.attributes.normal, col = src.attributes.color;
+      const n = pos.count, sw = new Float32Array(n), em = new Float32Array(n);
+      if (swayMax) for (let i = 0; i < n; i++) { const y = pos.getY(i); sw[i] = y > 0.25 ? (y - 0.25) / 0.75 * swayMax : 0; }
+      g.setAttribute('position', pos.clone());
+      g.setAttribute('normal', nor.clone());
+      g.setAttribute('aCol', col ? col.clone() : new T.BufferAttribute(new Float32Array(n * 3).fill(0.82), 3));
+      g.setAttribute('aOut', nor.clone());
+      g.setAttribute('aSway', new T.BufferAttribute(sw, 1));
+      g.setAttribute('aEm', new T.BufferAttribute(em, 1));
+      if (src.index) g.setIndex(src.index.clone());
+      return g;
+    }
     const GLS = { r:null, cv:null, owner:null, dead:false };
     function glsGet() {
       if (GLS.r) return GLS.r;
