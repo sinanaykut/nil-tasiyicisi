@@ -19,7 +19,8 @@ function harness(initial = {}) {
   const context = vm.createContext({
     console, Date, JSON, Number, Math, setTimeout:fn => { timers.push(fn); return timers.length; },
     localStorage:{ getItem:k => values.has(k) ? values.get(k) : null,
-      setItem:(k, v) => { if (fail) throw new Error('QuotaExceededError'); values.set(k, String(v)); } },
+      removeItem:k => values.delete(k),
+      setItem:(k, v) => { if (fail === true || fail === k) throw new Error('QuotaExceededError'); values.set(k, String(v)); } },
     window:{}, document:{ querySelector:() => el, body:el },
     rpick:a => a[0], toast:t => messages.push(t), play:s => sounds.push(s), showMenu() {}, closeSheet() {},
     renderAll() {}, showTitle() {}, showEnd() {}, bootDone() {},
@@ -28,7 +29,7 @@ function harness(initial = {}) {
     enterSea() { context.entered = true; }
   });
   vm.runInContext(pre + '\n' + read('src/core.txt') + '\n' + read('src/v8-merchants.txt') + '\n' + state + '\n' + slots + '\n' + resume + '\n' + read('src/ui/15-start.txt') + `
-    this.api = { valid, restoreSave, writeSave, save, start, doSaveSlot, doLoadSlot, resumeVoyage,
+    this.api = { valid, restoreSave, importSaves, writeSave, save, start, doSaveSlot, doLoadSlot, resumeVoyage,
       create:() => newGame({ feat:{} }), finish:s => finish(s), meta,
       set:s => { S = s; }, get:() => S, setRS:r => { RS = r; }, getRS:() => RS,
       lsSet, key:KEY, slot:slotKey,
@@ -90,6 +91,24 @@ const snap = clone(game); snap.voyage = { from:1, dest:2, days:1, seed:42 }; sna
 h.set(snap); h.resumeVoyage();
 assert.equal(h.get(), snap, 'bad voyage snapshot never replaces current state');
 assert.equal(h.context.entered, undefined, 'bad voyage snapshot never starts a scene');
+// A damaged section cannot be masked by another valid section.
+const backup = { app:'nil-kervanci', auto:game, slots:[null, { S:game }], recs:[], meta:{ rep:5, lv:{}, ach:{} } };
+const target = harness({ [h.key]:JSON.stringify(active) });
+const original = [...target.values];
+for (const bad of [{ auto:malformed }, { auto:snap }, { slots:[{ S:malformed }] }, { recs:[null] }, { meta:{} }]) {
+  assert.equal(target.importSaves({ ...backup, ...bad }).ok, false);
+  assert.deepEqual([...target.values], original);
+  assert.equal(target.meta.rep, 0);
+}
+target.failWrites('nil-kervanci-meta10');
+assert.equal(target.importSaves(backup).err, 'storage');
+assert.deepEqual([...target.values], original, 'late failure rolls back replaced and newly created records');
+assert.equal(target.meta.rep, 0);
+target.failWrites(false);
+const slotsOnly = target.importSaves({ app:backup.app, slots:backup.slots });
+assert.equal(slotsOnly.ok, true);
+assert.equal(target.values.get(h.key), JSON.stringify(active));
+assert.equal(JSON.parse(target.values.get(h.slot(2))).S.cash, game.cash);
 const badRaw = '{unreadable';
 const boot = harness({ [h.key]:badRaw }); boot.start({}); boot.flush();
 assert.ok([...boot.values].some(([k, v]) => k.includes('-recovery-') && v === badRaw), 'boot preserves unreadable raw data');

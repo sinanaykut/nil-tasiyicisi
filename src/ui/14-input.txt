@@ -224,17 +224,30 @@
     const t = e.target; if (!t) return;
     if (t.id === 'saveFile' && t.files && t.files[0]) {
       const f = t.files[0]; const rd = new FileReader();
+      rd.onerror = () => { play('no'); toast('Yedek dosyası okunamadı.'); };
       rd.onload = () => {
+        if (!t.isConnected) return;
         const res = importSaves(String(rd.result || ''));
-        if (!res.ok) { play('no'); toast('Geçersiz veya bozuk yedek dosyası.'); return; }
+        if (!res.ok) {
+          play('no');
+          if (res.err === 'storage') toast('Yedek kaydedilemedi. Tarayıcının depolama alanını kontrol et.');
+          else if (res.err === 'rollback') toast('Yükleme yarıda kaldı. Bazı kayıtlar değişmiş olabilir.');
+          else toast('Geçersiz veya bozuk yedek dosyası.');
+          return;
+        }
         if (res.nextAuto) {
-          stopAmbushCombat(); departing = false; $('#port').classList.remove('depart'); Sea.stop(); plan = null; VG = null; phase = 'port';
+          stopAmbushCombat(); dzStopScene(); Sea.stop(); wakeSet(false); heroOverlay(false);
+          departing = false; $('#port').classList.remove('depart'); plan = null; VG = null; phase = 'port';
           document.body.classList.remove('at-sea', 'on-map'); $('#sea').hidden = true; $('#voy').hidden = true; $('#port').hidden = false; Snd.mode('port');
-          S = res.nextAuto; RS = S.rs == null ? null : S.rs; S.voyage = null; sel = null; line = pickLine(); lastScene = '';
+          S = res.nextAuto; RS = S.rs == null ? null : S.rs; sel = null; line = pickLine(); lastScene = '';
           renderAll();
         }
         play('good'); toast('Yedek yüklendi (' + res.count + ' bölüm).');
-        if (sheetName === 'load') showLoad(); else if (sheetName === 'menu') showMenu();
+        if (res.nextAuto && S.voyage) resumeVoyage();
+        else if (res.nextAuto && S.over) showEnd();
+        else if (res.nextAuto && S.pendingEvent && eventDef(S, S.pendingEvent)) showEvent();
+        else if (sheetName === 'load') showLoad();
+        else if (sheetName === 'menu') showMenu();
       };
       rd.readAsText(f); return;
     }

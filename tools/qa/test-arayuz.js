@@ -283,6 +283,20 @@ async function newGame(p, meta) {
     r = await q.evaluate(() => { const N = window.__nil, S = N.S; const dest = [2, 4].find(i => N.fn.mapModel().cities.find(c => c.i === i && c.reach)); return dest; });
     await q.evaluate(d => window.__nil.fn.travelTo(d), r);
     for (let i = 0; i < 40; i++) { if (await q.evaluate(() => !!window.__nil.vg())) break; await W(200); }
+    /* A JSON backup from the voyage menu must resume the same route. */
+    await q.waitForSelector('body.at-sea');
+    await q.keyboard.press('Escape');
+    const [backup] = await Promise.all([
+      q.waitForEvent('download'),
+      q.click('#sheet [data-act="exportSave"]')
+    ]);
+    await q.setInputFiles('#saveFile', await backup.path());
+    await q.waitForSelector('#veil', { state:'hidden' });
+    const resumed = await q.evaluate(() => {
+      const n = window.__nil;
+      return n.fn.state().phase === 'sea' && n.vg() && n.S.voyage && n.S.voyage.dest;
+    });
+    ok(resumed === r, 'JSON import resumes the same voyage without reloading');
     await q.evaluate(() => { const v = window.__nil.vg(); if (v) v.hp = 1; });
     await W(800); await q.screenshot({ path:PRE + '-' + vp.n + '-sea.png' });
     await q.evaluate(() => document.querySelector('[data-act="quick"]').click()); await W(900);
