@@ -800,6 +800,9 @@ body.at-sea .cart,body.at-sea .spots,body.at-sea .hold{display:none}
 }
 @media (min-width:900px) and (max-height:520px){
   .cart{left:10px;transform:none;min-width:0;max-width:calc(100% - 210px);padding:2px 22px 4px 14px}
+  .cart:has(+ .goal:not([hidden])){left:54px;max-width:calc(100% - 254px)}
+  .goal{left:8px;top:10px;max-width:none;padding:5px 7px}
+  .goal span,.goal em{display:none}
   .cart h1{font-size:17px}
   .cart small{display:none}
   .stage .hold.corner,.stage:not(:has(.v3-on)) .hold.corner{top:8px;bottom:auto;right:8px;left:auto}

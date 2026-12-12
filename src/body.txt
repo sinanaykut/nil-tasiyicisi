@@ -27,7 +27,7 @@
         <div class="hold" id="hold" aria-label="Ambar"></div>
         <div class="mbar" id="mbar"></div>
         <div class="cart" id="cart"><h1 id="cName">Mennefer</h1><small id="cSub"></small><em id="cDay"></em></div>
-        <button type="button" class="goal" id="goal" data-act="quest" hidden></button>
+        <button type="button" class="goal" id="goal" aria-label="Görev" data-act="quest" hidden></button>
         <div class="voy" id="voy" hidden></div>
         <canvas id="sea" hidden aria-label="Nehir yolculuğu: teknen kayalar, timsahlar ve takipçiler arasında ilerliyor"></canvas>
         <button class="skipBtn" type="button" data-act="quick" title="Yolculuğu oynamadan geç: kazaları ve takipçileri zar belirler">Atla ⏭</button>
