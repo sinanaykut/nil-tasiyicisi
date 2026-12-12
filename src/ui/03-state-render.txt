@@ -98,23 +98,60 @@
     let data;
     try { data = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch (e) { return { ok:false, err:'json' }; }
     if (!saveObject(data) || data.app !== 'nil-kervanci') return { ok:false, err:'format' };
-    let count = 0, nextAuto = null;
+    /* Check every supplied section before replacing any saved progress. */
+    const invalid = { ok:false, err:'format' };
+    const writes = [];
+    let nextAuto = null;
     if (data.auto != null) {
-      const checked = restoreSave(data.auto);
-      if (checked && lsSet(KEY, JSON.stringify(data.auto))) { nextAuto = checked; count++; }
+      nextAuto = restoreSave(data.auto);
+      if (!nextAuto) return invalid;
+      if (nextAuto.voyage) {
+        const v = nextAuto.voyage;
+        if (![v.days, v.days0 ?? v.days].every(n => Number.isInteger(n) && n > 0 && n <= DAYS)) return invalid;
+        if (nextAuto.voyageSnap != null && !restoreSave(nextAuto.voyageSnap)) return invalid;
+      }
+      writes.push([KEY, data.auto]);
     }
-    if (Array.isArray(data.slots)) {
-      data.slots.slice(0, 3).forEach((v, i) => {
-        if (saveObject(v) && valid(v.S) && restoreSave(v.S) && lsSet(slotKey(i + 1), JSON.stringify(v))) count++;
-      });
+    if (data.slots != null) {
+      if (!Array.isArray(data.slots) || data.slots.length > 3) return invalid;
+      for (const [i, slot] of data.slots.entries()) {
+        if (slot == null) continue;
+        if (!saveObject(slot) || !restoreSave(slot.S)) return invalid;
+        writes.push([slotKey(i + 1), slot]);
+      }
     }
-    if (Array.isArray(data.recs) && data.recs.every(x => saveObject(x) && saveNumber(x.s))) {
-      if (lsSet(RECK, JSON.stringify(data.recs.slice(0, 10)))) count++;
+    if (data.recs != null) {
+      if (!Array.isArray(data.recs) || !data.recs.every(x => saveObject(x) && saveNumber(x.s))) return invalid;
+      writes.push([RECK, data.recs.slice(0, 10)]);
     }
-    if (saveObject(data.meta) && saveNumber(data.meta.rep) && data.meta.rep >= 0 && saveObject(data.meta.lv) && saveObject(data.meta.ach)) {
-      if (lsSet(METAK, JSON.stringify(data.meta))) { Object.assign(meta, data.meta); count++; }
+    if (data.meta != null) {
+      const m = data.meta;
+      if (!saveObject(m) || !saveNumber(m.rep) || m.rep < 0 || !saveObject(m.lv) || !saveObject(m.ach) ||
+          (m.runs != null && (!Number.isInteger(m.runs) || m.runs < 0)) ||
+          (m.guide != null && !saveObject(m.guide)) || (m.tells != null && !saveObject(m.tells)) ||
+          (m.seenFeat != null && !Array.isArray(m.seenFeat))) return invalid;
+      writes.push([METAK, m]);
     }
-    return { ok:count > 0, count, nextAuto };
+    if (!writes.length) return invalid;
+
+    /* localStorage can run out of space partway through a backup. */
+    const previous = [];
+    for (const [key, value] of writes) {
+      const old = lsGet(key);
+      if (!writeSave(key, value, true)) {
+        let restored = true;
+        for (const [k, raw] of previous.reverse()) {
+          try {
+            if (raw == null) localStorage.removeItem(k);
+            else localStorage.setItem(k, raw);
+          } catch (e) { restored = false; }
+        }
+        return { ok:false, err:restored ? 'storage' : 'rollback' };
+      }
+      previous.push([key, old]);
+    }
+    if (data.meta) Object.assign(meta, data.meta);
+    return { ok:true, count:writes.length, nextAuto };
   }
   function todayKey() { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
   function seedOf(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h | 0; }
