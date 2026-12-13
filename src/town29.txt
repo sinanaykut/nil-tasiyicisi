@@ -50,13 +50,30 @@ uniform float uTime, uInk, uFocal;
 #ifdef UCOL
 uniform vec3 uCol;
 #endif
+#ifdef GAIT
+attribute vec3 aPiv, aSwP;
+uniform float uGait;
+vec3 gaitRotate(vec3 p, float c, float s) {
+  return aSwP.y < 0.5 ? vec3(c * p.x + s * p.z, p.y, c * p.z - s * p.x) : vec3(p.x, c * p.y - s * p.z, s * p.y + c * p.z);
+}
+#endif
 varying vec3 vC; varying vec3 vN; varying vec3 vW; varying float vE;
 void main() {
   mat4 mm = modelMatrix;
 #ifdef USE_INSTANCING
   mm = modelMatrix * instanceMatrix;
 #endif
-  vec4 w = mm * vec4(position, 1.0);
+  vec3 p = position, n = normal, outDir = aOut;
+#ifdef GAIT
+  if (aSwP.z > 0.0) {
+    float stride = uTime * 4.2 + dot(mm[3].xz, vec2(0.06, 0.04)) + aSwP.x;
+    float a = sin(stride) * min(aSwP.z, 0.34) * uGait, c = cos(a), s = sin(a);
+    p = aPiv + gaitRotate(p - aPiv, c, s);
+    n = gaitRotate(n, c, s);
+    outDir = gaitRotate(outDir, c, s);
+  }
+#endif
+  vec4 w = mm * vec4(p, 1.0);
   w.x += sin(uTime * 1.3 + w.z * 0.02) * max(aSway, 0.0) * 0.5;
   w.y += sin(uTime * 1.5 + w.z * 0.035 + w.x * 0.02) * max(-aSway, 0.0);
   vW = w.xyz; vC = aCol; vE = aEm;
@@ -66,17 +83,79 @@ void main() {
 #ifdef USE_INSTANCING_COLOR
   if (aEm > 2.5) vC *= instanceColor;
 #endif
-  mat3 nm = mat3(mm); vN = normalize(nm * normal);
+  mat3 nm = mat3(mm); vN = normalize(nm * n);
   vec4 v = viewMatrix * w;
 #ifdef INK
-  float ol = length(aOut);
-  if (ol > 0.0) v.xyz += normalize((viewMatrix * vec4(nm * (aOut / ol), 0.0)).xyz) * uInk * (-v.z / uFocal);
+  float ol = length(outDir);
+  if (ol > 0.0) v.xyz += normalize((viewMatrix * vec4(nm * (outDir / ol), 0.0)).xyz) * uInk * (-v.z / uFocal);
   gl_Position = ol > 0.0 ? projectionMatrix * v : vec4(0.0, 0.0, 2.0, 1.0);
 #else
   gl_Position = projectionMatrix * v;
 #endif
 }`;
+    /* Ian McEwan, Ashima Arts. MIT. Formatting and comments shortened.
+       https://github.com/stegu/webgl-noise/blob/22434e04d7753f7e949e8d724ab3da2864c17a0f/src/noise2D.glsl
+Copyright (C) 2011 by Ashima Arts (Simplex noise)
+Copyright (C) 2011-2016 by Stefan Gustavson (Classic noise and others)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+    */
     const TW_F = `
+#if !defined(INK) && !defined(UCOL) && !defined(USE_INSTANCING)
+vec3 mod289(vec3 x) {
+  return x - floor(x * (1.0 / 289.0)) * 289.0;
+}
+vec2 mod289(vec2 x) {
+  return x - floor(x * (1.0 / 289.0)) * 289.0;
+}
+vec3 permute(vec3 x) {
+  return mod289(((x*34.0)+10.0)*x);
+}
+float snoise(vec2 v)
+  {
+  const vec4 C = vec4(0.211324865405187,  // (3.0-sqrt(3.0))/6.0
+                      0.366025403784439,  // 0.5*(sqrt(3.0)-1.0)
+                     -0.577350269189626,  // -1.0 + 2.0 * C.x
+                      0.024390243902439); // 1.0 / 41.0
+  vec2 i  = floor(v + dot(v, C.yy) );
+  vec2 x0 = v -   i + dot(i, C.xx);
+  vec2 i1;
+  i1 = (x0.x > x0.y) ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
+  vec4 x12 = x0.xyxy + C.xxzz;
+  x12.xy -= i1;
+  i = mod289(i); // Avoid truncation effects in permutation
+  vec3 p = permute( permute( i.y + vec3(0.0, i1.y, 1.0 ))
+    + i.x + vec3(0.0, i1.x, 1.0 ));
+  vec3 m = max(0.5 - vec3(dot(x0,x0), dot(x12.xy,x12.xy), dot(x12.zw,x12.zw)), 0.0);
+  m = m*m ;
+  m = m*m ;
+  vec3 x = 2.0 * fract(p * C.www) - 1.0;
+  vec3 h = abs(x) - 0.5;
+  vec3 ox = floor(x + 0.5);
+  vec3 a0 = x - ox;
+  m *= 1.79284291400159 - 0.85373472095314 * ( a0*a0 + h*h );
+  vec3 g;
+  g.x  = a0.x  * x0.x  + h.x  * x0.y;
+  g.yz = a0.yz * x12.xz + h.yz * x12.yw;
+  return 130.0 * dot(m, g);
+}
+#endif
 uniform vec3 uSun, uLit, uShd, uTint, uGlow, uInkC, uHaze; uniform float uTintA, uNight; uniform vec4 uLamp[12];
 uniform sampler2D uPlaster, uRock;
 varying vec3 vC; varying vec3 vN; varying vec3 vW; varying float vE;
@@ -110,6 +189,21 @@ void main() {
     c *= 0.94 + 0.1 * hh(id);
     c = mix(c, c * 0.72, 1.0 - smoothstep(0.5 - aa * 1.6, 0.5 - aa * 0.2, max(f.x, f.y)));
   }
+#if !defined(INK) && !defined(UCOL) && !defined(USE_INSTANCING)
+  /* Material 4: staggered limestone courses. Fade mortar as courses get subpixel. */
+  if (vE > 3.5) {
+    vec2 face = vec2(abs(n.x) > abs(n.z) ? vW.z : vW.x, vW.y);
+    vec2 q = face / vec2(10.0, 4.6);
+    vec2 aa = max(fwidth(q), vec2(0.01));
+    q.x += 0.5 * mod(floor(q.y), 2.0);
+    vec2 seam = abs(fract(q + 0.5) - 0.5);
+    vec2 fill = smoothstep(vec2(0.0), aa * 0.85, seam);
+    float grain = snoise(face * vec2(0.09, 0.18));
+    float mortar = (1.0 - fill.x * fill.y) * (1.0 - smoothstep(0.28, 0.62, aa.y));
+    c *= 0.98 + 0.12 * hh(floor(q)) + 0.065 * grain - 0.21 * mortar;
+    c = mix(c, vec3(1.0, 0.88, 0.69), 0.26 * (1.0 - smoothstep(0.0, 22.0, vW.y)));
+  }
+#endif
   vec3 alb = c;
   vec3 sunN = normalize(uSun);
   float r0 = clamp(1.0 - abs(n.y), 0.0, 1.0), rim = r0 * r0 * max(0.0, dot(n, sunN)) * 0.16;
@@ -254,6 +348,15 @@ void main() {
       if (o.chim) { B3(k, p.wall2, x - w / 4, top, z - d / 4, 3, 5, 3); B3(k, trim, x - w / 4, top + 5, z - d / 4, 3.8, 1, 3.8); }
       if (o.pots) { k.add('sph5', '#B86A3A', x + w / 4, top + 2.5, z - d / 4, 2.4, 2.6, 2.4); k.add('c8', '#B86A3A', x + w / 4, top + 5, z - d / 4, 1.1, 1.6, 1.1); }
       if (o.cloth) { k.stick([x - w / 2 + 3, top + 6, z], [x + w / 2 - 3, top + 6, z], 0.3, '#5A4632'); k.ed = false; [0.25, 0.5, 0.75].forEach((f, i) => k.add('box', ['#E86A7E', '#F4E7C6', '#2BA59A'][i], x - w / 2 + 3 + (w - 6) * f, top + 3.6, z, 4, 4.5, 0.3)); k.ed = true; }
+      /* Keep the front half of the roof clear of the chimney and laundry. */
+      if (o.roofUse === 'shade' && !o.cloth) {
+        pergola(B, x + w * 0.18, top, z + d * 0.18, w * 0.38, d * 0.38, '#D9A43A');
+      } else if (o.roofUse === 'drying' && !o.cloth) {
+        B3(k, '#AD6634', x - w * 0.18, top, z + d * 0.18, w * 0.32, 0.5, d * 0.3);
+        for (let i = -1; i <= 1; i++) B3(k, '#E8AB41', x - w * 0.18 + i * w * 0.09, top + 0.5, z + d * 0.18, 1.2, 0.6, d * 0.23);
+        k.add('sph5', '#B86A3A', x + w * 0.2, top + 1.5, z + d * 0.18, 1.4, 1.5, 1.4);
+        k.add('c8', '#B86A3A', x + w * 0.2, top + 3, z + d * 0.18, 0.65, 0.9, 0.65);
+      }
       return top;
     }
     /* an outside staircase along the +z wall, climbing from the right corner to the roof */
@@ -542,7 +645,7 @@ void main() {
         big:['palmA', 'palmB', 'syc', 'palmA', 'palmC', 'tamarisk', 'palmB', 'syc'], mid:['syc2', 'tamarisk', 'syc', 'bush'], small:['bush', 'bushF', 'bush', 'bushY'],
         stall:[['wine', 'wine', 'jars', 'cedar'], ['grain', 'grain', 'dates', 'grain'], ['cloth', 'copper', 'amulet', 'incense']], mats:['jars', 'wine', 'basketG'],
         boats:[['barque', 124, 104, 0], ['bargeC', 112, -140, Math.PI], ['skiff', 150, -150, 0.4], ['raft2', 160, 150, 2.8]],
-        mov:[['duck', 'water', 3], ['donkey', 'quay', 1], ['raft', 'sail', 1]], fields:['cow', 'cowR', 'ibis', 'papyrus', 'cow'] },
+        mov:[['duck', 'water', 3], ['catW', 'plaza', 1], ['donkey', 'quay', 1], ['raft', 'sail', 1]], fields:['cow', 'cowR', 'ibis', 'papyrus', 'cow'] },
       abidos:{ style:'egy', lots:['h1', 'gran', 'shrine', 'h1', 'shrine', 'h1', 'h1', 'gran', 'h1', 'pen', 'h1', 'h2', 'shrine', 'h1', 'h1', 'h1', 'shrine', 'h1'],
         pen:[['goat', -6, 2, 0.6], ['goatW', 4, -4, 2.2], ['goatB', 2, 5, -0.8], ['sheep', -4, -5, 1.5]],
         big:['tamarisk', 'acacia', 'palmB', 'doum', 'tamarisk', 'palmA', 'acacia', 'doum'], mid:['tamarisk', 'acacia', 'syc2', 'tamarisk'], small:['bushY', 'bush', 'bushY', 'bush'],
@@ -587,7 +690,8 @@ void main() {
         if (B.id === 'mennefer' && i === 11) continue;
         if (i === 9 && CARHUB[B.id] && B.pal.water) continue;   /* v47: the caravan yard */
         const [x, z, w, d, door] = L;
-        bldg(B, kind, x, z, w, d, { door, beasts:C.pen });
+        const roofUse = B.id === 'mennefer' && kind === 'h2' ? (door === 'x' ? 'shade' : 'drying') : null;
+        bldg(B, kind, x, z, w, d, { door, beasts:C.pen, roofUse });
         if (/^(h1|h2|hR|hT|dove)$/.test(kind) && R() < 0.4) doorPots(B, door === 'x' ? x + w / 2 + 3 : x - w / 4, door === 'x' ? z + d / 4 : z + d / 2 + 1);
       }
       yield;
@@ -685,12 +789,12 @@ void main() {
       /* notice board */
       notice(B, 50, -14); B.spots.board = { x:50, z:-14, y:9, r:12, top:18 };
       /* tavern: a two-storey house with an awning over benches */
-      const sty = (CITY[id] || {}).style || 'egy', tt = sty === 'nub' ? nubian(B, -72, 50, 40, 32, 24, { dx:6 }) : sty === 'mud' ? mudHouse(B, -72, 50, 40, 32, 26, { door:'x', dx:6 }) : house3(B, -72, 50, 40, 32, 34, { door:'x', dx:6, chim:true });
+      const sty = (CITY[id] || {}).style || 'egy', tt = sty === 'nub' ? nubian(B, -72, 50, 40, 32, 24, { dx:6 }) : sty === 'mud' ? mudHouse(B, -72, 50, 40, 32, 26, { door:'x', dx:6 }) : house3(B, -72, 50, 40, 32, 34, { door:'x', dx:6, chim:true, roofUse:id === 'mennefer' ? 'shade' : null });
       awning(B, 'x', -52, 18, 48, 22, 12, [p.trim, '#F4E7C6']); bench(B, -40, 42, 'z'); bench(B, -40, 58, 'z'); barrel(B, -50, 68); barrel(B, -45, 70); barrel(B, -47.5, 69, 6.4); lantern(B, -50, 32, 14);
       k.ed = false; k.add('box', '#8E5A33', -51.5, 26, 66.5, 0.6, 7, 9); k.add('sph5', '#B7412E', -50.8, 26, 66.5, 1.2, 2.6, 2.6); k.ed = true;
       B.spots.tavern = { x:-70, z:50, y:20, r:26, top:tt };
       /* workshop: low house, open shed, kiln with smoke, stacked pots */
-      const wt = sty === 'nub' ? nubian(B, 26, -78, 34, 26, 20, {}) : sty === 'mud' ? mudHouse(B, 26, -78, 34, 26, 20, {}) : house3(B, 26, -78, 34, 26, 24, { door:'z', pots:true });
+      const wt = sty === 'nub' ? nubian(B, 26, -78, 34, 26, 20, {}) : sty === 'mud' ? mudHouse(B, 26, -78, 34, 26, 20, {}) : house3(B, 26, -78, 34, 26, 24, { door:'z', pots:true, roofUse:id === 'mennefer' ? 'drying' : null });
       [[-12, 0], [12, 0]].forEach(([dx]) => k.stick([48 + dx * 0.6, 0, -66 + dx], [48 + dx * 0.6, 16, -66 + dx], 0.7, '#6B4226'));
       B3(k, '#B88A55', 48, 16, -66, 18, 1.4, 28); k.add('c12', '#B7553A', 54, 4, -54, 5, 8, 5); k.add('cone6', '#9C4A2E', 54, 10, -54, 4.6, 4, 4.6); B.smoke.push([54, 13, -54]);
       pot(B, 40, -54, 0.8); pot(B, 42, -58, 0.7, '#D9A43A'); pot(B, 37, -59, 0.9);
@@ -739,7 +843,10 @@ void main() {
       if (id === 'mennefer') {
         /* Giza on the horizon, Djoser's step pyramid nearer; Ptah's pylon with seated colossi; the alabaster sphinx; the Apis bull */
         [[-215, -128, 52, 66], [-175, -200, 40, 50], [-240, -52, 30, 36]].forEach(([x, z, r, h]) => { /* lifted a hair so the base ink does not fight the ground; the gold cap a little proud of the faces (no z-fight) */
-          k.add('cone4', '#E6C688', x, h / 2 + 0.3, z, r, h, r, 0, Math.PI / 4); k.add('cone4', '#D9A43A', x, h * 0.9 + 0.65, z, r * 0.225, h * 0.21, r * 0.225, 0, Math.PI / 4); B.sh.push([x - r * 0.7, z - r * 0.7, x + r * 0.7, z + r * 0.7, h * 0.7]); });
+          k.em = 4;
+          k.add('cone4', '#E6C688', x, h / 2 + 0.3, z, r, h, r, 0, Math.PI / 4);
+          k.em = 0;
+          k.add('cone4', '#D9A43A', x, h * 0.9 + 0.65, z, r * 0.225, h * 0.21, r * 0.225, 0, Math.PI / 4); B.sh.push([x - r * 0.7, z - r * 0.7, x + r * 0.7, z + r * 0.7, h * 0.7]); });
         for (let i = 0; i < 5; i++) { const w = 40 - i * 7; B3(k, i % 2 ? '#E0C48E' : '#E8CE9A', -80, i * 7, -240, w, 7, w * 0.8); }
         temple(() => {
           X.pylon(k, 0, 0);
@@ -939,7 +1046,13 @@ void main() {
       });
       B.blobs.forEach(([x, z, r]) => { s2.beginPath(); s2.ellipse(P(x + ox * r * 0.8), P(z + oz * r * 0.8), r * S * 1.1, r * S * 0.8, 0, 0, 6.29); s2.fill(); });
       s2.globalCompositeOperation = 'source-in'; s2.fillStyle = '#4A2E4C'; s2.fillRect(0, 0, N, N);
-      g.globalAlpha = 0.24; g.drawImage(sc, 0, 0); g.globalAlpha = 1;
+      if (B.id === 'mennefer') {
+        /* Offset translucent copies soften the edge once when baking, including on mobile Safari. */
+        g.globalAlpha = 0.055;
+        for (const sign of [-1, 1]) g.drawImage(sc, sign * S * ox * 3, sign * S * oz * 3);
+        g.globalAlpha = 0.20;
+      } else g.globalAlpha = 0.24;
+      g.drawImage(sc, 0, 0); g.globalAlpha = 1;
       return c;
     }
 
@@ -947,8 +1060,12 @@ void main() {
     function personGeo() {
       const k = new X.Kit();
       k.em = 3; k.add('tap', '#FFFFFF', 0, 4.6, 0, 3.1, 8, 2.6, 0, Math.PI / 4); k.add('sph5', '#FFFFFF', 0, 9, 0, 3.2, 1.6, 2.8); k.em = 0;
-      k.add('sph5', '#B57A50', 0, 12.6, 0, 3.6, 3.5, 3.4); k.add('sph5', '#2B2340', 0, 14, -0.6, 3.7, 2.6, 3.5);
-      [-1, 1].forEach(s => k.add('sph5', '#6B4226', s * 1.2, 0.6, 0.4, 1, 0.7, 1.4));
+      k.add('sph5', '#B57A50', 0, 12.6, 0, 3.25, 3.5, 3.1); k.add('sph5', '#2B2340', 0, 14.2, -0.6, 3.4, 2.6, 3.2);
+      k.add('box', '#DDAA53', 0, 7.7, 2.25, 3.9, 0.65, 0.4);
+      [-1, 1].forEach(s => {
+        k.stick([s * 2.45, 9.1, 0], [s * 3.1, 5.35, 0.6], 0.65, '#B57A50');
+        k.add('sph5', '#6B4226', s * 1.2, 0.6, 0.4, 1, 0.7, 1.4);
+      });
       return k.bake({ em:true });
     }
     /* the player's hero: o.hero may be 'neferet' or 'h_neferet' */
@@ -992,7 +1109,8 @@ void main() {
       const tu = Object.assign({}, U, { uPlaster, uRock, uSand, uSun:{ value:new T.Vector3(sunH[0], sunH[1], sunH[2]) }, uLit:{ value:col('#FFFFFF') }, uShd:{ value:col('#9C7464') }, uTint:{ value:col('#FF9A5C') }, uTintA:{ value:0 }, uNight:{ value:0 }, uGlow:{ value:col('#FFB838') }, uInkC:{ value:col(INK) }, uHaze:{ value:col('#3E4272') }, uLamp:{ value:Array.from({ length:12 }, () => new T.Vector4(0, -1e4, 0, 1)) } });
       const mk = (defs, side) => new T.ShaderMaterial({ uniforms:tu, vertexShader:TW_V, fragmentShader:TW_F, defines:defs || {}, side:side || T.FrontSide, extensions:{ derivatives:true } });
       const fm = new Map(), figMat = hex => { const k = String(hex); let m = fm.get(k); if (!m) { m = new T.ShaderMaterial({ uniforms:Object.assign({}, tu, { uCol:{ value:new T.Color(hex) } }), vertexShader:TW_V, fragmentShader:TW_F, defines:{ UCOL:1 }, extensions:{ derivatives:true } }); fm.set(k, m); } return m; };
-      return (SH = { U, uw, tu, figMat, mats:{ toon:mk(), ink:mk({ INK:1 }, T.BackSide), line:X.lineMat(uw) } });
+      tu.uGait = { value:RED ? 0 : 1 };
+      return (SH = { U, uw, tu, figMat, mats:{ toon:mk(), ink:mk({ INK:1 }, T.BackSide), gait:mk({ GAIT:1 }), gaitInk:mk({ GAIT:1, INK:1 }, T.BackSide), line:X.lineMat(uw) } });
     }
     /* ---------- one town view ---------- */
     const CACHE = new Map(), CMAX = 3;
@@ -1018,9 +1136,13 @@ void main() {
     /* the movers' instanced geometry (one per library model, kept for good) */
     const MGEO = new Map();
     function movGeo(key, bob) {
-      const kk = key + (bob ? ':b' : ''); let g = MGEO.get(kk); if (g) return g;
-      const k = new X.Kit(); if (!WL().put(k, key, 0, 0, 0, 0, 1, bob ? { bob, noLines:true } : { noLines:true })) return null;
-      g = k.bake({ em:true }); MGEO.set(kk, g); return g;
+      const kk = key + ':' + bob; let g = MGEO.get(kk); if (g) return g;
+      const k = new X.Kit(), lib = WL(), gait = !bob;
+      if (gait) {
+        if (!lib.DEF[key]) return null;
+        lib.DEF[key](k, true);
+      } else if (!lib.put(k, key, 0, 0, 0, 0, 1, { bob, noLines:true })) return null;
+      g = k.bake({ em:true, swing:gait }); MGEO.set(kk, g); return g;
     }
     /* build (or reuse) the static town for a city and season */
     const JOBS = new Map();
@@ -1195,8 +1317,8 @@ void main() {
         /* v41: 'carry' is a walk cycle: a carrier who stays put stands (he used to walk on the spot once the figures moved again) */
         roles.forEach(([k, x, y, z, ry, st, seed]) => { const kk = k === '@m' ? String(ci) : k === '@tv' ? ((FIG.keys || []).indexOf(tvk) >= 0 ? tvk : 'folk') : k; const g = figGet(kk, seed); if (!g) return; g.position.set(x, y, z); g.rotation.set(0, ry, 0); figs.push({ g, st:st === 'carry' || st === 'walk' ? 'idle' : st, ph:seed }); });
         const Bw = t.B.walk;
-        /* walkers: the cheaper level of detail, fewer of them (each figure is several draw calls) */
-        for (let i = 0; i < 6; i++) { const L = Bw[i % Bw.length]; let len = 0; for (let j = 0; j < L.length; j++) { const a = L[j], b = L[(j + 1) % L.length]; len += Math.hypot(b[0] - a[0], b[1] - a[1]); } const g = figGet('folk', 100 + i * 7, 1); if (g) figs.push({ g, L, len, d:(i * 53) % len, v:8 + (i % 3) * 1.5, ph:i, st:i % 4 === 3 ? 'carry' : 'walk' }); }
+        /* Use the detailed face and body on the plaza and quay. Keep distant walkers lightweight. */
+        for (let i = 0; i < 6; i++) { const L = Bw[i % Bw.length]; let len = 0; for (let j = 0; j < L.length; j++) { const a = L[j], b = L[(j + 1) % L.length]; len += Math.hypot(b[0] - a[0], b[1] - a[1]); } const g = figGet('folk', 100 + i * 7, L === Bw[0] || L === Bw[3] ? 0 : 1); if (g) figs.push({ g, L, len, d:(i * 53) % len, v:8 + (i % 3) * 1.5, ph:i, st:i % 4 === 3 ? 'carry' : 'walk' }); }
         dirty = true;
       }
       /* v33 movers: ducks on the water, beasts walking, a boat going by (instanced, one pair of draws per kind) */
@@ -1206,7 +1328,8 @@ void main() {
         movG.children.slice().forEach(m => { movG.remove(m); if (m.userData.own) try { m.dispose(); } catch (e) {} }); movs = [];
         (t.B.mov || []).forEach(([key, path, n]) => {
           const mk = MOVP[path]; if (!mk) return; const M0 = mk(0), geo = movGeo(key, M0.bob ? M0.bob * (path === 'sail' ? 1 : 1) : 0); if (!geo) return;
-          const im = new T.InstancedMesh(geo, mats.toon, n), ii = new T.InstancedMesh(geo, mats.ink, n); ii.instanceMatrix = im.instanceMatrix; im.frustumCulled = ii.frustumCulled = false; im.userData.own = true;
+          const gait = !!geo.getAttribute('aSwP') && !RED;
+          const im = new T.InstancedMesh(geo, gait ? mats.gait : mats.toon, n), ii = new T.InstancedMesh(geo, gait ? mats.gaitInk : mats.ink, n); ii.instanceMatrix = im.instanceMatrix; im.frustumCulled = ii.frustumCulled = false; im.userData.own = true;
           movG.add(im); movG.add(ii);
           for (let i = 0; i < n; i++) {
             const M = mk(i), L = M.L; let len = 0; const segs = M.pp || M.wrap ? L.length - 1 : L.length;
@@ -1445,6 +1568,13 @@ void main() {
         const keys = SPOTS.filter(k2 => lab[k2] && !lab[k2].hidden);
         /* keep every spot's own centre tappable: plaques may not cover another spot's middle */
         keys.forEach(k2 => { const s = spotOf(k2); if (!s) return; const c = scr(s.x, s.y, s.z); base.push({ x:c[0] - 15, y:c[1] - 15, w:30, h:30, own:k2 }); });
+        /* Prefer clear sightlines over the painted towers and fountain. UI collisions take priority. */
+        if (CID[cur.ci] === 'mennefer') {
+          for (const [x, y, z, radius] of [[-107, 46, -88, 14], [-61, 46, -88, 14], [-2, 4, 2, 14]]) {
+            const [cx, cy] = scr(x, y, z), r = Math.abs(scr(x + radius, y, z - radius)[0] - cx);
+            base.push({ x:cx - r, y:cy - r * 0.65, w:r * 2, h:r * 1.3, art:true });
+          }
+        }
         const area = (a, q) => Math.max(0, Math.min(a.x + a.w, q.x + q.w) - Math.max(a.x, q.x)) * Math.max(0, Math.min(a.y + a.h, q.y + q.h) - Math.max(a.y, q.y));
         /* v41: other plaques, the cartouche and the zoom buttons weigh the same (it used to prefer hiding under the buttons); two more places
            off to the side of the top; and a second pass: a plaque still overlapping is placed again knowing where all the others went */
@@ -1460,7 +1590,7 @@ void main() {
           let best = null, bo = 1e9;
           for (let ci2 = 0; ci2 < cands.length; ci2++) {
             const [x, y] = cands[ci2], rr = { x:Math.max(3, Math.min(W - w - 3, x)), y:Math.max(3, Math.min(H - h - 3, y)), w, h }; let ov = 0;
-            for (const q of base) if (q.own !== k2) ov += area(rr, q) * (q.own ? 4 : 3);
+            for (const q of base) if (q.own !== k2) ov += area(rr, q) * (q.art ? 0.18 : q.own ? 4 : 3);
             for (const q of others) ov += area(rr, q) * (q.pin ? 12 : 3);   /* v47: never over the caravan's plaque */
             ov += ci2 * 2; if (ov < bo) { bo = ov; best = rr; } if (ov <= ci2 * 2) break;
           }

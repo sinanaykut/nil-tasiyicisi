@@ -44,7 +44,7 @@
   /* v48: special moments (one at most per haggle) and a few lines everyone shares, so no line repeats too soon */
   const HG_SP = {
     rival:{ buy:['Arkadan biri seslendi: "Ben alırım, hepsini!"', 'Bir kervancı yaklaştı: "Bu mal hâlâ satılık mı?"', 'Yan tezgâhtan biri malı gözüne kestirdi.'], sell:['Yan tezgâhtaki bağırdı: "Bende daha ucuzu var!"', 'Bir satıcı daha geldi, aynı maldan getirmiş.', 'Kapıda biri bekliyor: elinde aynı mal.'],
-      r:['Görüyorsun, kapımda bekleyen var. {p}.', 'Rakip çıktı! Artık {p}.', 'Kalabalık arttı, fiyat sertleşti: {p}.'] },
+      r:['Kapımda bekleyen var. Sana verdiğim {p} geçerli.', 'Rakip çıktı! {p} hâlâ geçerli ama beni daha fazla zorlama.', 'Şimdilik {p}. Yeni geleni de dinleyeceğim.'] },
     flash:['Bak, sana özel: {p}. Ama hemen!', 'Son teklifim {p}. Kum saati döndü!', 'Şimdi el sıkışırsak {p}. Sonra yok!', 'Hemen dersen {p}. Saymaya başladım!'],
     gone:['Kum bitti, teklif de bitti.', 'Geç kaldın dostum. O teklif gitti.', 'Düşünürken fırsat uçtu gitti.'],
     quiz:{ buy:['Gözlerime bak. Sence daha iner miyim?', 'Hadi, yüzümü oku: daha var mı?', 'Bir tahmin et bakalım: daha indirir miyim?'], sell:['Gözlerime bak. Sence daha çıkar mıyım?', 'Hadi, yüzümü oku: daha var mı?', 'Bir tahmin et: daha veririm mi?'] },
@@ -54,6 +54,12 @@
     y:['Elini ver, anlaştık!', 'Hayırlı olsun, bereketli olsun!', 'Tamam, tamam. Senin olsun.']
   };
   const HG_OFF = [0.05, 0.12, 0.20], HG_MAX = 4, HG_SER = 3;
+  const HG_ARG = ['Rafı göster', 'Talebi hatırlat'];
+  function hgArgument(st, k) {
+    const favorable = st.buy ? st.shelf >= 2 : st.shelf <= 1;
+    if (k === 0) return favorable;
+    return st.buy ? st.crowd <= 1 : st.crowd >= 2;
+  }
   function hgDayOf(r) { let x = r, k = 'calm'; for (const id of Object.keys(HG_DAY)) { x -= HG_DAY[id].p; if (x < 0) { k = id; break; } } return k; }
   function hgRng(seed) {
     let a = typeof seed === 'number' ? seed >>> 0 : String(seed == null ? Math.random() : seed).split('').reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
@@ -73,7 +79,7 @@
     o = Object.assign({ ci:0, g:'bugday', side:'buy', qty:1, unit:10, stock:10, stockFull:10, want:1, trust:0, mood:0 }, o);
     const ci = Math.max(0, Math.min(HG_M.length - 1, o.ci | 0)), M = HG_M[ci], rnd = o.rng || hgRng(o.seed);
     const f = Math.max(0, (o.stock || 0) / Math.max(1, o.stockFull || 1));
-    const st = { o, ci, M, rnd, buy:o.side !== 'sell', R:hgRoom(o, rnd), cur:0, round:0, praised:false, walked:false, fin:false, res:null,
+    const st = { o, ci, M, rnd, buy:o.side !== 'sell', R:hgRoom(o, rnd), cur:0, round:0, praised:false, walked:false, argued:false, fin:false, res:null,
       pat:Math.max(2, 3 + M.pat + ((o.trust || 0) >= 2 ? 1 : 0) + ((o.mood || 0) > 0.4 ? 1 : 0) - ((o.mood || 0) < -0.4 ? 1 : 0)),
       shelf:hgShelf(f), f, crowd:hgCrowd(o.want || 1), tell:null, bluff:false, mood:(o.mood || 0) > 0.3 ? 'happy' : (o.mood || 0) < -0.3 ? 'sad' : 'neutral', log:[] };
     /* v48: his mood of the day, the day's streak, and the special moment slot */
@@ -97,7 +103,9 @@
      rival = someone else wants the deal, his room shrinks; flash = a "last offer" that is gone in a few seconds;
      quiz = "read my face": guess right and he gives a little extra */
   function hgMoment(st, out) {
-    if (st.sp || st.fin || st.final || st.round >= st.max || (!st.force && st.rnd() >= 0.5)) return;
+    if (st.sp || st.fin || st.final || st.round >= st.max) return;
+    const chance = st.round === 1 ? 0.55 : 0.35;
+    if (!st.force && st.rnd() >= chance) return;
     const left = st.R - st.cur, A = ['quiz'];
     if (left > 0.02) A.push('rival');
     if (left >= 0.03) A.push('flash');
@@ -113,13 +121,17 @@
   /* one player action → { ev, tell, bluff, learn } ; acts: offer (k = 0..2), praise, walk, accept, leave.
      A tell is learned only when the answer showed its meaning: he gave ground after a "room" tell, or held firm after a "limit" tell. */
   function hgStep(st, act, k) {
-    const before = st.cur, out = hgStep0(st, act, k);
+    const before = st.cur, patience = st.pat, out = hgStep0(st, act, k);
     if (out && (act === 'offer' || act === 'walk')) {
       let l = out.ev === 'back' || out.ev === 'yes' || (out.ev === 'counter' && st.cur - before >= 0.015) ? 'room' : out.ev === 'firm' || out.ev === 'bye' || out.ev === 'angry' || out.ev === 'counter' ? 'limit' : null;
       if (l && (l === 'room') !== (out.tell === st.M.room)) l = null;
       out.learn = l;
     }
-    if (out) st.log.push({ act, asked:act === 'offer' ? HG_OFF[k] : null, price:st.cur, ev:out.ev });
+    if (out) {
+      out.change = hgR(st.cur - before);
+      out.patience = st.pat - patience;
+      st.log.push({ act, asked:act === 'offer' ? HG_OFF[k] : null, argument:act === 'argue' ? k : null, price:st.cur, ev:out.ev });
+    }
     return out;
   }
   function hgStep0(st, act, k) {
@@ -135,23 +147,41 @@
       st.quiz = false; st.flash = 0;
       const truth = st.R - st.cur >= 0.03 ? 0 : 1;
       out.learn = (truth === 0) === (prevTell === M.room) ? (truth === 0 ? 'room' : 'limit') : null;
-      if (k === truth) { st.cur = hgR(Math.min(0.24, st.cur + 0.015)); st.R = Math.max(st.R, st.cur); out.ev = 'guessOk'; st.mood = 'happy'; }
+      if (k === truth) { st.cur = hgR(Math.min(st.R, st.cur + 0.015)); out.ev = 'guessOk'; st.mood = 'happy'; }
       else { st.pat = Math.max(1, st.pat - 1); out.ev = 'guessNo'; st.mood = 'sly'; }
       hgTell(st); hgFinal(st, out);
       return out;
     }
     if (act === 'praise') {
-      if (st.praised) return null;
+      if (st.praised || st.final || st.round >= st.max) return null;
       st.flash = 0; st.quiz = false;
       st.praised = true; out.ev = 'praise'; out.praise = st.praiseV;
-      if (st.praiseV > 0) { st.R = Math.min(0.26, st.R + (st.day === 'proud' ? 0.03 : 0.025)); st.pat++; st.mood = 'happy'; if (st.final && st.R - st.cur >= 0.008) st.final = false; }
-      else if (st.praiseV < 0) { st.R = Math.max(0.02, st.R - 0.01); st.pat--; st.mood = 'angry'; if (st.pat <= 0) { end(false, true, 'angry'); return out; } }
-      else { st.R += 0.01; st.mood = 'thinking'; }
+      if (st.praiseV > 0) { st.R = hgR(Math.min(0.26, st.R + (st.day === 'proud' ? 0.03 : 0.025))); st.pat++; st.mood = 'happy'; }
+      else if (st.praiseV < 0) { st.R = Math.max(st.cur, 0.02, st.R - 0.01); st.pat--; st.mood = 'angry'; if (st.pat <= 0) { end(false, true, 'angry'); return out; } }
+      else { st.R = hgR(Math.min(0.26, st.R + 0.01)); st.mood = 'thinking'; }
       hgTell(st); return out;
     }
     if (st.round >= st.max) return null;
+    if (act === 'argue') {
+      if (st.argued || st.final || st.flash || st.quiz || (k !== 0 && k !== 1)) return null;
+      st.argued = true; st.round++; st.flash = 0; st.quiz = false;
+      if (hgArgument(st, k)) {
+        const left = st.R - st.cur;
+        st.cur = hgR(st.cur + Math.min(left, 0.05, left * 0.65));
+        out.ev = 'argueYes'; st.mood = 'thinking';
+      } else {
+        st.pat--;
+        if (st.pat <= 0) { end(false, true, 'angry'); st.mood = 'angry'; return out; }
+        out.ev = 'argueNo'; st.mood = st.pat === 1 ? 'angry' : 'sly';
+      }
+      hgTell(st);
+      hgFinal(st, out);
+      if (st.round >= st.max) out.last = true;
+      else if (st.pat > 1) hgMoment(st, out);
+      return out;
+    }
     if (act === 'walk') {
-      if (st.walked) return null;
+      if (st.walked || st.final) return null;
       st.flash = 0; st.quiz = false;
       st.walked = true; st.round++;
       if (st.R - st.cur >= 0.03) { st.cur = hgR(st.cur + (st.R - st.cur) * 0.7); out.ev = 'back'; st.mood = 'surprised'; hgTell(st); hgFinal(st, out); }
@@ -192,7 +222,7 @@
   function hgPick(st, strat, known) {
     const offs = HG_OFF.map((a, k) => a > st.cur + 1e-9 ? k : -1).filter(k => k >= 0), canOff = st.round < st.max && !st.final;
     if (strat === 'random') {
-      const A = []; if (canOff) offs.forEach(k => A.push(['offer', k])); if (!st.praised) A.push(['praise']); if (st.round < st.max && !st.walked) A.push(['walk']); if (st.quiz) A.push(['guess', 0], ['guess', 1]); A.push(['accept']);
+      const A = []; if (canOff) offs.forEach(k => A.push(['offer', k])); if (canOff && !st.argued && !st.flash && !st.quiz) A.push(['argue', 0], ['argue', 1]); if (canOff && !st.praised) A.push(['praise']); if (canOff && !st.walked) A.push(['walk']); if (st.quiz) A.push(['guess', 0], ['guess', 1]); A.push(['accept']);
       return A[Math.floor(st.rnd() * A.length)];
     }
     if (strat === 'greedy') return canOff && offs.length ? ['offer', offs[offs.length - 1]] : ['accept'];
@@ -204,13 +234,15 @@
     /* v48 moments: take a fair "last offer", answer the face quiz when the face is known */
     if (st.flash) { if (mean === 'limit' || st.flash >= st.est - 0.01 || !canOff) return ['accept']; }
     if (st.quiz && mean) return ['guess', mean === 'room' ? 0 : 1];
-    if (!st.praised && (st.day === 'proud' || (known.praise != null ? known.praise : cues ? 0 : M.praise) > 0)) return ['praise'];
+    if (canOff && !st.praised && (st.day === 'proud' || (known.praise != null ? known.praise : cues ? 0 : M.praise) > 0)) return ['praise'];
     if (st.lastCur != null && st.cur > st.lastCur) st.est = mean === 'room' ? Math.max(st.est, st.cur + 0.05) : Math.min(st.est, st.cur + 0.01);
     st.lastCur = st.cur;
     if (!canOff || st.mood === 'angry' || (mean === 'limit' && st.cur > 0)) return ['accept'];
     const want = st.est + (mean === 'room' ? 0.035 : -0.01);
     let pickK = -1; offs.forEach(k => { if (HG_OFF[k] <= want) pickK = k; });
     if (mean === 'room' && !st.walked && st.round < st.max - 1 && (pickK < 0 || st.est - HG_OFF[pickK] > 0.035)) return ['walk'];
+    const argument = HG_ARG.findIndex((_, k) => hgArgument(st, k));
+    if (!st.argued && !st.flash && !st.quiz && argument >= 0 && st.round < st.max - 1 && mean !== 'limit' && (pickK < 0 || st.est - st.cur > .055)) return ['argue', argument];
     if (pickK >= 0) return ['offer', pickK];
     return st.cur > 0 || !offs.length ? ['accept'] : ['offer', offs[0]];
   }
@@ -340,15 +372,19 @@
     else if (ev.ev === 'angry') return esc(M.a);
     else if (ev.ev === 'back') t = L(M.b);
     else if (ev.ev === 'bye') return esc(M.n);
+    else if (ev.ev === 'argueYes') t = ev.change ? L(st.buy ? 'Haklısın, bu mal elimde kalabilir. {p} olsun.' : 'Haklısın, bunu burada satarım. {p} vereyim.') : 'Haklısın. Verebildiğim fiyat bu.';
+    else if (ev.ev === 'argueNo') t = st.buy ? 'Bu mal elimde kalmaz. Fiyat aynı.' : 'Bu mal için acelem yok. Fiyat aynı.';
     else if (ev.ev === 'praise') t = esc(st.day === 'proud' && M.praise <= 0 ? 'Doğru söylüyorsun! Bugün bunu kimse fark etmedi.' : M.h) + (st.fin ? '' : st.praiseV > 0 ? ' Tanesi ' + p + '.' : '');
     else if (ev.ev === 'leave') return 'Peki. Kapım açık.';
     else if (ev.ev === 'gone') t = esc(hgPickLine('gone', HG_SP.gone)) + ' Tanesi ' + p + '.';
-    else if (ev.ev === 'guessOk') t = L(hgPickLine('ok', HG_SP.ok));
+    else if (ev.ev === 'guessOk') t = ev.change ? L(hgPickLine('ok', HG_SP.ok)) : 'Doğru bildin. Daha iyi fiyat veremem.';
     else if (ev.ev === 'guessNo') t = esc(hgPickLine('no', HG_SP.no)) + ' Tanesi ' + p + '.';
     /* the special moment comes after his answer */
-    if (ev.sp === 'rival') t = '<span class="hgsp rival">' + esc(hgPickLine('rv' + side, HG_SP.rival[side])) + '</span> ' + L(hgPickLine('rvr', HG_SP.rival.r));
+    if (ev.sp === 'rival') t += ' <span class="hgsp rival">' + esc(hgPickLine('rv' + side, HG_SP.rival[side])) + '</span> ' + L(hgPickLine('rvr', HG_SP.rival.r));
     else if (ev.sp === 'flash') t += ' <span class="hgsp flash">' + esc(hgPickLine('fl', HG_SP.flash)).replace('{p}', '<b>' + hgUnitTxt(hgPrice(st, st.flash)) + ' deben</b>') + '</span>';
     else if (ev.sp === 'quiz') t += ' <span class="hgsp quiz">' + esc(hgPickLine('qz' + side, HG_SP.quiz[side])) + '</span>';
+    if (ev.patience < 0) t += ' <span class="hgpat">Sabrı azaldı.</span>';
+    else if (ev.patience > 0) t += ' <span class="hgpat">Sabrı arttı.</span>';
     return t + fin;
   }
   function hgPaint(ev, first) {
@@ -382,8 +418,8 @@
         const r = st.res, ok = r.done;
         h += '<div class="hgstamp ' + (r.angry ? 'bad' : ok ? 'ok' : 'no') + '">' + (ok && typeof ico === 'function' ? ico('i-ankh', 18) + ' ' : '') + (r.angry ? 'Kovuldun!' : ok ? 'Anlaştık' + (st.cur > 0 ? ' ' + hgPct(st, st.cur) : '') : 'Anlaşma yok') + '</div>';
       }
-      h += '<div class="hgstatus" role="status"><span>' + (st.fin ? (st.res.done ? 'Tamam ile alışverişi bitir.' : 'Bu pazarlıkta alışveriş yapılmadı.') : st.final ? 'Son fiyat: kabul et ya da vazgeç.' : 'Kalan teklif: ' + Math.max(0, st.max - st.round) + ' · ' + (st.pat <= 1 ? 'Sabrı tükeniyor.' : 'Yüzünü izle, sonra teklif ver.')) + '</span></div>';
-      if (st.log.length) h += '<ol class="hghistory" aria-label="Son pazarlık adımları">' + st.log.slice(-3).map(x => '<li><span>' + (x.act === 'offer' ? 'İstedin: ' + hgPct(st, x.asked) : ({ walk:'Gidiyormuş gibi yaptın', praise:'Övgü', accept:'Kabul ettin', leave:'Vazgeçtin', guess:'Yüzünü okudun', flashGone:'Son fırsat geçti' }[x.act] || 'Karşılık')) + '</span><b>' + (x.ev === 'angry' ? 'Anlaşma bozuldu' : x.ev === 'leave' || x.ev === 'bye' ? 'Alışveriş yok' : hgUnitTxt(hgPrice(st, x.price)) + ' / tane') + '</b></li>').join('') + '</ol>';
+      h += '<div class="hgstatus" role="status"><span>' + (st.fin ? (st.res.done ? 'Tamam ile alışverişi bitir.' : 'Bu pazarlıkta alışveriş yapılmadı.') : st.final || st.round >= st.max ? 'Son fiyat · Sabır: ' + st.pat : 'Kalan teklif: ' + (st.max - st.round) + ' · Sabır: ' + st.pat) + '</span></div>';
+      if (st.log.length) h += '<ol class="hghistory" aria-label="Son pazarlık adımları">' + st.log.slice(-3).map(x => '<li><span>' + (x.act === 'offer' ? 'İstedin: ' + hgPct(st, x.asked) : x.act === 'argue' ? (x.argument === 0 ? 'Rafı gösterdin' : 'Talebi hatırlattın') : ({ walk:'Gidiyormuş gibi yaptın', praise:'Övgü', accept:'Kabul ettin', leave:'Vazgeçtin', guess:'Yüzünü okudun', flashGone:'Son fırsat geçti' }[x.act] || 'Karşılık')) + '</span><b>' + (x.ev === 'angry' ? 'Anlaşma bozuldu' : x.ev === 'leave' || x.ev === 'bye' ? 'Alışveriş yok' : hgUnitTxt(hgPrice(st, x.price)) + ' / tane') + '</b></li>').join('') + '</ol>';
       dl.innerHTML = h;
     }
     const bt = $('#hgBtns');
@@ -395,7 +431,8 @@
         /* v48: the face quiz: an extra row; ignoring it is fine (any other move closes it) */
         if (st.quiz) h += '<div class="hgquiz"><span>' + hgGlyph(st.tell) + '<b>Yüzünü oku:</b></span><button class="btn hgq0" type="button" data-hg="guess" data-k="0">Daha ' + (st.buy ? 'iner' : 'çıkar') + '</button><button class="btn hgq1" type="button" data-hg="guess" data-k="1">Sınırda</button></div>';
         h += '<div class="hgoff">' + HG_OFF.map((a, k) => '<button class="btn hgo o' + k + '" type="button" data-hg="offer" data-k="' + k + '"' + (!canOff || a <= st.cur + 1e-9 ? ' disabled' : '') + ' title="' + (st.buy ? 'Bu kadar indirim iste' : 'Satış fiyatını bu kadar artır') + '"><b>' + hgPct(st, a) + '</b><small>' + hgUnitTxt(hgPrice(st, a)) + ' / tane</small></button>').join('') + '</div>';
-        h += '<div class="hgact"><button class="btn hga" type="button" data-hg="praise"' + (st.praised ? ' disabled' : '') + '>' + ico('i-whisper', 18) + 'Övgü</button>';
+        if (canOff && !st.argued && !st.flash && !st.quiz) h += '<div class="hgargs"><span>Gerekçe göster<small>1 teklif hakkı</small></span>' + HG_ARG.map((label, k) => '<button class="btn" type="button" data-hg="argue" data-k="' + k + '">' + label + '</button>').join('') + '</div>';
+        h += '<div class="hgact"><button class="btn hga" type="button" data-hg="praise"' + (st.praised || !canOff ? ' disabled' : '') + '>' + ico('i-whisper', 18) + 'Övgü</button>';
         h += '<button class="btn hga" type="button" data-hg="walk"' + (st.walked || !canOff ? ' disabled' : '') + '>' + hgWalkIco() + 'Gidiyormuş gibi yap</button>';
         h += st.flash ? '<button class="btn go1 hgk flash" type="button" data-hg="accept" data-first><svg class="hg-hglass" viewBox="0 0 20 24" width="16" height="18" aria-hidden="true"><path d="M3 2h14M3 22h14M5 2c0 6 5 8 5 10s-5 4-5 10h10c0-6-5-8-5-10s5-4 5-10Z" fill="#FFF3C4" stroke="#2B1D14" stroke-width="1.8"/><path d="M7 19h6l-3-4Z" fill="#D9822B"/></svg>Hemen kabul!<small>' + hgUnitTxt(hgPrice(st, st.flash)) + '</small><i class="hgclk" aria-hidden="true"></i></button></div>'
           : '<button class="btn go1 hgk" type="button" data-hg="accept"' + (canOff ? '' : ' data-first') + '>Kabul<small>' + hgUnitTxt(hgPrice(st, st.cur)) + '</small></button></div>';
@@ -427,6 +464,7 @@
     else if (e === 'bye') PZ.c40.update({ act:'shrug' });
     else if (e === 'praise' && st.praiseV > 0) PZ.c40.react('laugh');
     else if (e === 'guessOk') PZ.c40.react('laugh');
+    else if (e === 'argueNo') PZ.c40.update({ act:'shrug' });
     else if (e === 'guessNo' || e === 'gone') PZ.c40.update({ act:'shrug' });
     else if (ev && ev.sp === 'rival') PZ.c40.react('wave');
     else if (ev && ev.sp) PZ.c40.update({ act:'pop' });
@@ -451,7 +489,7 @@
     const ev = hgStep(st, act, k); if (!ev) { play('no'); return; }
     if (PZ.flashT) { clearTimeout(PZ.flashT); PZ.flashT = 0; }
     hgLearn(st, ev);
-    play(ev.ev === 'angry' ? 'bad' : ev.ev === 'yes' || ev.ev === 'deal' || ev.ev === 'guessOk' ? 'haggle' : ev.ev === 'bye' || ev.ev === 'leave' || ev.ev === 'guessNo' || ev.ev === 'gone' ? 'no' : 'tick');
+    play(ev.ev === 'angry' ? 'bad' : ev.ev === 'yes' || ev.ev === 'deal' || ev.ev === 'guessOk' ? 'haggle' : ev.ev === 'bye' || ev.ev === 'leave' || ev.ev === 'guessNo' || ev.ev === 'argueNo' || ev.ev === 'gone' ? 'no' : 'tick');
     if (ev.ev === 'angry') buzz([60, 40, 60]); else if (ev.ev === 'yes' || ev.ev === 'deal' || ev.ev === 'guessOk') buzz([15, 20, 30]); else if (ev.sp) buzz('pick');
     hgPaint(ev);
     /* the "last offer" stands for a few seconds only */

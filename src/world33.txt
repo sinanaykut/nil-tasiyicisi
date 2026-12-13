@@ -172,7 +172,12 @@
     }
 
     /* ---------- animals (face +z; low poly, no lines) ---------- */
-    const legs4 = (k, xs, z0, z1, y, r, col, hoof) => [[-xs, z0], [xs, z0], [-xs, z1], [xs, z1]].forEach(([x, z]) => { k.stick([x, y, z], [x, 0.4, z], r, col); if (hoof) k.add('box', hoof, x, 0.4, z, r * 2, 0.8, r * 2.2); });
+    const legs4 = (k, xs, z0, z1, y, r, col, hoof, gait) => [[-xs, z0], [xs, z0], [-xs, z1], [xs, z1]].forEach(([x, z], i) => {
+      if (gait) k.swing(x, y, z, i === 0 || i === 3 ? 0 : Math.PI, 1, gait);
+      k.stick([x, y, z], [x, 0.4, z], r, col);
+      if (hoof) k.add('box', hoof, x, 0.4, z, r * 2, 0.8, r * 2.2);
+      if (gait) k.swing();
+    });
     function camel(k, o) {
       const c = o.col || '#C9A06A', c2 = '#B48A56';
       k.add('sph', c, 0, 20, 0, 4.8, 4.6, 10);
@@ -180,7 +185,11 @@
       k.stick([0, 21, 8], [0, 26, 13], 1.8, c, 'c6'); k.stick([0, 26, 13], [0, 31, 14], 1.5, c, 'c6');
       k.add('sph5', c, 0, 32.4, 16, 2.4, 2.2, 4.2); k.add('sph5', '#D9B888', 0, 31.6, 19.4, 1.8, 1.6, 1.8);
       [-1, 1].forEach(sd => { k.add('cone4', c2, sd * 1.4, 34.6, 14.4, 0.6, 1.6, 0.5); k.add('sph5', INK, sd * 2, 33.2, 17, 0.5); });
-      [[-2.6, -7], [2.6, -7], [-2.6, 7], [2.6, 7]].forEach(([x, z]) => { k.stick([x, 17, z], [x, 8.5, z + 0.8], 0.95, c, 'c6'); k.add('sph5', c2, x, 8.5, z + 0.8, 1); k.stick([x, 8.5, z + 0.8], [x, 0.6, z], 0.75, c, 'c6'); k.add('box', c2, x, 0.4, z + 0.4, 2, 0.8, 2.6); });
+      [[-2.6, -7], [2.6, -7], [-2.6, 7], [2.6, 7]].forEach(([x, z]) => {
+        if (o.gait) k.swing(x, 17, z, x > 0 ? Math.PI : 0, 1, 0.11);
+        k.stick([x, 17, z], [x, 8.5, z + 0.8], 0.95, c, 'c6'); k.add('sph5', c2, x, 8.5, z + 0.8, 1); k.stick([x, 8.5, z + 0.8], [x, 0.6, z], 0.75, c, 'c6'); k.add('box', c2, x, 0.4, z + 0.4, 2, 0.8, 2.6);
+        if (o.gait) k.swing();
+      });
       k.stick([0, 21, -10.5], [0, 13, -12], 0.6, c2);
       if (o.load) { k.add('box', o.blanket || '#B7412E', 0, 29.4, -1.5, 8, 1.2, 8); k.add('box', '#F2C65A', 0, 29.2, -1.5, 8.4, 0.6, 2); [-1, 1].forEach(sd => k.add('box', sd < 0 ? '#E9CFA0' : '#8E5A33', sd * 5.4, 24, -1.5, 3, 6.6, 6.6)); }
       if (o.sit) { /* couched: drop it (the caller passes sy) */ }
@@ -196,9 +205,9 @@
     }
     function goat(k, o) {
       const c = o.col || '#5A4636', c2 = o.col2 || '#3A2E26';
-      k.add('sph5', c, 0, 6.4, 0, 3.2, 3.2, 5.4); legs4(k, 1.8, -3.4, 3.4, 4.6, 0.7, c, c2);
+      k.add('sph5', c, 0, 6.4, 0, 3.2, 3.2, 5.4); legs4(k, 1.8, -3.4, 3.4, 4.6, 0.7, c, c2, o.gait ? 0.28 : 0);
       k.stick([0, 7.3, 4.5], [0, 9.6, 6], 1.2, c); k.add('sph5', c, 0, 10, 7.2, 1.5, 1.6, 2.4); k.stick([0, 8.6, 8.6], [0, 7, 8.8], 0.35, c2);
-      [-1, 1].forEach(sd => { k.stick([sd * 0.8, 11.2, 6.6], [sd * 1.4, 13.4, 4.6], 0.35, '#B8A68A'); k.add('box', c2, sd * 1.7, 10.3, 6.6, 1.4, 0.4, 0.8); });
+      [-1, 1].forEach(sd => { k.stick([sd * 0.8, 11.2, 6.6], [sd * 1.4, 13.4, 4.6], 0.35, '#B8A68A'); k.add('box', c2, sd * 1.7, 10.3, 6.6, 1.4, 0.4, 0.8); k.add('sph5', INK, sd * 1.12, 10.5, 8.15, 0.35); });
       k.stick([0, 7.8, -4.8], [0, 9.4, -5.8], 0.4, c);
     }
     function sheep(k, o) {
@@ -209,9 +218,11 @@
     function cat(k, o) {
       const c = o.col || '#4A4048', c2 = o.col2 || c;
       if (o.walk) {
-        k.add('sph5', c, 0, 3.6, 0, 1.6, 1.6, 3.6); legs4(k, 0.9, -2.4, 2.4, 3, 0.4, c);
-        k.add('sph5', c, 0, 5, 3.8, 1.5, 1.4, 1.5); [-1, 1].forEach(sd => k.add('cone4', c2, sd * 0.8, 6.4, 3.9, 0.5, 1.3, 0.4));
+        k.add('sph5', c, 0, 3.6, 0, 1.6, 1.6, 3.6); legs4(k, 0.9, -2.4, 2.4, 3, 0.4, c, null, o.gait ? 0.34 : 0);
+        k.add('sph5', c, 0, 5, 3.8, 1.5, 1.4, 1.5); [-1, 1].forEach(sd => { k.add('cone4', c2, sd * 0.8, 6.4, 3.9, 0.5, 1.3, 0.4); k.add('sph5', '#E8C43A', sd * 0.65, 5.3, 4.95, 0.28); });
+        if (o.gait) k.swing(0, 4.4, -3.4, 0.8, 0, 0.24);
         k.stick([0, 4.4, -3.4], [0, 7.4, -5], 0.35, c); k.stick([0, 7.4, -5], [0, 8.6, -4], 0.3, c);
+        if (o.gait) k.swing();
       } else {
         k.add('sph5', c, 0, 2.4, 0, 1.9, 2.6, 2.4); k.add('sph5', c2, 0, 4.4, 1, 1.4, 2, 1.4);
         k.add('sph5', c, 0, 6.6, 1.3, 1.5, 1.4, 1.4); [-1, 1].forEach(sd => { k.add('cone4', c, sd * 0.8, 8.2, 1.2, 0.5, 1.4, 0.4); k.add('sph5', '#E8C43A', sd * 0.55, 6.9, 2.5, 0.32); });
@@ -520,15 +531,15 @@
       doum:k => doumPalm(k, {}), syc:k => sycamore(k, { figs:true }), syc2:k => sycamore(k, { s:0.8, cols:['#5E9A4A', '#4E8A3E', '#6FAA52', '#3F7A38'] }),
       acacia:k => acacia(k, {}), tamarisk:k => tamarisk(k, {}), olive:k => olive(k, {}), bush:k => bush(k, {}), bushF:k => bush(k, { flower:'#E86A7E', col:'#5A9446' }), bushY:k => bush(k, { col:'#8A9A4A' }),
       papyrus:k => papyrusClump(k, {}), reeds:k => reedTuft(k, {}), lotus:k => lotus(k, {}), lotusL:k => lotus(k, { flower:false }),
-      camel:k => camel(k, {}), camelL:k => camel(k, { load:true }), camelL2:k => camel(k, { load:true, blanket:'#1F5FA8', col:'#B8925E' }),
-      cow:k => cow(k, {}), cowR:k => cow(k, { col:'#A8683A', patch:'#F2E8D6' }), goat:k => goat(k, {}), goatW:k => goat(k, { col:'#E8DCC4', col2:'#8A7A64' }), goatB:k => goat(k, { col:'#2E2A2A', col2:'#1A1616' }), sheep:k => sheep(k, {}),
-      catS:k => cat(k, {}), catT:k => cat(k, { col:'#C98E52', col2:'#B47A42' }), catW:k => cat(k, { walk:true, col:'#8A7A6A' }), catG:k => cat(k, { col:'#9A9AA4' }),
+      camel:k => camel(k, {}), camelL:(k, gait) => camel(k, { load:true, gait }), camelL2:(k, gait) => camel(k, { load:true, blanket:'#1F5FA8', col:'#B8925E', gait }),
+      cow:k => cow(k, {}), cowR:k => cow(k, { col:'#A8683A', patch:'#F2E8D6' }), goat:(k, gait) => goat(k, { gait }), goatW:(k, gait) => goat(k, { col:'#E8DCC4', col2:'#8A7A64', gait }), goatB:(k, gait) => goat(k, { col:'#2E2A2A', col2:'#1A1616', gait }), sheep:k => sheep(k, {}),
+      catS:k => cat(k, {}), catT:k => cat(k, { col:'#C98E52', col2:'#B47A42' }), catW:(k, gait) => cat(k, { walk:true, col:'#8A7A6A', gait }), catG:k => cat(k, { col:'#9A9AA4' }),
       ibis:k => ibis(k, {}), ibisP:k => ibis(k, { peck:true }), heron:k => heron(k, {}), duck:k => duck(k, {}), goose:k => duck(k, { col:'#D9C4A0', col2:'#8A6A44' }), dog:k => dog(k, {}), baboon:k => baboon(k, {}),
       croc:k => crocBask(k, {}), hippo:k => hippoHead(k, {}),
       tentP:k => tentP(k, {}), tentS:k => tentP(k, { c1:'#E9CFA0', c2:'#B7412E' }),
       apis:k => { cow(k, { col:'#2A2426', patch:'#F4EEDE' }); k.add('c12', '#D9A43A', 0, 24, 12.6, 2.4, 0.5, 2.4, Math.PI / 2); k.add('box', '#B7412E', 0, 17, 0, 9, 0.8, 10); },
       shaduf:k => shaduf(k, {}), logs:k => logs(k, {}), logsE:k => logs(k, { col:'#3A2A26' }), rope:k => rope(k, {}), anchor:k => anchor(k, {}), boulder:k => boulder(k, {}), boulderS:k => boulder(k, { col:'#C9A68A', col2:'#B08A70' }), incenseT:k => incenseTree(k, {}), cart:k => cartGoods(k, {}),
-      donkey:k => X.donkey(k, { pack:1, saddle:'#B7412E', s:0.8 }), donkeyP:k => X.donkey(k, { pack:2, saddle:'#1F5FA8', s:0.8 }), donkeyN:k => X.donkey(k, { s:0.78, body:'#9A8A7A' }),
+      donkey:(k, gait) => X.donkey(k, { pack:1, saddle:'#B7412E', s:0.8, legs:gait }), donkeyP:(k, gait) => X.donkey(k, { pack:2, saddle:'#1F5FA8', s:0.8, legs:gait }), donkeyN:k => X.donkey(k, { s:0.78, body:'#9A8A7A' }),
       skiff:k => skiff(k, { net:true }), skiffP:k => skiff(k, { pole:true, col:'#8E6A44', band:'#2F6EA6' }), raft:k => papyrusRaft(k, { mat:true }), raft2:k => papyrusRaft(k, {}),
       barge:k => barge(k, {}), bargeS:k => barge(k, { cargo:'stone' }), bargeC:k => barge(k, { cargo:'cedar', col:'#8E5A33' }), barque:k => royalBarque(k, { oars:true }), barqueS:k => royalBarque(k, {}),
       sphinx:k => sphinx(k, {}), sphinxA:k => sphinx(k, { col:'#F2EAD6', col2:'#E0D4B8', nemes:'#E6C688', plinth:'#D2C198' }), ram:k => sphinx(k, { ram:true }), ramK:k => sphinx(k, { ram:true, col:'#C9A68A', col2:'#B48E74', plinth:'#A9856A' }),

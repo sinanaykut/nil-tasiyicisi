@@ -1,16 +1,17 @@
     /* rowing on the drum beat is worth much more than a wild pull */
     /* v47: one pull per beat; the nearest beat judges it (perfect / good / off), a run of good pulls is a combo */
     function raceBoost() {
-      const r = st.race, tt = st.t - RT.lat, bi = Math.round(tt / r.per), e = tt - bi * r.per, ae = Math.abs(e);
-      if (bi < 1 || r.tapB === bi) return;   /* a second tap on the same beat does nothing (no punishment, no gain) */
+      const r = st.race, bi = raceBeat(st.t, r), e = raceBeatError(st.t, r, bi), ae = Math.abs(e);
+      if (bi < 0 || r.tapB >= bi || r.phase !== 'run') return;
       r.tapB = bi; r.hitT = 0.45; r.hitE = e;
-      for (let k = 0; k < 10; k++) st.parts.push({ x:0, y:0, rel:true, vx:rnd(-70, 70), vy:rnd(60, 170), life:.5, max:.5, c:C.foam, r:rnd(2, 4) });
+      const power = racePowerBeat(bi), kick = power ? 0.09 : 0;
+      for (let k = 0; k < (power && ae <= RT.w2 ? 18 : 10); k++) st.parts.push({ x:0, y:0, rel:true, vx:rnd(-70, 70), vy:rnd(60, 170), life:.5, max:.5, c:power && ae <= RT.w2 && k % 3 === 0 ? C.gold : C.foam, r:rnd(2, 4) });
       if (ae <= RT.w1) {
-        r.combo++; r.onBeat++; r.perfect++; r.hitQ = 'p'; st.boostK = RT.pb + Math.min(0.04, (r.combo - 1) * 0.008); st.boostT = RT.bt;
-        drumFb(r.combo > 1 ? 'Tam vuruş! x' + r.combo : 'Tam vuruş!', '#F2C65A'); tapSnd('p'); padFx('hitP'); try { buzz([18]); } catch (x) {}
+        r.combo++; r.onBeat++; r.perfect++; r.hitQ = 'p'; st.boostK = RT.pb + kick + Math.min(0.04, (r.combo - 1) * 0.008); st.boostT = RT.bt;
+        drumFb(power ? 'Güçlü çekiş!' : 'Tam vuruş!', '#F2C65A'); tapSnd('p'); padFx('hitP'); try { buzz([18]); } catch (x) {}
       } else if (ae <= RT.w2) {
-        r.combo++; r.onBeat++; r.hitQ = 'g'; st.boostK = RT.pg; st.boostT = RT.bt * 0.9;
-        drumFb(r.combo > 1 ? 'İyi! x' + r.combo : 'İyi!', '#BFE6EC'); tapSnd('g'); padFx('hitG'); try { buzz([10]); } catch (x) {}
+        r.combo++; r.onBeat++; r.hitQ = 'g'; st.boostK = RT.pg + kick; st.boostT = RT.bt * 0.9;
+        drumFb(power ? 'Güçlü çekiş!' : 'İyi vuruş!', '#BFE6EC'); tapSnd('g'); padFx('hitG'); try { buzz([10]); } catch (x) {}
       } else {
         r.combo = 0; r.offBeat++; r.hitQ = 'm';
         drumFb(e < 0 ? 'Erken! Halkayı bekle' : 'Geç kaldın', '#F0A894'); tapSnd('m'); padFx('hitM'); try { buzz([6, 30, 6]); } catch (x) {}
@@ -47,7 +48,8 @@
     function raceStep(dt, bx) {
       const r = st.race, rv = st.rival, hw = halfW();
       const bi = Math.floor(st.t / r.per), newBeat = bi !== r.lastBeat;
-      if (newBeat) { r.lastBeat = bi; if (r.tP == null) { drumSnd(bi % 4 === 0); r.beatT = 0.22; padFx('beat'); } }
+      if (newBeat) { r.lastBeat = bi; if (r.tP == null) { drumSnd(racePowerBeat(bi)); padFx('beat'); } }
+      if (r.combo && st.t - RT.lat > (r.tapB + 1) * r.per + RT.w2) r.combo = 0;
       if (r.beatT > 0) r.beatT -= dt; if (r.hitT > 0) r.hitT -= dt;
       if (r.fbT > 0) r.fbT -= dt; if (r.flashT > 0) r.flashT -= dt; if (r.bump > 0) r.bump -= dt;
       /* steering */

@@ -253,22 +253,36 @@
     return '<g class="t48-tor"><circle class="t48-glow" cx="' + x + '" cy="' + (y - 8) + '" r="17" fill="#F7B04A" opacity=".22"/>' + P48('M' + (x - 3) + ' ' + y + 'h6l-1.5 14h-3z', '#6E4A2A', K48t) +
       '<g class="t48-fl" style="transform-origin:' + x + 'px ' + y + 'px">' + P48('M' + x + ' ' + (y - 16) + 'q7 8 4 14q-4 3 -8 0q-3 -6 4 -14z', '#F29A3A', K48t) + '<path d="M' + x + ' ' + (y - 9) + 'q3 4 1.5 7h-3q-1.5 -3 1.5 -7z" fill="#FFE29A"/></g></g>';
   }
+  function mural48(x, y, flip) {
+    return '<g transform="translate(' + x + ' ' + y + ') scale(' + (flip ? '-1 1' : '1 1') + ')" opacity=".78">' +
+      '<path d="M0 55H34V3H0Z" fill="#4A453B" stroke="#A57541" stroke-width="2"/><path d="M3 49H31M3 8H31" stroke="#D4A251" stroke-width="1.5"/>' +
+      '<circle cx="16" cy="16" r="4" fill="#BC5A3D"/><path d="M16 23Q8 15 4 22q3 10 12 12q9-2 14-12q-5-7-14 1Z" fill="#346B68" stroke="#D4A251"/>' +
+      '<path d="M6 38q8 7 10 0q4 7 12 0M16 33v10" fill="none" stroke="#D4A251" stroke-width="1.5"/>' +
+      '<path d="M8 24l7 6m-5-8 5 5m4 3 7-6m-7 3 5-5" stroke="#BBA481" stroke-width=".7"/></g>';
+  }
   /* the inside of the tomb in one-point perspective: back wall, side walls with painted bands, tiled floor, two torches */
   function in48(pal, body, o) {
     o = o || {}; const u = 't48' + (++uid);
-    let s = '<svg class="t48-svg" viewBox="0 0 360 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><radialGradient id="' + u + 'v" cx="50%" cy="48%" r="62%"><stop offset=".45" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#0A0604" stop-opacity=".62"/></radialGradient></defs>';
+    let s = '<svg class="t48-svg" viewBox="0 0 360 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><radialGradient id="' + u + 'v" cx="50%" cy="48%" r="62%"><stop offset=".45" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#0A0604" stop-opacity=".72"/></radialGradient>' +
+      '<linearGradient id="' + u + 'floor" x2="0%" y2="100%"><stop stop-color="' + pal.floor + '"/><stop offset="1" stop-color="#25170F"/></linearGradient>' +
+      '<radialGradient id="' + u + 'wall" cx="50%" cy="45%" r="72%"><stop stop-color="' + pal.wall + '"/><stop offset="1" stop-color="' + pal.side2 + '"/></radialGradient>' +
+      '<radialGradient id="' + u + 'light"><stop stop-color="#F4AA52" stop-opacity=".24"/><stop offset="1" stop-color="#F4AA52" stop-opacity="0"/></radialGradient></defs>';
     s += '<rect width="360" height="180" fill="' + pal.ceil + '"/>';
-    s += P48('M60 16H300V112H60z', pal.wall, ' stroke="' + INK + '" stroke-width="2"');
+    s += P48('M60 16H300V112H60z', 'url(#' + u + 'wall)', ' stroke="' + INK + '" stroke-width="2"');
     s += P48('M0 0L60 16V112L0 180z', pal.side) + P48('M360 0L300 16V112L360 180z', pal.side2);
-    s += P48('M60 112H300L360 180H0z', pal.floor);
+    s += P48('M60 112H300L360 180H0z', 'url(#' + u + 'floor)');
     for (let i = 1; i < 6; i++) { const xb = 60 + i * 40, xf = i * 60; s += '<path d="M' + xb + ' 112L' + xf + ' 180" stroke="rgba(0,0,0,.28)" stroke-width="1.2"/>'; }
     [124, 140, 160].forEach(y => { const t = (y - 112) / 68; s += '<path d="M' + (60 - 60 * t).toFixed(1) + ' ' + y + 'H' + (300 + 60 * t).toFixed(1) + '" stroke="rgba(0,0,0,.25)" stroke-width="1.2"/>'; });
+    s += '<path d="M0 0L60 16H300L360 0M60 18V110M300 18V110M0 179L61 113H299L360 179" fill="none" stroke="#E2B670" stroke-width="1" opacity=".37"/>';
+    s += '<path d="M69 46h25m-25 3h12m172 49h39m-24 3h20M4 121l20-19 20-32m282 14 8 16 14 13" fill="none" stroke="#4F321B" opacity=".42"/>';
     if (!o.plain) {
+      s += mural48(63, 47, false) + mural48(297, 47, true);
       s += '<path d="M60 44H300M60 104H300" stroke="' + INK + '" stroke-width="1.2" opacity=".5"/><rect x="60" y="40" width="240" height="4" fill="#1F5FA8" opacity=".55"/><rect x="60" y="104" width="240" height="4" fill="#B7412E" opacity=".5"/>';
       s += glr48(66, 22, 230, 1.1, (o.seed || 7) % 97);
       s += '<g transform="translate(6 40) skewY(15)">' + glr48(0, 0, 48, 0.9, 11) + '</g><g transform="translate(306 56) skewY(-15)">' + glr48(0, 0, 48, 0.9, 23) + '</g>';
     }
     s += body;
+    s += '<g fill="url(#' + u + 'light)" class="t48-light"><ellipse cx="28" cy="69" rx="78" ry="67"/><ellipse cx="332" cy="69" rx="78" ry="67"/></g>';
     s += torch48(28, 78) + torch48(332, 78);
     s += '<rect width="360" height="180" fill="url(#' + u + 'v)" pointer-events="none"/>';
     return s + '</svg>';
@@ -361,6 +375,12 @@
     sheet48(s);
     if (o.bind) o.bind(TB.k);
   }
+  function tb48Later(callback, ms) {
+    const visit = TB, step = TB.k, picture = $('#t48pic');
+    setTimeout(() => {
+      if (VG && TB === visit && TB.k === step && $('#t48pic') === picture) callback();
+    }, ms);
+  }
   const tb48Pic = (body, o) => in48(TB.pal, body, Object.assign({ seed:TB.seed }, o));
   function tb48Give(cash, list) {
     if (cash) { S.cash += cash; TB.got.cash += cash; }
@@ -434,7 +454,7 @@
     TB.seal = { tgt, cur, left, max:left, done:false };
     const car = '<div class="t48-car" aria-label="Kartuş: ' + tgt.map(g => GLYPH[g].n).join(', ') + '">' + tgt.map(g => '<span>' + glyph(g, 30) + '</span>').join('') + '</div>';
     const dials = '<div class="tl-dials t48-dials">' + cur.map((g, k) => '<button type="button" class="tl-d" data-t48d="' + k + '" aria-label="' + (k + 1) + '. taş: ' + GLYPH[g].n + '">' + glyph(g, 42) + '<small>' + GLYPH[g].n + '</small></button>').join('') + '</div><div class="tl-torch" id="t48torch"></div>';
-    tb48Show({ title:'Mühürlü kapı', art:'tomb', pic:out48(TB.pal, TB.dz, { seal:1 }), over:car, cls:'seal', text:'Kapının üstündeki kartuşa bak. Aşağıdaki taşlara dokunup çevir: üçü de kartuştakiyle aynı olunca mühür açılır. Meşale bitmeden!', extra:dials,
+    tb48Show({ title:'Mühürlü kapı', pic:out48(TB.pal, TB.dz, { seal:1 }), over:car, cls:'seal', text:'Kapının üstündeki kartuşa bak. Aşağıdaki taşlara dokunup çevir: üçü de kartuştakiyle aynı olunca mühür açılır. Meşale bitmeden!', extra:dials,
       ch:[{ label:'Vazgeç, geri çekil', ico:'i-close', sub:'Mühre dokunmadan yola devam', run() { tb48End('info', 'Meşaleyi indirip geri çekildin. Mezar mühürlü kaldı.'); return '@keep'; } }],
       bind() { document.querySelectorAll('#sheet [data-t48d]').forEach(b => { b.onclick = () => tbSealTurn(+b.dataset.t48d); }); tbSealPaint(); } });
   }
@@ -451,50 +471,81 @@
     play('click'); tbSealPaint();
     const won = T.cur.every((g, j) => g === T.tgt[j]);
     if (won || T.left <= 0) {
-      T.done = true; nodeChoices = null; const tk = TB.k;
+      T.done = true; nodeChoices = null;
       const pic = $('#t48pic'); if (pic) pic.classList.add(won ? 'open' : 'out');
       play(won ? 'good' : 'no'); buzz(won ? 'boost' : 'hit');
-      setTimeout(() => {
-        if (!VG || !TB || TB.k !== tk) return;
+      tb48Later(() => {
         if (won) { tb48Coffin('Mühür çözüldü, taş kapı yana kaydı!'); return; }
         if (TB.r() < 0.35) { tb48Hurt(1); setMorale(-1); tb48End('bad', 'Meşale söndü; karanlıkta bir şey fısıldadı. Kaçarken merdivenden düştün (−1 can, moral −1).'); }
         else tb48End('info', 'Meşale söndü, mühür direndi. Mezar sırrını sakladı.');
       }, reduce ? 200 : 1000);
     }
   }
-  /* 3. the cracking ceiling: grab what you can; nobody knows which grab brings it down */
-  const CL48 = [{ g:'muska', n:1, lab:'Muska' }, { g:'kitap', n:1, lab:'Papirüs' }, { cash:90, lab:'Altın yüzük', ico:'i-coin' }, { g:'bakir', n:1, lab:'Bakır ayna' }, { g:'sarap', n:2, lab:'Şarap küpü' }, { g:'tutsu', n:1, lab:'Tütsü kabı' }, { cash:60, lab:'Gümüş bilezik', ico:'i-coin' }];
+  /* 3. unstable chamber: choose which objects are worth disturbing the ceiling for */
+  const CL48 = [
+    { g:'muska', n:1, lab:'Muska', load:1 }, { g:'kitap', n:1, lab:'Papirüs', load:1 },
+    { cash:90, lab:'Altın yüzük', ico:'i-coin', load:2 }, { g:'bakir', n:1, lab:'Bakır ayna', load:2 },
+    { g:'sarap', n:2, lab:'Şarap', load:2 }, { g:'tutsu', n:1, lab:'Tütsü kabı', load:2 },
+    { cash:60, lab:'Bilezik', ico:'i-coin', load:1 }
+  ];
   function tbCollapse() {
-    const pool = CL48.slice(); for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(TB.r() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
-    TB.cl = { items:pool.slice(0, 5), lim:3 + Math.floor(TB.r() * 3), n:0, warn:TB.r() < 0.6 };
-    const pos = [[13, 62], [25, 87], [50, 50], [75, 87], [87, 62]];
-    const over = '<div class="t48-dust" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>' + TB.cl.items.map((it, k) => '<button type="button" class="t48-item" data-t48i="' + k + '" style="left:' + pos[k][0] + '%;top:' + pos[k][1] + '%" aria-label="' + esc(it.lab) + ' al">' + ico(it.ico || 'i-' + it.g, 24) + '<small>' + esc(it.lab) + '</small></button>').join('');
+    const pool = CL48.slice();
+    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(TB.r() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+    const limit = 3 + Math.floor(TB.r() * 3);
+    TB.cl = { items:pool.slice(0, 5), limit, left:limit, n:0 };
+    const pos = [[14, 56], [26, 83], [50, 51], [74, 83], [86, 56]];
+    const over = '<div class="t48-dust" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>' + TB.cl.items.map((it, k) => '<button type="button" class="t48-item" data-t48i="' + k + '" style="left:' + pos[k][0] + '%;top:' + pos[k][1] + '%" aria-label="' + esc(it.lab) + ' al. Tavan dayanımı −' + it.load + '">' + ico(it.ico || 'i-' + it.g, 24) + '<small>' + esc(it.lab) + '</small><small>−' + it.load + '</small></button>').join('');
     const crack = '<g class="t48-crack"><path class="k1" d="M150 0l8 10-6 8 10 9" /><path class="k2" d="M220 0l-6 12 8 6-4 12" /><path class="k3" d="M60 16l20 6 6 12" /><path class="k4" d="M300 16l-14 10 4 14" /><path class="k5" d="M180 16v12l-10 8 4 12" /></g>';
-    tb48Show({ title:'Çatlayan tavan', pic:tb48Pic(jars48() + coffin48(false) + crack), over, cls:'cl c0', text:'Tavan inliyor, toz dökülüyor! Yerdeki eşyalara dokunup topla, sonra <b>Kaç</b>\'a bas. Her eşya tavanı biraz daha sarsar; ne zaman çökeceği belli değil.',
-      ch:[{ label:'Kaç!', ico:'i-bolt', sub:'Topladıklarınla dışarı fırla', run() { tb48End('good', TB.cl.n ? 'Toz bulutunun içinden dışarı fırladın; arkanda tavan gürledi.' : 'Tavanın gürültüsü yetti: eli boş ama sağ salim dışarı çıktın.'); return '@keep'; } }],
-      bind(tk) { document.querySelectorAll('#sheet [data-t48i]').forEach(b => { b.onclick = () => tbGrab(+b.dataset.t48i, tk); }); } });
+    tb48Show({ title:'Çatlayan tavan', pic:tb48Pic(jars48() + coffin48(false) + crack), over, cls:'cl c0', text:'Eşyaları oynatınca tavan sarsılıyor. Her eşya üzerinde yazan sayı kadar dayanım götürür. <b>Sıfıra inmeden kaç.</b>',
+      extra:'<div class="t48-stability" id="t48stability" aria-live="polite"></div>',
+      ch:[{ label:'Kaç!', ico:'i-bolt', sub:'Topladıklarınla dışarı çık', run() { tb48End('good', TB.cl.n ? 'Toz bulutunun içinden dışarı fırladın.' : 'Eli boş ama sağ salim dışarı çıktın.'); return '@keep'; } }],
+      bind(tk) {
+        tbStabilityPaint();
+        document.querySelectorAll('#sheet [data-t48i]').forEach(b => { b.onclick = () => tbGrab(+b.dataset.t48i, tk); });
+      } });
+  }
+  function tbStabilityPaint() {
+    const C = TB.cl, meter = $('#t48stability');
+    if (meter) {
+      meter.classList.toggle('low', C.left <= 2);
+      meter.innerHTML = '<b>Tavan dayanımı</b><span aria-hidden="true">' +
+        Array.from({ length:C.limit }, (_, i) => '<i class="' + (i < C.left ? 'on' : '') + '"></i>').join('') +
+        '</span><strong>' + Math.max(0, C.left) + '/' + C.limit + '</strong>';
+    }
+    document.querySelectorAll('#sheet [data-t48i]').forEach(b => {
+      b.classList.toggle('risky', C.items[+b.dataset.t48i].load >= C.left);
+    });
   }
   function tbGrab(k, tk) {
     const C = TB && TB.cl; if (!C || TB.k !== tk || C.down) return;
     const it = C.items[k], b = document.querySelector('#sheet [data-t48i="' + k + '"]'); if (!it || !b || b.disabled) return;
-    C.n++; const pic = $('#t48pic'), msg = $('#t48msg');
-    if (pic) { pic.classList.remove('c' + (C.n - 1)); pic.classList.add('c' + Math.min(5, C.n)); pic.classList.remove('shake'); void pic.offsetWidth; pic.classList.add('shake'); }
-    if (C.n >= C.lim) {
+    const prev = C.limit - C.left, pic = $('#t48pic'), msg = $('#t48msg');
+    C.left -= it.load;
+    tbStabilityPaint();
+    if (pic) { pic.classList.remove('c' + prev, 'shake'); pic.classList.add('c' + Math.min(5, C.limit - C.left)); void pic.offsetWidth; pic.classList.add('shake'); }
+    if (C.left <= 0) {
       C.down = true; nodeChoices = null; b.classList.add('lost');
       if (pic) pic.classList.add('fall'); tb48Hurt(1); setMorale(-1);
-      setTimeout(() => { if (TB && TB.k === tk) tb48End('bad', 'Tavan çöktü! ' + it.lab + ' taşların altında kaldı, sen de bir taş yedin (−1 can, moral −1).'); }, reduce ? 200 : 900);
+      tb48Later(() => tb48End('bad', 'Tavan çöktü! ' + it.lab + ' taşların altında kaldı (−1 can, moral −1).'), reduce ? 200 : 900);
       return;
     }
+    C.n++;
     b.disabled = true; b.classList.add('got'); play('pick'); buzz('pick');
     tb48Give(it.cash || 0, it.g ? [[it.g, it.n]] : []);
-    if (msg) msg.innerHTML = '<b>' + esc(it.lab) + '</b> aldın. ' + (C.warn && C.n === C.lim - 1 ? '<b class="t48-warn">Tavandan iri bir taş koptu!</b> ' : C.n >= 2 ? 'Çatlaklar büyüyor... ' : 'Tavan inledi. ') + 'Bir tane daha mı, yoksa <b>Kaç</b>?';
-    if (C.n >= C.items.length) setTimeout(() => { if (TB && TB.k === tk) tb48End('good', 'Her şeyi kaptın ve son anda dışarı fırladın!'); }, 500);
+    if (msg) msg.innerHTML = '<b>' + esc(it.lab) + '</b> aldın. ' + (C.left === 1 ? '<b>Bir dokunuş daha tavanı çökertecek.</b>' : 'Diğer eşyaları da alabilir ya da şimdi kaçabilirsin.');
   }
-  /* 4. the hollow wall: knock on the stones (three tries) and find the hidden chamber */
+  /* 4. the hollow wall: infer the ordered pair from the painted riddle */
+  const HW48 = [{ g:2, n:'kuş' }, { g:3, n:'su' }, { g:4, n:'göz' }];
   function tbHidden() {
-    TB.hid = { h:Math.floor(TB.r() * 6), tries:3 };
-    const over = '<div class="t48-wall">' + [0, 1, 2, 3, 4, 5].map(k => '<button type="button" class="t48-blk' + (k === TB.hid.h ? ' odd' : '') + '" data-t48b="' + k + '" aria-label="' + (k + 1) + '. taşa vur">' + '<svg viewBox="0 0 14 14" aria-hidden="true">' + GL48[k === TB.hid.h ? 2 : k % 2 ? 5 : 0](INK) + '</svg></button>').join('') + '</div>';
-    tb48Show({ title:'Yankı yapan duvar', art:'tomb', pic:tb48Pic('', { plain:1 }), over, cls:'hid inner', text:'Duvar taşlarına tıkla, sesi dinle. Biri boş: arkasında gizli bir oda var. <b>Üç</b> vuruş hakkın var. (İpucu: işaretlere iyi bak.)', extra:'<div class="t48-tries" id="t48tries">' + ico('i-hammer', 16) + ' <b>3</b> vuruş</div>',
+    const pairs = HW48.flatMap(a => HW48.filter(b => b !== a).map(b => [a, b]));
+    for (let i = pairs.length - 1; i > 0; i--) { const j = Math.floor(TB.r() * (i + 1)); [pairs[i], pairs[j]] = [pairs[j], pairs[i]]; }
+    const h = Math.floor(TB.r() * pairs.length), [above, below] = pairs[h];
+    TB.hid = { h, tries:3 };
+    const glyphs = ([a, b]) => '<svg viewBox="0 0 14 30" aria-hidden="true">' + GL48[a.g](INK) + '<g transform="translate(0 14)">' + GL48[b.g](INK) + '</g></svg>';
+    const over = '<div class="t48-wall" role="group" aria-label="Duvar taşları">' + pairs.map(([a, b], k) =>
+      '<button type="button" class="t48-blk" data-t48b="' + k + '" aria-label="Üstte ' + a.n + ', altta ' + b.n + '">' + glyphs([a, b]) + '</button>').join('') + '</div>';
+    const clue = '<span class="t48-clue">Mezar yazısı <b>Üstte ' + above.n + ', altta ' + below.n + '.</b></span><span class="t48-tries" id="t48tries" role="status">' + ico('i-hammer', 16) + ' <b>3</b> vuruş</span>';
+    tb48Show({ title:'Yankı yapan duvar', pic:tb48Pic('', { plain:1 }), over, cls:'hid inner', text:'Bir taşın arkasında gizli oda var. Mezar yazısına uyan taşa vur.', extra:'<div class="t48-clues">' + clue + '</div>',
       ch:[{ label:'Vazgeç, çık', ico:'i-close', sub:'Duvarı rahat bırak', run() { tb48End('info', 'Duvarın sırrını çözmeden çıktın.'); return '@keep'; } }],
       bind(tk) { document.querySelectorAll('#sheet [data-t48b]').forEach(b => { b.onclick = () => tbKnock(+b.dataset.t48b, tk); }); } });
   }
@@ -505,14 +556,18 @@
     const tr = $('#t48tries'), msg = $('#t48msg');
     if (k === H.h) {
       H.done = true; nodeChoices = null; b.classList.add('hollow'); play('good'); buzz('boost');
-      if (msg) msg.innerHTML = '<b>Bomboş bir ses!</b> Taş içeri düştü, arkasından altın bir ışık sızıyor.';
-      setTimeout(() => { if (TB && TB.k === tk) tb48Coffin('Gizli odaya süründün: kimsenin bulamadığı bir lahit!'); }, reduce ? 200 : 900);
+      if (msg) msg.innerHTML = '<b>Taş içeri düştü.</b> Arkasından altın bir ışık sızıyor.';
+      tb48Later(() => tb48Coffin('Gizli odaya süründün: içeride bir lahit var!'), reduce ? 200 : 850);
       return;
     }
     b.classList.add('solid'); play('no');
     if (tr) tr.innerHTML = ico('i-hammer', 16) + ' <b>' + H.tries + '</b> vuruş';
-    if (H.tries <= 0) { H.done = true; nodeChoices = null; setTimeout(() => { if (TB && TB.k === tk) { tb48Give(30, []); tb48End('info', 'Duvar sırrını sakladı. Yerde unutulmuş bir bakır yüzük buldun, o kadar.'); } }, reduce ? 200 : 700); return; }
-    if (msg) msg.innerHTML = '<b>Tok.</b> Bu taş dolu. ' + (H.tries === 1 ? 'Son vuruş! Diğerlerinden farklı bir işaret var mı?' : 'Başka bir taşı dene.');
+    if (H.tries <= 0) {
+      H.done = true; nodeChoices = null;
+      tb48Later(() => { tb48Give(30, []); tb48End('info', 'Duvar açılmadı. Yerde 30 deben değerinde bir bakır yüzük buldun.'); }, reduce ? 200 : 700);
+      return;
+    }
+    if (msg) msg.innerHTML = '<b>Tok bir ses.</b> Bu taş dolu. İşaretlerin sırasına tekrar bak.';
   }
   /* 5. the trapped corridor: three ways to the chamber; the clean one has no tell-tale holes or cracks */
   function tbTrap() {
@@ -536,15 +591,15 @@
     const hasK = S.inv.kyphi && S.inv.kyphi.n > 0;
     const ch = [{ label:'Meşaleyi salla, geri çekil', ico:'i-close', sub:'Böceklerle uğraşma, eli boş çık', run() { T.done = true; tb48End('info', 'Meşaleyi sallayarak geri geri çıktın. Böcekler lahdin başında kaldı.'); return '@keep'; } }];
     if (hasK) ch.push({ label:'Kyphi yak', ico:'i-kyphi', gain:2, sub:'1 kyphi harcanır · kokusundan böcekler kaçar', run() { T.done = true; loseGoods(S, 'kyphi', 1); tb48Coffin('Kyphi dumanı odayı sardı; böcekler deliklerine kaçıştı.'); return '@keep'; } });
-    tb48Show({ title:'Bok böceği sürüsü', art:'tomb', pic:tb48Pic(jars48() + coffin48(false)), over, cls:'bugs inner', text:'Lahdin altından bir bok böceği sürüsü çıktı! Meşale sönmeden <b>hepsine dokunup kovala</b>: yol açılırsa lahde ulaşırsın.', ch,
+    tb48Show({ title:'Bok böceği sürüsü', pic:tb48Pic(jars48() + coffin48(false)), over, cls:'bugs inner', text:'Lahdin altından bir bok böceği sürüsü çıktı! Meşale sönmeden <b>hepsine dokunup kovala</b>: yol açılırsa lahde ulaşırsın.', ch,
       bind(tk) {
         document.querySelectorAll('#sheet [data-t48s]').forEach(b => { b.onclick = () => {
           if (!TB || TB.k !== tk || T.done || b.disabled) return;
           b.disabled = true; b.classList.add('gone'); T.gone++; play('tick'); buzz('pick');
-          if (T.gone >= T.n) { T.done = true; nodeChoices = null; setTimeout(() => { if (TB && TB.k === tk) tb48Coffin('Son böcek de kaçtı; lahdin yolu açıldı.'); }, reduce ? 150 : 500); }
+          if (T.gone >= T.n) { T.done = true; nodeChoices = null; tb48Later(() => tb48Coffin('Son böcek de kaçtı; lahdin yolu açıldı.'), reduce ? 150 : 500); }
         }; });
-        setTimeout(() => {
-          if (!VG || !TB || TB.k !== tk || T.done) return;
+        tb48Later(() => {
+          if (T.done) return;
           T.done = true; nodeChoices = null; tb48Hurt(1);
           tb48End('bad', 'Meşale söndü; böcekler bacaklarına tırmandı, ısırdı (−1 can). Lahde ulaşamadan kaçtın.');
         }, reduce ? 12000 : 9000);
