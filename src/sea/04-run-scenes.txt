@@ -171,19 +171,21 @@
     }
     function drawHud() {
       const pad = 12;
-      pill(pad, pad, W - pad * 2, 12, 'rgba(43,29,20,.55)');
-      const goal = st.race ? st.race.finY : st.len;
-      const pr = st.cfg ? Math.min(1, st.dist / goal) : Math.min(1, st.t / st.dur);
-      pill(pad, pad, Math.max(12, (W - pad * 2) * pr), 12, C.gold);
-      if (st.rival) { const rp = Math.min(1, st.rival.y / goal), rx = pad + (W - pad * 2) * rp; cx.beginPath(); cx.arc(rx, pad + 6, 6, 0, Math.PI * 2); outline('#3E8E5A', 1.6); }
+      if (!st.race) {
+        pill(pad, pad, W - pad * 2, 12, 'rgba(43,29,20,.55)');
+        const pr = st.cfg ? Math.min(1, st.dist / st.len) : Math.min(1, st.t / st.dur);
+        pill(pad, pad, Math.max(12, (W - pad * 2) * pr), 12, C.gold);
+        if (st.rival) { const rp = Math.min(1, st.rival.y / st.len), rx = pad + (W - pad * 2) * rp; cx.beginPath(); cx.arc(rx, pad + 6, 6, 0, Math.PI * 2); outline('#3E8E5A', 1.6); }
+      }
       cx.font = '800 13px Nunito, sans-serif'; cx.textAlign = 'right';
       const dest = (st.cfg ? st.cfg.title : SCN[st.kind].title) + (st.plan.label ? ' · ' + st.plan.label : '');
       const tw = cx.measureText(dest).width + 18;
-      if (!st.race || st.count > 0 || W > 820) { pill(W - pad - tw, pad + 18, tw, 22, C.white); cx.fillStyle = C.ink; cx.fillText(dest, W - pad - 9, pad + 34); }
+      if (!st.race) { pill(W - pad - tw, pad + 18, tw, 22, C.white); cx.fillStyle = C.ink; cx.fillText(dest, W - pad - 9, pad + 34); }
       /* v47: two separate rows beside the hero's face: the hero's hearts (can), then the boat's planks (gövde) with a boat icon */
       const lx = pad + (st.plan.hero && !st.race ? 60 : 0);   /* the race shows no face plate */
       let ry = pad + 18, hullW = 0;
       if (st.kind !== 'dive') {
+        if (st.race) ry = 78;
         if (st.hhMax) { heartsPill(lx, ry, st); ry += 26; }
         hullW = hullPill(lx, ry); ry += 26;
       }
@@ -362,16 +364,33 @@
     /* ---------- race HUD: gap, status, drum, photo finish (2D on top of either renderer) ---------- */
     function boys(m) { m = Math.abs(m); return m < 0.25 ? 'burun farkı' : m < 0.75 ? 'yarım boy' : Math.round(m) + ' boy'; }
     function drawRaceHud() {
-      const r = st.race, rv = st.rival, pad = 12;
+      const r = st.race, rv = st.rival, panelW = Math.min(W - 24, 420), panelX = (W - panelW) / 2;
+      const trackX = panelX + 54, trackW = panelW - 79;
+      pill(panelX, 10, panelW, 60, 'rgba(22,36,31,.94)');
+      cx.textAlign = 'left'; cx.font = '800 12px Nunito, sans-serif';
+      for (let i = 0; i < 2; i++) {
+        const col = i ? '#9AE2C1' : '#F2C65A', y = 27 + i * 22;
+        const progress = Math.max(0, Math.min(1, (i ? rv.y : st.dist) / r.finY));
+        cx.fillStyle = col; cx.fillText(i ? 'Sethi' : 'Sen', panelX + 11, y + 4);
+        pill(trackX, y - 3, trackW, 6, '#354F45');
+        if (progress > 0) pill(trackX, y - 3, Math.max(6, trackW * progress), 6, col);
+        cx.fillStyle = col; cx.beginPath(); cx.moveTo(trackX + trackW * progress + 6, y);
+        cx.lineTo(trackX + trackW * progress - 4, y - 5); cx.lineTo(trackX + trackW * progress - 4, y + 5); cx.closePath(); cx.fill();
+      }
+      for (let i = 0; i < 4; i++) {
+        cx.fillStyle = i % 2 ? '#F7E7C6' : '#6B5440';
+        cx.fillRect(panelX + panelW - 13 + i % 2 * 4, 24 + i * 5, 4, 5);
+        cx.fillStyle = i % 2 ? '#6B5440' : '#F7E7C6';
+        cx.fillRect(panelX + panelW - 9 - i % 2 * 4, 44 + i * 2, 4, 2);
+      }
       if (st.count <= 0 && r.phase === 'run') {
         const g = rv.y - st.dist, b = Math.abs(g) / BOY, n = Math.max(1, Math.round(b));
-        const txt = b < 0.5 ? 'Baş başa!' : g > 0 ? 'Sethi ' + n + ' boy önde' : n + ' boy öndesin', col = b < 0.5 ? '#F2C65A' : g > 0 ? '#F0A894' : '#BFE3C2';
-        cx.font = '800 17px Nunito, sans-serif'; cx.textAlign = 'center';
-        const tw = cx.measureText(txt).width + 46, x0 = W / 2 - tw / 2, y0 = pad + 18;
-        pill(x0, y0, tw, 30, col);
-        cx.beginPath(); cx.arc(x0 + 17, y0 + 15, 8, 0, Math.PI * 2); outline(g > 0 && b >= 0.5 ? '#2F7346' : C.red, 1.6);
-        cx.fillStyle = C.white; cx.beginPath(); cx.moveTo(x0 + 17, y0 + 9); cx.lineTo(x0 + 21, y0 + 17); cx.lineTo(x0 + 13, y0 + 17); cx.closePath(); cx.fill();
-        cx.fillStyle = C.ink; cx.fillText(txt, W / 2 + 10, y0 + 21);
+        const txt = b < 0.5 ? 'Baş başa!' : g > 0 ? 'Sethi ' + n + ' boy önde' : n + ' boy öndesin';
+        const col = b < 0.5 ? '#F2C65A' : g > 0 ? '#F0A894' : '#BFE3C2';
+        cx.font = '800 14px Nunito, sans-serif'; cx.textAlign = 'center';
+        const tw = cx.measureText(txt).width + 22, y0 = 78;
+        pill(W / 2 - tw / 2, y0, tw, 24, col);
+        cx.fillStyle = C.ink; cx.fillText(txt, W / 2, y0 + 17);
         const stt = r.wake ? ['Sethi\'nin dalgası: yana kay!', '#F0A894'] : r.draft ? ['Rüzgâr gölgesi: +hız', '#BFE3C2'] : st.inStream > 0 ? ['Akıntıdasın!', '#BFE6EC'] : null;
         if (stt) { cx.font = '800 13px Nunito, sans-serif'; const w2 = cx.measureText(stt[0]).width + 22; pill(W / 2 - w2 / 2, y0 + 36, w2, 22, stt[1]); cx.fillStyle = C.ink; cx.fillText(stt[0], W / 2, y0 + 52); }
         /* where is Sethi when he is off the 2D screen */
@@ -389,12 +408,22 @@
          pulses on the beat), on desktop onto a drum at the bottom centre. The gold band is the window (inner = perfect). */
       if (r.phase === 'run' && r.tP == null) {
         const D = drumAt(), R0 = D.r, dx = D.x, dy = D.y, per = r.per, K = D.pad ? 46 : 44;
-        const tt = st.count > 0 ? 2.4 - st.count : st.t, ph = ((tt % per) + per) % per, toNext = per - ph, near = Math.min(ph, toNext), hot = near <= RT.w2, perf = near <= RT.w1;
-        const pulse = Math.max(0, 1 - ph / 0.2), sc = 1 + pulse * 0.14, rim = R0 + 5;
-        cx.save(); cx.lineWidth = RT.w2 / per * K; cx.strokeStyle = hot ? 'rgba(255,224,138,.6)' : 'rgba(242,198,90,.3)'; cx.beginPath(); cx.arc(dx, dy, rim + RT.w2 / per * K / 2, 0, Math.PI * 2); cx.stroke();
-        cx.lineWidth = RT.w1 / per * K; cx.strokeStyle = perf ? 'rgba(255,240,180,.95)' : 'rgba(242,198,90,.5)'; cx.beginPath(); cx.arc(dx, dy, rim + RT.w1 / per * K / 2, 0, Math.PI * 2); cx.stroke();
-        /* the closing ring reaches the rim exactly on the beat */
-        cx.globalAlpha = 0.5 + 0.5 * (1 - toNext / per); cx.beginPath(); cx.arc(dx, dy, rim + (toNext / per) * K, 0, Math.PI * 2); cx.lineWidth = hot ? 6 : 4; cx.strokeStyle = perf ? '#FFFFFF' : hot ? '#FFE08A' : C.gold; cx.stroke(); cx.restore();
+        const beat = raceBeat(st.t, r), error = raceBeatError(st.t, r, beat);
+        const nextBeat = r.tapB >= beat || error > RT.w2 ? beat + 1 : beat;
+        const early = Math.max(0, -raceBeatError(st.t, r, nextBeat));
+        const power = racePowerBeat(nextBeat);
+        const hot = st.count <= 0 && nextBeat === beat && Math.abs(error) <= RT.w2;
+        const perf = hot && Math.abs(error) <= RT.w1, rim = R0 + 5;
+        const pulse = hot ? Math.max(0, 1 - Math.abs(error) / RT.w2) : 0, sc = 1 + pulse * 0.1;
+        const outer = st.count > 0 ? Math.min(1, st.count / 0.6) : Math.min(1, early / per);
+        cx.save();
+        cx.beginPath(); cx.arc(dx, dy, rim, 0, Math.PI * 2);
+        cx.lineWidth = hot ? 7 : 3; cx.strokeStyle = perf ? '#FFFFFF' : hot ? '#FFE08A' : 'rgba(242,198,90,.55)'; cx.stroke();
+        if (!hot || outer > 0.04) {
+          cx.beginPath(); cx.arc(dx, dy, rim + outer * K, 0, Math.PI * 2);
+          cx.lineWidth = power ? 5 : 3; cx.strokeStyle = power ? '#FFBC68' : '#F2C65A'; cx.stroke();
+        }
+        cx.restore();
         if (!D.pad) {
           cx.save(); cx.translate(dx, dy); cx.scale(sc, sc);
           cx.beginPath(); cx.arc(0, 0, R0 + 5, 0, Math.PI * 2); outline(C.red, 2.2);
@@ -405,12 +434,16 @@
         }
         /* the last pull: a burst on the rim, coloured by how good it was */
         if (r.hitT > 0 && r.hitQ) { const k = r.hitT / 0.45; cx.save(); cx.globalAlpha = k; cx.beginPath(); cx.arc(dx, dy, rim + 1 + (1 - k) * 26, 0, Math.PI * 2); cx.lineWidth = 5 * k + 1; cx.strokeStyle = r.hitQ === 'p' ? '#FFF3B0' : r.hitQ === 'g' ? '#BFE6EC' : '#F0A894'; cx.stroke(); cx.restore(); }
-        /* the combo (on phones it is also written on the pad), the first-seconds hint, the verdict of the last pull */
         const ty = dy - rim - K - 14;
-        if (r.combo >= 2) { const t = 'x' + r.combo + ' seri'; cx.font = '800 15px Nunito, sans-serif'; const tw = cx.measureText(t).width + 18, px = D.pad ? Math.min(W - tw - 8, dx + rim + 10) : dx - tw / 2, py = D.pad ? dy - rim - 30 : dy + R0 + 12; pill(px, py, tw, 22, r.combo >= 8 ? '#F2C65A' : '#FBF3DF'); cx.fillStyle = C.ink; cx.textAlign = 'center'; cx.fillText(t, px + tw / 2, py + 16); }
-        if (r.fbT > 0 && r.fb) { cx.save(); cx.globalAlpha = Math.min(1, r.fbT * 2.5); textC(r.fb, dx, ty - (0.9 - r.fbT) * 14, 19, r.fbC); cx.restore(); }
-        else if (st.count <= 0 && st.t < 7) textC(coarse ? 'Halka düğmeye değince: Çek!' : 'Halka davula değince: Boşluk', dx, ty, 14, C.white);
-        if (D.pad && r.combo !== r.padC) { r.padC = r.combo; try { padB.textContent = r.combo >= 2 ? 'Çek! x' + r.combo : 'Çek!'; } catch (e) {} }
+        if (r.combo >= 2) textC(r.combo + ' seri', dx, ty - 28, 14, '#F2C65A');
+        if (hot) textC(power ? 'Güçlü vuruş!' : D.pad ? 'Şimdi çek!' : 'Şimdi: Boşluk', dx, ty, 18, '#FFF3B0');
+        else if (r.fbT > 0 && r.fb) textC(r.fb, dx, ty, 17, r.fbC);
+        else if (st.count <= 0 && st.t < 7) textC(D.pad ? 'Halka parlayınca çek' : 'Halka parlayınca Boşluk', dx, ty, 14, C.white);
+        if (D.pad && r.padReady !== hot) {
+          r.padReady = hot;
+          padB.classList.toggle('ready', hot);
+        }
+
       }
       /* camera flash at the line, falling petals, then the judge's picture */
       if (r.flashT > 0) { cx.fillStyle = 'rgba(255,252,240,' + Math.min(0.85, r.flashT * 2.6).toFixed(3) + ')'; cx.fillRect(0, 0, W, H); }
