@@ -301,6 +301,14 @@
   function dzStopScene() { if (typeof DZ3 !== 'undefined') DZ3.stop(); const z = DZS; if (!z) return; z.done = true; cancelAnimationFrame(z.raf); z.timers.forEach(clearTimeout); if (z.off) z.off(); DZS = null; const box = $('#dzsc'); if (box) { box.hidden = true; box.innerHTML = ''; } }
   const dzLater = (fn, ms) => { const z = DZS; const id = setTimeout(() => { if (DZS === z && !z.done) fn(); }, ms); z.timers.push(id); return id; };
 
+  // Keep hazard movement and the reaction window together after a stall or tab switch.
+  function dzAdvance(z, now) {
+    const dt = Math.max(0, Math.min(0.1, (now - (z.lastFrame ?? z.t0)) / 1000));
+    z.lastFrame = now;
+    z.tNow += dt;
+    return dt;
+  }
+
   /* 1. Kum tepeleri: the trail forks between the dune crest and the hollow; soft sand swallows hooves. Tap a lane to walk there. */
   function dzPath() {
     const z = dzScene('dunes', 'Kum tepeleri: sağlam yol', '<b>Yumuşak kum</b> (koyu, ünlemli) gelince <b>öbür yola dokun</b>. Su tulumlarını topla.');
@@ -314,14 +322,13 @@
       tt += 1.25 + r() * 0.7;
     }
     const total = tt + D;
-    const pth = st.querySelector('.pth'), W = pth.clientWidth || 380, car = $('#pcar');
+    const pth = st.querySelector('.pth'), car = $('#pcar');
     ev.forEach(e => {
-      const d = document.createElement('i'); d.className = 'pob ' + e.kind + ' l' + e.lane; d.style.animationDuration = D + 's'; d.style.animationDelay = e.t + 's';
-      d.style.setProperty('--dx', -(W + 140) + 'px');
+      const d = document.createElement('i'); d.className = 'pob ' + e.kind + ' l' + e.lane;
       if (e.kind !== 'soft') d.innerHTML = ico(e.kind === 'water' ? 'i-water' : 'i-coin', 26);
       pth.appendChild(d); e.el = d;
     });
-    $('#pgoF').style.animationDuration = total + 's';
+    const progress = $('#pgoF');
     let lane = 1; car.dataset.lane = 1;
     z.ev = ev; z.dur = D; z.total = total; z.laneVal = 1; z.tNow = 0;
     const go = l => { if (z.done || l === lane) return; lane = l; z.laneVal = l; car.dataset.lane = l; play('step'); };
@@ -329,25 +336,38 @@
     $('#dzctl').innerHTML = '<button type="button" class="btn dzbig" id="dzsw">' + ico('i-donkey', 20) + 'Yol değiştir ↕</button>';
     $('#dzsw').onclick = () => go(1 - lane);
     const kd = e => { if (e.key === 'ArrowUp') { e.preventDefault(); go(0); } else if (e.key === 'ArrowDown') { e.preventDefault(); go(1); } else if (e.key === ' ') { e.preventDefault(); go(1 - lane); } };
-    window.addEventListener('keydown', kd); z.off = () => window.removeEventListener('keydown', kd);
-    /* where the caravan's front is (px from the left edge of the stage) and how wide a patch is */
-    const pr = pth.getBoundingClientRect(), cr = car.getBoundingClientRect(), cx0 = cr.left - pr.left, cx1 = cr.right - pr.left, PW = 92;
+    window.addEventListener('keydown', kd);
+    // One clock and coordinate system for tapping, the bot and both renderers.
+    const PW = 92;
+    let W, cx1;
+    const measure = () => {
+      W = z.pathWidth = pth.clientWidth || 380;
+      cx1 = z.front = car.offsetLeft + car.offsetWidth;
+    };
+    measure();
+    const observer = new ResizeObserver(measure); observer.observe(pth);
+    z.off = () => { observer.disconnect(); window.removeEventListener('keydown', kd); };
+    const leftAt = (t, e) => W - (W + 140) * ((t - e.t) / D);
     let hits = 0, water = 0, coins = 0;
-    z.bot = now => {
-      const t = (now - z.t0) / 1000;
-      const near = (L, a, b) => ev.some(e => !e.done && e.kind === 'soft' && e.lane === L && (() => { const x = W - (W + 140) * ((t - e.t) / D); return x < cx1 + a && x + PW > cx1 - b; })());
-      for (const e of ev) { if (e.done || e.kind !== 'soft' || e.lane !== lane) continue; const x = W - (W + 140) * ((t - e.t) / D); if (x < cx1 + 90 && x + PW > cx1 - 70) { if (e.miss == null) e.miss = r() < 0.12; if (!e.miss && !near(1 - lane, 40, 120)) go(1 - lane); } }
+    z.bot = () => {
+      const t = z.tNow;
+      const near = (L, a, b) => ev.some(e => !e.done && e.kind === 'soft' && e.lane === L && (() => { const x = leftAt(t, e); return x < cx1 + a && x + PW > cx1 - b; })());
+      for (const e of ev) { if (e.done || e.kind !== 'soft' || e.lane !== lane) continue; const x = leftAt(t, e); if (x < cx1 + 90 && x + PW > cx1 - 70) { if (e.miss == null) e.miss = r() < 0.12; if (!e.miss && !near(1 - lane, 40, 120)) go(1 - lane); } }
     };
     const tick = now => {
       if (z.done) return;
-      const t = (now - z.t0) / 1000; z.tNow = t;
+      dzAdvance(z, now);
+      const t = z.tNow;
+      progress.style.transform = 'scaleX(' + Math.min(1, t / total) + ')';
       for (let k = 0; k < ev.length; k++) {
-        const e = ev[k]; if (e.done) continue;
-        const x = W - (W + 140) * ((t - e.t) / D);
-        if (x + PW < cx1 - 70) { e.done = true; continue; }
+        const e = ev[k]; if (e.done || t < e.t) continue;
+        const x = leftAt(t, e);
+        e.center = x + PW / 2;
+        if (!st.classList.contains('dz3-ready')) e.el.style.transform = 'translateX(' + (x - W) + 'px)';
+        if (x + PW < cx1 - 70) { e.done = true; e.el.remove(); continue; }
         if (x < cx1 - 26 && x + PW > cx1 - 70 && e.lane === lane) {
           e.done = true;
-          if (e.kind === 'soft') { hits++; e.el.classList.add('hit'); car.classList.remove('shk'); void car.offsetWidth; car.classList.add('shk'); if (dzHit(1, 'Yumuşak kum')) { dzEnd({}); return; } }
+          if (e.kind === 'soft') { hits++; e.el.classList.add('got'); car.classList.add('shk'); dzLater(() => car.classList.remove('shk'), 420); if (dzHit(1, 'Yumuşak kum')) { dzEnd({}); return; } }
           else { e.el.classList.add('got'); if (e.kind === 'water') { water++; dzWater(1); dzFloat('+1 tulum su', 'good'); play('splash'); } else { const c = 30 + Math.floor(r() * 40); coins += c; dzFloat('+' + c + ' deben', 'good'); play('coin'); } }
         }
       }
@@ -390,27 +410,29 @@
     const gusts = []; let gt = 2.2;
     for (let k = 0; k < 5; k++) { gusts.push({ t:gt, hit:gt + 1.5, done:false, warn:false }); gt += 2.6 + r() * 1.4; }
     const NEED = 8.5, LIMIT = gt + 6;
-    let hold = false, walked = 0, last = performance.now(), hits = 0, saved = 0, surge = 0;
+    let hold = false, walked = 0, hits = 0, saved = 0, surge = 0;
     z.gusts = gusts; z.need = NEED; z.progress = 0; z.hold = false; z.lastHitAt = -9; z.tNow = 0;
-    const car = $('#scar'), warn = $('#swarn'), gust = $('#sgust'), bar = $('#sbarF'), btn = $('#dzhold'), stm = st.querySelector('.stm');
+    const car = $('#scar'), warn = $('#swarn'), countdown = warn.querySelector('i'), gust = $('#sgust'), bar = $('#sbarF'), btn = $('#dzhold'), stm = st.querySelector('.stm');
     const set = on => { if (z.done || hold === on) return; hold = on; z.hold = on; car.classList.toggle('kneel', on); btn.classList.toggle('on', on); if (on) play('lash'); };
     const dn = e => { e.preventDefault(); set(true); }, up = () => set(false);
     [btn, stm].forEach(el => { el.addEventListener('pointerdown', dn); ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => el.addEventListener(ev, up)); });
     const kd = e => { if (e.key === ' ' || e.key === 'ArrowDown') { e.preventDefault(); set(true); } }, ku = e => { if (e.key === ' ' || e.key === 'ArrowDown') set(false); };
     window.addEventListener('keydown', kd); window.addEventListener('keyup', ku);
     z.off = () => { window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); };
-    z.bot = now => { const t = (now - z.t0) / 1000; const g = gusts.find(x => !x.done); const want = g && t > g.hit - (g.miss ? -1 : 0.55) && t < g.hit + 0.5; if (g && g.miss == null) g.miss = r() < 0.12; set(!!want && !(g && g.miss)); };
+    z.bot = () => { const t = z.tNow; const g = gusts.find(x => !x.done); const want = g && t > g.hit - (g.miss ? -1 : 0.55) && t < g.hit + 0.5; if (g && g.miss == null) g.miss = r() < 0.12; set(!!want && !(g && g.miss)); };
     stm.classList.add('walk');
     const tick = now => {
       if (z.done) return;
-      const t = (now - z.t0) / 1000, dt = Math.min(0.1, (now - last) / 1000); last = now; z.tNow = t; z.progress = Math.min(1, walked / NEED);
+      const dt = dzAdvance(z, now), t = z.tNow;
       if (surge > 0) surge = Math.max(0, surge - dt);
       if (!hold) walked += dt * (surge > 0 ? 1.25 : 1);
       if (z.walk !== !hold) { z.walk = !hold; stm.classList.toggle('walk', z.walk); }
-      const pc = Math.min(100, Math.round(100 * walked / NEED)); if (pc !== z.pc) { z.pc = pc; bar.style.width = pc + '%'; }
+      z.progress = Math.min(1, walked / NEED);
+      bar.style.transform = 'scaleX(' + z.progress + ')';
       for (let k = 0; k < gusts.length; k++) {
         const g = gusts[k]; if (g.done) continue;
-        if (!g.warn && t >= g.t) { g.warn = true; warn.classList.remove('on'); void warn.offsetWidth; warn.classList.add('on'); play('gust'); gust.classList.remove('go'); void gust.offsetWidth; gust.classList.add('go'); }
+        if (!g.warn && t >= g.t) { g.warn = true; warn.classList.add('on'); play('gust'); gust.classList.remove('go'); void gust.offsetWidth; gust.classList.add('go'); }
+        if (g.warn) countdown.style.transform = 'scaleX(' + Math.max(0, (g.hit - t) / (g.hit - g.t)) + ')';
         if (t >= g.hit) {
           g.done = true; warn.classList.remove('on');
           if (hold) { saved++; surge = 0.9; dzFloat('Kalkanlandı! İleri koş!', 'good'); buzz('near'); }

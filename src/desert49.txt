@@ -5,7 +5,7 @@
     let live = null, pending = 0;
     function stop() { pending++; if (live) { const v = live; live = null; v.dispose(); } }
     function start() {
-      if (live || typeof V3 === 'undefined' || !V3.pref() || !VG || !VG.dz) return;
+      if (live || VG?.dzFlat || typeof V3 === 'undefined' || !V3.pref() || !VG || !VG.dz) return;
       const token = ++pending, voyage = VG;
       V3.load().then(ok => {
         if (!ok || token !== pending || VG !== voyage || phase !== 'sea' || !V3.pref()) return;
@@ -44,7 +44,7 @@
       const terrainMat = matSm('#FFFFFF', { vertexColors:true, bumpMap:sandBump, bumpScale:0.14, roughness:0.96 });
       const glbMat = matSm('#FFFFFF', { vertexColors:true, roughness:0.86 });
       const glbRockMat = matSm('#FFFFFF', { vertexColors:true, roughness:0.92 });
-      let sandNorRef = null, boulderReady = false;
+      let sandNorRef = null, boulderReady = false, stonesDirty = true;
       if (X && X.tex) {
         X.tex('sand_nor', { rep:[12, 9], onLoad:tx => { if (dead) return; sandNorRef = tx; terrainMat.normalMap = tx; terrainMat.normalScale = new T.Vector2(0.85, 0.85); terrainMat.bumpMap = null; terrainMat.needsUpdate = true; litSand.normalMap = tx; litSand.normalScale = new T.Vector2(0.55, 0.55); litSand.bumpMap = null; litSand.needsUpdate = true; } });
         X.tex('rock_nor', { rep:[3, 3], onLoad:tx => { if (dead) return; [rock, canyonMat, canyonLit, stone, glbRockMat].forEach(m => { m.normalMap = tx; m.normalScale = new T.Vector2(0.9, 0.9); m.flatShading = false; m.needsUpdate = true; }); } });
@@ -72,20 +72,13 @@
       })));
       skyPlane.frustumCulled = false; skyPlane.renderOrder = -100; scene.add(skyPlane);
 
-      /* Calibrated warm Egyptian daylight + crisp directional sun shadow map */
+      /* Calibrated warm Egyptian daylight */
       const hemi = new T.HemisphereLight('#FFF0D4', '#865E42', 0.62);
       const sun = new T.DirectionalLight('#FFE4BA', 0.86);
       const rim = new T.DirectionalLight('#7EAAD8', 0.24);
       sun.position.set(-16, 26, 14); rim.position.set(16, 12, -14);
-      sun.castShadow = true;
-      if (sun.shadow) {
-        sun.shadow.mapSize.width = 1024; sun.shadow.mapSize.height = 1024;
-        sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
-        sun.shadow.camera.left = -24; sun.shadow.camera.right = 24;
-        sun.shadow.camera.top = 18; sun.shadow.camera.bottom = -18;
-        sun.shadow.camera.near = 2; sun.shadow.camera.far = 75;
-        sun.shadow.camera.updateProjectionMatrix();
-      }
+      // The articulated caravan and stones already have contact shadows.
+      sun.castShadow = false;
       scene.add(hemi, sun, rim);
 
       const groundY = (x, z) => -0.2 + 0.16 * Math.sin(x * 0.22 + z * 0.13) + 0.13 * Math.cos(z * 0.31);
@@ -139,7 +132,7 @@
       }
 
       /* 1. Sculpted terrain with wind-rippled sand bump & muted warm ochre tones */
-      const mkTerrainGeo = gorge => {
+      const mkTerrainGeo = (gorge, level = false) => {
         const g = own(new T.PlaneGeometry(120, 130, 60, 52)); g.rotateX(-Math.PI / 2); g.translate(0, 0, 4);
         const pos = g.attributes.position, cols = new Float32Array(pos.count * 3), col = new T.Color();
         for (let i = 0; i < pos.count; i++) {
@@ -149,6 +142,7 @@
           const dune = edge * (1.45 + 1.85 * Math.sin(x * 0.11 + z * 0.13) + 0.9 * Math.cos(x * 0.21 - z * 0.18));
           let y = groundY(x, z) + Math.max(0, dune);
           if (z > 8) y -= (z - 8) * 0.65;
+          if (level && Math.abs(z) <= 8) y = -0.12;
           if (gorge) {
             const gd = Math.abs(z - (-0.8)), tG = gd < 3.4 ? Math.cos(gd / 3.4 * Math.PI * 0.5) : 0;
             y = y * (1 - tG) + (-6.4 + 0.35 * Math.sin(x * 0.35)) * tG;
@@ -166,7 +160,7 @@
         g.setAttribute('color', new T.BufferAttribute(cols, 3)); g.computeVertexNormals();
         return g;
       };
-      const terrain = mkTerrainGeo(false), canyonTerrain = mkTerrainGeo(true);
+      const terrain = mkTerrainGeo(false), canyonTerrain = mkTerrainGeo(true), levelTerrain = mkTerrainGeo(false, true);
       const ground = new T.Mesh(terrain, terrainMat); ground.receiveShadow = true; scene.add(ground);
 
       /* Seamless winding desert caravan track + baked distant mesas/gate/oasis/palms */
@@ -338,10 +332,11 @@
       /* 4A. Dunes: twin beveled lanes baked + 5 pooled batched slots */
       const dunesG = new T.Group(); dunesG.visible = false; scene.add(dunesG);
       const dunesRails = new T.Group(); dunesG.add(dunesRails);
-      [-1.7, 2.2].forEach(z => {
-        mesh(dunesRails, boxGeo, litSand, 0, 0.14, z, 56, 0.32, 2.5);
-        mesh(dunesRails, boxGeo, stone, 0, 0.24, z + 1.24, 56, 0.14, 0.16);
-        mesh(dunesRails, boxGeo, stone, 0, 0.24, z - 1.24, 56, 0.14, 0.16);
+      const lanes = [-2.6, 2.6];
+      lanes.forEach(z => {
+        mesh(dunesRails, boxGeo, litSand, 0, 0.14, z, 56, 0.32, 3.6);
+        mesh(dunesRails, boxGeo, stone, 0, 0.24, z + 1.79, 56, 0.14, 0.16);
+        mesh(dunesRails, boxGeo, stone, 0, 0.24, z - 1.79, 56, 0.14, 0.16);
       });
       bake(dunesRails, true, false);
       const dunesPool = [];
@@ -410,43 +405,28 @@
         ledgeGroups.push({ lg, slab, cairn, crack });
       }
 
-      /* 4D. Stars: 3D Orion constellation + Sirius / Aldebaran / Procyon beacons */
-      const starsG = new T.Group(); starsG.visible = false; scene.add(starsG);
-      const skyOrbGeo = own(new T.SphereGeometry(0.18, 10, 8));
-      const oriCoords = [[-30, -38], [26, -34], [-26, 40], [30, 36], [-10, 2], [0, -1], [10, -4]];
-      const oriMeshes = oriCoords.map(() => mesh(starsG, skyOrbGeo, matBasic('#DCE6FF', { fog:false }), 0, 0, 0, 1.1, 1.1, 1.1));
-      const oriLineGeo = own(new T.BufferGeometry());
-      oriLineGeo.setAttribute('position', new T.BufferAttribute(new Float32Array(36), 3));
-      const oriLines = new T.LineSegments(oriLineGeo, own(new T.LineBasicMaterial({ color:'#7E90C8', transparent:true, opacity:0.6, fog:false })));
-      starsG.add(oriLines);
-      const beltRayGeo = own(new T.BufferGeometry());
-      beltRayGeo.setAttribute('position', new T.BufferAttribute(new Float32Array(6), 3));
-      const beltRay = new T.Line(beltRayGeo, own(new T.LineBasicMaterial({ color:'#F7E7A6', transparent:true, opacity:0.85, fog:false })));
-      beltRay.visible = false; starsG.add(beltRay);
-      const candStars = [
-        { id:'sirius', m:mesh(starsG, own(new T.OctahedronGeometry(0.42, 0)), matBasic('#EAF4FF', { fog:false }), 0, 0, 0, 1.2, 1.2, 1.2), halo:mesh(starsG, ringGeo, matBasic('#9FD8FF', { transparent:true, opacity:0.7, side:T.DoubleSide, fog:false }), 0, 0, 0, 1.1, 1.1, 1) },
-        { id:'alde', m:mesh(starsG, own(new T.OctahedronGeometry(0.32, 0)), matBasic('#FFC59A', { fog:false }), 0, 0, 0, 1, 1, 1), halo:mesh(starsG, ringGeo, matBasic('#F0A070', { transparent:true, opacity:0.55, side:T.DoubleSide, fog:false }), 0, 0, 0, 0.9, 0.9, 1) },
-        { id:'proc', m:mesh(starsG, own(new T.OctahedronGeometry(0.32, 0)), matBasic('#FFF2C2', { fog:false }), 0, 0, 0, 1, 1, 1), halo:mesh(starsG, ringGeo, matBasic('#F7E7A6', { transparent:true, opacity:0.55, side:T.DoubleSide, fog:false }), 0, 0, 0, 0.9, 0.9, 1) }
-      ];
-
+      /* Orion and its hit areas share the SVG viewBox over the night sky. */
       /* 4E. Mirage: 3 batched oasis sites + bird flocks + track markers */
       const mirageG = new T.Group(); mirageG.visible = false; scene.add(mirageG);
       const mirageSites = [], birdMat = matBasic('#2B1D14');
       for (let k = 0; k < 3; k++) {
         const mg = new T.Group(), sx = (k - 1) * 7.2, sz = -3.8;
-        mg.position.set(sx, groundY(sx, sz), sz); mirageG.add(mg);
-        const wPool = mesh(mg, discGeo, waterMat, 0, 0.08, 0, 2.3, 1.1, 1); wPool.rotation.x = -Math.PI / 2;
+        mg.position.set(sx, -0.1, sz); mirageG.add(mg);
+        const wPool = mesh(mg, discGeo, waterMat, 0, 0.09, 0.5, 2.3, 1.2, 1); wPool.rotation.x = -Math.PI / 2;
         const pGroup = new T.Group(); mg.add(pGroup);
         palm(pGroup, -1.2, -0.4, 0.55); palm(pGroup, 1.1, -0.2, 0.45);
         bake(pGroup, false, true);
         mirageSites.push({ mg, wPool, pGroup, birds:null, ghost:null });
         const birds = new T.Group(); birds.position.y = 4.2; mg.add(birds);
-        for (let b = 0; b < 3; b++) mesh(birds, boxGeo, birdMat, (b - 1) * 1.1, b * 0.25, b * 0.3, 0.55, 0.06, 0.14).rotation.z = 0.2;
+        mirageSites[k].shade = shade(mg, 0.6, 0.65, 2.8, 1.42);
+        for (let b = 0; b < 3; b++) for (const side of [-1, 1]) {
+          mesh(birds, boxGeo, birdMat, (b - 1) * 1.42 + side * 0.29, (b % 2) * 0.55, 0, 0.68, 0.10, 0.14).rotation.z = side * 0.48;
+        }
         bake(birds);
         const gp1 = mesh(mg, discGeo, matBasic('#9FE0F7', { transparent:true, opacity:0.7, depthWrite:false }), 0, 0.35, 0, 2.4, 1.1, 1); gp1.rotation.x = -Math.PI / 2;
         mirageSites[k].birds = birds; mirageSites[k].ghost = gp1;
       }
-      const trackDots = new T.InstancedMesh(discGeo, darkSand, 6); own(trackDots.geometry);
+      const trackDots = own(new T.InstancedMesh(discGeo, darkSand, 6));
       mirageG.add(trackDots);
 
       /* 4F. Raid: 4 batched mounted raiders with sculpted horses, red-veiled turbans, cloaks, shields & spears */
@@ -482,7 +462,7 @@
         };
         X.glb('boulder', g => {
           if (dead) { g.dispose(); return; }
-          own(g); stones.geometry = g; stones.material = glbRockMat; boulderReady = true;
+          own(g); stones.geometry = g; stones.material = glbRockMat; boulderReady = true; stonesDirty = true;
           /* Replace crude horizon sphere+box mesas with a single batched InstancedMesh of low sculpted Nubian sandstone ridges */
           horizonMesas.visible = false;
           const mesaInst = own(new T.InstancedMesh(g, glbRockMat, mesaSpecs.length * 2));
@@ -575,6 +555,16 @@
 
       const carWidth = 4.3 + Math.max(0, count - 1) * 2.55, carCenter = (7.7 + 3.4 - Math.max(0, count - 1) * 2.55) / 2;
       const projV = new T.Vector3(), laneRef = { cur:1 };
+      let lastScene = null, lastChoice = null, slowFrames = 0, stalls = 0, light = !!(X.weak && X.weak());
+      // Align the existing accessible buttons with their orthographic projection.
+      function placeButton(el, x, y, z, width, height) {
+        if (!el) return;
+        projV.set(x, y, z).project(camera);
+        el.style.setProperty('--tx', (50 + 50 * projV.x) + '%');
+        el.style.setProperty('--ty', (50 - 50 * projV.y) + '%');
+        el.style.setProperty('--tw', Math.max(44, width * w / (2 * camera.right)) + 'px');
+        el.style.setProperty('--th', Math.max(44, height * h / (2 * camera.top)) + 'px');
+      }
       const owner = {
         mount(cv) { if (host) { host.appendChild(cv); cv.classList.add('dz3-canvas'); } },
         lose() { stop(); }, onLost() { stop(); }
@@ -586,28 +576,29 @@
         resources.forEach(v => v.dispose()); resources.clear(); scene.clear();
       }
       function setCam(kind, nowShake) {
-        if (kind === 'stars') camera.position.set(0, 6.2, 48);
-        else if (kind === 'mirage') camera.position.set(0, 8.2, 24);
+        const skyHeight = 0.55 * camera.top;
+        if (kind === 'stars') camera.position.set(0, skyHeight + 4, 48);
+        else if (kind === 'mirage') camera.position.set(0, 13, 24);
         else if (kind === 'sstorm') camera.position.set(0, 9.5, 22);
         else if (kind === 'canyon') camera.position.set(0, 18.5, 21);
         else if (kind === 'dunes') camera.position.set(0, 17, 25);
         else camera.position.set(0, 6.2, 32);
         if (nowShake > 0) { camera.position.x += Math.sin(time * 55) * nowShake; camera.position.y += Math.cos(time * 47) * nowShake * 0.6; }
-        camera.lookAt(0, kind === 'stars' ? 6.2 : kind === 'mirage' ? 1.8 : kind === 'sstorm' ? 0.9 : !kind ? 3.0 : 0, kind === 'mirage' ? -4 : 0);
+        camera.lookAt(0, kind === 'stars' ? skyHeight : kind === 'mirage' ? 1.8 : kind === 'sstorm' ? 0.9 : !kind ? 3.0 : 0, kind === 'mirage' ? -4 : 0);
         camera.updateMatrixWorld(true);
       }
-      function updateDunes(z) {
-        const ev = z.ev || [], t = z.tNow || 0, D = z.dur || 3.6;
+      function updateDunes(z, dt) {
+        const ev = z.ev || [];
         const lane = z.laneVal != null ? z.laneVal : 1;
-        laneRef.cur += (lane - laneRef.cur) * 0.18;
+        laneRef.cur += (lane - laneRef.cur) * (reduce ? 1 : 1 - Math.exp(-dt * 14));
         const viewW = camera.right - camera.left;
         let used = 0;
         for (let i = 0; i < ev.length && used < dunesPool.length; i++) {
           const e = ev[i]; if (e.done) continue;
-          const p = (t - e.t) / D;
-          if (p < -0.15 || p > 1.15) continue;
-          const slot = dunesPool[used++], x = (0.5 - p) * viewW * 0.98, lz = e.lane === 0 ? -1.7 : 2.2;
-          slot.grp.visible = true; slot.grp.position.set(x, groundY(x, lz) + 0.04, lz);
+          if (e.center == null) continue;
+          const slot = dunesPool[used++], x = (e.center / z.pathWidth - 0.5) * viewW;
+          slot.grp.visible = true; slot.grp.position.set(x, 0.32, lanes[e.lane]);
+          slot.grp.rotation.y = 0;
           slot.soft.visible = e.kind === 'soft'; slot.waterP.visible = e.kind === 'water'; slot.coinP.visible = e.kind === 'coin';
           if (e.kind === 'water' || e.kind === 'coin') { slot.grp.rotation.y = time * 2.2 + i; slot.grp.position.y += Math.sin(time * 4 + i) * 0.12; }
         }
@@ -628,6 +619,7 @@
         }
         for (let i = gi; i < sGusts.length; i++) sGusts[i].visible = false;
       }
+      const ledgeX = (i, n) => n === 2 ? (i === 0 ? -4.2 : 4.2) : (i - 1) * 5.6;
       function updateCanyon(z) {
         const c = z.canyon; if (!c) return;
         const n = c.n || 2;
@@ -635,57 +627,30 @@
           const l = ledgeGroups[i];
           if (i >= n) { l.lg.visible = false; continue; }
           l.lg.visible = true;
-          const x = n === 2 ? (i === 0 ? -4.2 : 4.2) : (i - 1) * 5.6;
+          const x = ledgeX(i, n);
           let y = -0.35, rz = 0;
           if (c.picked === i && !c.ok) { const el = Math.max(0, (performance.now() - (DZS.t0 || 0)) / 1000 - (c.hopAt || 0)); y -= Math.min(8, el * el * 14); rz = el * 0.45; }
           l.lg.position.set(x, y, -0.8); l.lg.rotation.z = rz;
           l.cairn.visible = i === c.safe; l.crack.visible = i !== c.safe;
         }
       }
-      function updateStars(z) {
-        const st = z.stars; if (!st) return;
-        const vw = camera.right - camera.left, vh = camera.top - camera.bottom;
-        const mapP = (sx, sy) => {
-          const ca = Math.cos(st.ang), sa = Math.sin(st.ang), dx = sx * 1.35, dy = sy * 1.35;
-          const px = 150 + dx * ca - dy * sa, py = 104 + dx * sa + dy * ca;
-          return [camera.left + (px / 300) * vw, 6.2 + (0.5 - py / 250) * vh * 0.85, -18];
-        };
-        const oPts = st.ori.map(([x, y]) => mapP(x, y)), bPts = st.belt.map(([x, y]) => mapP(x, y));
-        oriCoords.forEach((_, i) => { const wP = i < 4 ? oPts[i] : bPts[i - 4]; oriMeshes[i].position.set(wP[0], wP[1], wP[2]); });
-        const segs = [[0, 4], [4, 2], [4, 6], [6, 3], [6, 1], [1, 0]];
-        const lp = oriLineGeo.attributes.position.array;
-        for (let i = 0; i < segs.length; i++) {
-          const a = oriMeshes[segs[i][0]].position, b = oriMeshes[segs[i][1]].position;
-          lp[i * 6] = a.x; lp[i * 6 + 1] = a.y; lp[i * 6 + 2] = a.z; lp[i * 6 + 3] = b.x; lp[i * 6 + 4] = b.y; lp[i * 6 + 5] = b.z;
-        }
-        oriLineGeo.attributes.position.needsUpdate = true;
-        candStars.forEach((cs, i) => {
-          const sc = st.cand[i], wp = mapP(sc.x, sc.y);
-          cs.m.position.set(wp[0], wp[1], wp[2]); cs.m.rotation.z = time * 0.7;
-          cs.halo.position.set(wp[0], wp[1], wp[2] + 0.1);
-          const pickGlow = st.picked === sc.id ? (st.ok ? '#7CE08E' : '#F07A6A') : (i === 0 ? '#9FD8FF' : i === 1 ? '#F0A070' : '#F7E7A6');
-          cs.halo.material.color.set(pickGlow);
-        });
-        beltRay.visible = !!st.hint;
-        if (beltRay.visible) {
-          const b0 = mapP(-120, 35), b1 = mapP(120, -37), rp = beltRayGeo.attributes.position.array;
-          rp[0] = b0[0]; rp[1] = b0[1]; rp[2] = b0[2]; rp[3] = b1[0]; rp[4] = b1[1]; rp[5] = b1[2];
-          beltRayGeo.attributes.position.needsUpdate = true;
-        }
-      }
       function updateMirage(z) {
         const m = z.mirage; if (!m) return;
         for (let k = 0; k < 3; k++) {
           const s = mirageSites[k], isReal = k === m.real;
-          s.birds.visible = isReal; s.birds.rotation.y = time * 0.8;
+          s.birds.visible = s.shade.visible = isReal;
+          s.birds.position.x = Math.sin(time * 1.4) * 0.55;
+          s.birds.position.y = 4.2 + Math.cos(time * 3) * 0.14;
           s.ghost.visible = !isReal; s.wPool.visible = isReal;
           s.pGroup.position.y = isReal ? 0 : 0.25 + Math.sin(time * 3.5 + k) * 0.16;
           s.pGroup.scale.y = isReal ? 1 : 0.92 + Math.sin(time * 5 + k) * 0.08;
         }
+        if (trackDots.userData.real === m.real) return;
+        trackDots.userData.real = m.real;
         const tx = (m.real - 1) * 7.2;
         for (let k = 0; k < 6; k++) {
           const f = (k + 1) / 7, x = -4 + (tx + 4) * f, zz = 2 - f * 5.6;
-          stamp.position.set(x, groundY(x, zz) + 0.05, zz); stamp.rotation.set(-Math.PI / 2, 0, 0); stamp.scale.set(0.24, 0.16, 1); stamp.updateMatrix();
+          stamp.position.set(x, -0.08, zz); stamp.rotation.set(-Math.PI / 2, 0, 0); stamp.scale.set(0.24, 0.16, 1); stamp.updateMatrix();
           trackDots.setMatrixAt(k, stamp.matrix);
         }
         trackDots.instanceMatrix.needsUpdate = true;
@@ -703,29 +668,56 @@
         if (dead) return;
         if (VG !== voyage || phase !== 'sea' || !V3.pref() || !document.getElementById('dz48')) { stop(); return; }
         raf = requestAnimationFrame(guardedFrame);
-        if (now - last < 33 || document.hidden) return;
-        const dt = Math.min(0.07, (now - (last || now)) / 1000); last = now;
-        const active = DZS && !DZS.done, kind = active ? DZS.kind : '', combat = active && DZS.combat;
-        const stage = active && /^(dunes|sstorm|canyon|stars|mirage|raid)$/.test(kind);
+        if (document.hidden) { last = 0; slowFrames = stalls = 0; return; }
+        if (lastScene === DZS && now - last < 32) return;
+
+        const kind = DZS ? DZS.kind : '', combat = DZS && DZS.combat;
+        const stage = DZS && /^(dunes|sstorm|canyon|stars|mirage|raid)$/.test(kind);
         const next = combat ? null : document.getElementById(stage ? 'dzss' : 'dzpan');
         if (!next || !next.isConnected || $('#voy').hidden) { if (host) { clearHost(); X.glsRelease(owner); } return; }
+        const changed = host !== next || lastScene !== DZS;
+        // Switch only at a scene boundary if even the low resolution stayed below 8 fps.
+        if (changed && stalls >= 8) { voyage.dzFlat = true; stop(); return; }
+        if (!changed && !stage && voyage.dzStage !== 'walk' && skyKey === voyage.tod && now - last < 65) return;
+        const elapsed = now - (last || now);
+        const dt = Math.min(0.1, elapsed / 1000); last = now;
+        if (stalls < 8) stalls = !changed && light && elapsed > 125 ? stalls + 1 : 0;
         if (host !== next) { clearHost(); host = next; renderer = X.glsClaim(owner); if (!renderer) { stop(); return; } owner.mount(X.GLS.cv); w = 0; }
         const nw = host.clientWidth, nh = host.clientHeight;
         if (!nw || !nh) return;
-        if (nw !== w || nh !== h) {
-          w = nw; h = nh; const viewW = Math.max(20, Math.min(37, 23 * w / h));
+        // Drop resolution only after sustained slow frames, once per voyage.
+        if (!light && !changed) {
+          slowFrames = elapsed > (stage || voyage.dzStage === 'walk' ? 55 : 100) ? slowFrames + 1 : 0;
+          if (slowFrames >= 8) { light = true; w = 0; }
+        } else slowFrames = 0;
+        const resized = nw !== w || nh !== h;
+        if (resized) {
+          w = nw; h = nh; const viewW = Math.max(kind === 'dunes' ? 16 : kind === 'mirage' ? 21 : 20, Math.min(37, 23 * w / h));
           camera.left = -viewW / 2; camera.right = viewW / 2; camera.top = viewW * h / w / 2; camera.bottom = -camera.top;
-          camera.updateProjectionMatrix(); renderer.setPixelRatio(Math.min(X.weak && X.weak() ? 1.5 : 2, window.devicePixelRatio || 1)); renderer.setSize(w, h, false);
+          camera.updateProjectionMatrix(); renderer.setPixelRatio(Math.min(light ? 1 : 1.35, window.devicePixelRatio || 1, Math.sqrt((light ? 190000 : 360000) / (w * h)))); renderer.setSize(w, h, false);
         }
         const hitShk = kind === 'sstorm' && DZS && (DZS.tNow - (DZS.lastHitAt || -9)) < 0.45 ? 0.25 : 0;
         setCam(kind, hitShk);
+        if (changed || resized || lastChoice !== (DZS && DZS.canyon)) {
+          if (changed) stonesDirty = true;
+          lastScene = DZS; lastChoice = DZS && DZS.canyon;
+          if (kind === 'canyon' && lastChoice) {
+            const buttons = host.querySelectorAll('[data-led]');
+            for (let i = 0; i < buttons.length; i++) placeButton(buttons[i], ledgeX(i, buttons.length), 0.65, -0.8, 4.5, 4);
+          } else if (kind === 'mirage') {
+            const buttons = host.querySelectorAll('[data-lake]');
+            mirageSites.forEach(({ mg }, i) => placeButton(buttons[i], mg.position.x, 2, mg.position.z, 6.5, 6));
+          }
+          if (kind === 'dunes') laneRef.cur = DZS.laneVal ?? 1;
+        }
 
-        ground.geometry = kind === 'canyon' ? canyonTerrain : terrain;
+        ground.scale.z = kind === 'stars' ? 0.45 : 1;
+        ground.geometry = kind === 'canyon' ? canyonTerrain : kind === 'mirage' || kind === 'dunes' ? levelTerrain : terrain;
         roadWorld.visible = !stage;
         horizonMesas.visible = !stage && !boulderReady;
         stones.visible = stoneShadows.visible = !stage || kind === 'dunes' || kind === 'sstorm';
         dunesG.visible = kind === 'dunes'; stormG.visible = kind === 'sstorm'; canyonG.visible = kind === 'canyon';
-        starsG.visible = kind === 'stars'; mirageG.visible = kind === 'mirage'; raidG.visible = kind === 'raid';
+        mirageG.visible = kind === 'mirage'; raidG.visible = kind === 'raid';
 
         mode = kind || voyage.tod;
         const night = kind ? kind === 'stars' : voyage.tod === 'night', dusk = kind ? kind === 'raid' : voyage.tod === 'dusk', storm = kind === 'sstorm';
@@ -745,21 +737,24 @@
           sun.position.set(dusk ? 22 : -16, night ? 16 : dusk ? 10 : 26, 14);
           starsBg.visible = night && !storm; moon.visible = night && !storm;
         }
+        if (kind === 'stars') moon.position.set(0.78 * camera.right, 1.27 * camera.top - 1.5, -18);
+        else if (night) moon.position.set(11, 14.5, -42);
         if (starsBg.visible && !reduce) starMat.opacity = 0.76 + 0.18 * Math.sin(time * 2.1);
 
         const moving = stage ? !DZS.done && !(kind === 'sstorm' && DZS.hold) && (kind === 'dunes' || kind === 'sstorm') : voyage.dzStage === 'walk';
         if (!reduce) time += dt;
         const pace = moving ? 1.1 : 0.14, march = moving && !reduce;
-        if (march && !reduce) {
-          sandBump.offset.x = (sandBump.offset.x + dt * 0.42) % 1;
-          if (sandNorRef) sandNorRef.offset.x = (sandNorRef.offset.x + dt * 0.36) % 1;
-          if (terrainMat.map) terrainMat.map.offset.x = (terrainMat.map.offset.x + dt * 0.36) % 1;
+        if (march) {
+          sandBump.offset.x = (sandBump.offset.x + dt * 2.2 * 16 / 120) % 1;
+          if (sandNorRef) sandNorRef.offset.x = (sandNorRef.offset.x + dt * 2.2 * 12 / 120) % 1;
+          if (terrainMat.map) terrainMat.map.offset.x = (terrainMat.map.offset.x + dt * 2.2 * 12 / 120) % 1;
         }
 
-        if (stones.visible) {
+        if (stones.visible && (march || stonesDirty)) {
+          stonesDirty = false;
           for (let i = 0; i < props.length; i++) {
             const p = props[i]; if (march) { p.x -= dt * 2.2; if (p.x < -38) p.x += 76; }
-            const y = surfaceY(p.x, p.z);
+            const y = ground.geometry === levelTerrain && Math.abs(p.z) <= 8 ? -0.12 : surfaceY(p.x, p.z);
             if (boulderReady) {
               stamp.position.set(p.x, y + p.s * 0.16, p.z); stamp.scale.set(p.s * 1.15, p.s * 1.35, p.s * 1.15); stamp.rotation.set(p.rx * 0.14, p.ry, p.rz * 0.14);
             } else {
@@ -792,23 +787,24 @@
         guideBody.position.y = kneel ? -0.35 : (march ? Math.abs(Math.sin(time * 8)) * 0.06 : 0);
         for (let i = 0; i < 2; i++) guideLegs[i].rotation.z = kneel ? (i ? 0.65 : -0.65) : (march ? Math.sin(time * 8 + i * Math.PI) * 0.3 : 0);
 
-        if (kind === 'dunes' && DZS) updateDunes(DZS);
+        if (kind === 'dunes' && DZS) updateDunes(DZS, dt);
         if (kind === 'sstorm' && DZS) updateStorm(DZS);
         if (kind === 'canyon' && DZS) updateCanyon(DZS);
-        if (kind === 'stars' && DZS) updateStars(DZS);
         if (kind === 'mirage' && DZS) updateMirage(DZS);
         if (kind === 'raid' && DZS) updateRaid(DZS);
 
         caravan.visible = true;
         if (kind === 'dunes') {
-          const lz = laneRef.cur === 0 ? -1.7 : laneRef.cur === 1 ? 2.2 : (-1.7 + laneRef.cur * 3.9);
-          caravan.scale.setScalar(0.66); caravan.position.set(-5.8, 0.06, lz);
+          const lz = lanes[0] + laneRef.cur * (lanes[1] - lanes[0]);
+          const viewW = camera.right - camera.left, scale = Math.min(0.92, 0.42 * viewW / carWidth);
+          const front = DZS.pathWidth ? DZS.front / DZS.pathWidth : 0.46;
+          caravan.scale.setScalar(scale); caravan.position.set((front - 0.5) * viewW - 7.1 * scale, 0.32, lz);
         } else if (kind === 'sstorm') {
           caravan.scale.setScalar(0.76); caravan.position.set(-4.4, 0.12, 1.4);
         } else if (kind === 'canyon') {
           caravan.scale.setScalar(0.68); caravan.position.set(-5.6, 0.05, 5.2);
         } else if (kind === 'stars') {
-          caravan.scale.setScalar(0.56); caravan.position.set(-6.8, -0.55, 4.5);
+          caravan.scale.setScalar(0.56); caravan.position.set(-6.8, 0.16, 4.5);
         } else if (kind === 'mirage') {
           caravan.scale.setScalar(0.54); caravan.position.set(-6.5, 0.04, 5.2);
         } else if (kind === 'raid') {
@@ -824,17 +820,6 @@
           dustPos[i + 1] = dustBase[i + 1] + Math.sin(time + i) * 0.1; dustPos[i + 2] = dustBase[i + 2];
         }
         dustGeo.attributes.position.needsUpdate = true; dustMat.opacity = storm ? 0.65 : moving ? 0.34 : 0.14;
-        /* Lightweight procedural warm Egyptian PMREM environment for metallic gold & desert light bounce */
-        if (!scene.environment && renderer && renderer.getContext && T.PMREMGenerator && !(X.weak && X.weak())) {
-          try {
-            const pmrem = new T.PMREMGenerator(renderer), envSc = new T.Scene();
-            envSc.background = new T.Color('#E8CFA0');
-            envSc.add(new T.HemisphereLight('#FFF2CE', '#9A6338', 1.4));
-            const envRT = pmrem.fromScene(envSc, 0.04);
-            scene.environment = envRT.texture;
-            own(envRT); pmrem.dispose();
-          } catch (e) {}
-        }
         const prevTM = renderer.toneMapping, prevExp = renderer.toneMappingExposure;
         if ('toneMapping' in renderer && T.ACESFilmicToneMapping != null) {
           renderer.toneMapping = T.ACESFilmicToneMapping;
