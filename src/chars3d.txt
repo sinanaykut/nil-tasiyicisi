@@ -80,13 +80,7 @@
       return p;
     }
 
-    /* Warm core portrait sheets quietly; merchants decode cleanly on demand or warmup */
-    if (typeof window !== 'undefined' && typeof setTimeout === 'function') {
-      setTimeout(() => {
-        ['paneb', 'h_ahmose', 'h_neferet', 'h_sitre', 'h_bakenre', 'h_khepri'].forEach(k => { loadImg(ART[k].url).catch(() => {}); });
-      }, 150);
-    }
-
+    /* Load portraits through loadImg only when a visible character needs them. */
     const cellPos = (idx, cols, rows) => {
       const c = idx % cols, r = Math.floor(idx / cols);
       const bx = cols > 1 ? ((c * 100) / (cols - 1)).toFixed(4) + '%' : '0%';
