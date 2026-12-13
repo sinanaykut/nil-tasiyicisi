@@ -16,7 +16,10 @@ const BOT = () => {
       (st.patrols || []).forEach(p => { const ahead = p.y - st.dist; if (ahead > -60 && ahead < 300) { const du = p.u - st.u; if (Math.abs(du) < 0.6) push += (du > 0 ? -1 : 1) * 1.5; } });
       if (Math.abs(st.u) > 0.7) push += -Math.sign(st.u) * 0.6;
       N.Sea.setPad('L', push < -0.15); N.Sea.setPad('R', push > 0.15);
-      if (st.chaser && st.chaser.on && performance.now() - lastB > 700) { N.Sea.boost(); lastB = performance.now(); }
+      if (st.race) {
+        const beat = Math.round((st.t - N.Sea.tune.lat) / st.race.per);
+        if (beat > st.race.tapB && Math.abs(st.t - N.Sea.tune.lat - beat * st.race.per) < 0.06) N.Sea.boost();
+      } else if (st.chaser && st.chaser.on && performance.now() - lastB > 700) { N.Sea.boost(); lastB = performance.now(); }
     } else if (st.kind === 'storm') {
       const want = st.gust && st.gust.warn < 0.25 ? -st.gust.dir : (Math.abs(st.a) > 0.25 ? -Math.sign(st.a) : 0);
       N.Sea.setPad('L', want < 0); N.Sea.setPad('R', want > 0);
@@ -29,8 +32,6 @@ const BOT = () => {
       else { const it = st.items.filter(i => !i.banked && !i.taken && !i.full).sort((a, b) => (!!b.special - !!a.special) || (Math.hypot(a.x - d.x, a.y - d.y) - Math.hypot(b.x - d.x, b.y - d.y)))[0]; if (it) { tx = it.x; ty = it.y; } else { tx = g.W / 2; ty = st.sea; } }
       if (st.way) { const w = st.way(tx, ty); tx = w[0]; ty = w[1]; }
       key('ArrowLeft', tx - d.x < -12); key('ArrowRight', tx - d.x > 12); key('ArrowUp', ty - d.y < -12); key('ArrowDown', ty - d.y > 12);
-    } else if (st.kind === 'race') {
-      const b = st.beats.find(b => !b.hit && Math.abs(b.t - st.t) < 0.04); if (b) N.Sea.boost();
     }
   }, 20);
 };
@@ -58,6 +59,7 @@ async function main() {
   for (const runs of (process.argv[2] || '1').split(',').map(Number)) {
     const p = await b.newPage({ viewport:{ width:1366, height:768 } }); const errs = []; p.on('pageerror', e => errs.push(e.message));
     try {
+    if (process.env.D3 === '0') await p.addInitScript(() => localStorage.setItem('nil-kervanci-3d', '0'));
     await p.addInitScript(r => { try { localStorage.setItem('nil-kervanci-meta10', JSON.stringify({ rep:4, lv:{}, ach:{}, runs:r, noHints:true, tutDone:true })); } catch (e) {} }, runs);
     await p.route('https://fonts.googleapis.com/**', r => r.abort());
     await p.goto('file://' + HTML + '?debug'); await W(300);
@@ -72,7 +74,7 @@ async function main() {
       if (st.pz) { seen.add('pz:' + st.pz); await solvePuzzle(p); await W(300); continue; }
       if (st.veil) {
         const btn = await p.evaluate(() => { const box = document.querySelector('#sheet .dlg-box'); if (box && (!box.classList.contains('done') || box.classList.contains('more'))) { box.click(); return 'dlgNext'; }
-          const order = ['[data-ambush-action="fight"]', '[data-act="heroGo"]', '[data-act="unlockOk"]', '[data-act="carGo"]', '[data-act="qAccept"]', '[data-qriddle="0"]', '[data-act="qScene"]', '[data-act="qDuel"]', '[data-nchoice="0"]', '[data-act="event"]', '[data-choice="0"]:not(:disabled)', '[data-choice="1"]:not(:disabled)', '[data-choice]:not(:disabled)', '[data-act="land"]', '[data-act="pzStart"]', '#dlgCh [data-dlg]:last-child', '[data-close]']; for (const s of order) { const e = document.querySelector('#sheet ' + s); if (e && !e.disabled) { e.click(); return s; } } return null; });
+          const order = ['#diveAnyway', '[data-ambush-action="fight"]', '[data-act="heroGo"]', '[data-act="unlockOk"]', '[data-act="carGo"]', '[data-act="qAccept"]', '[data-qriddle="0"]', '[data-act="qScene"]', '[data-act="qDuel"]', '[data-nchoice="0"]', '[data-act="event"]', '[data-choice="0"]:not(:disabled)', '[data-choice="1"]:not(:disabled)', '[data-choice]:not(:disabled)', '[data-act="land"]', '[data-act="pzStart"]', '#dlgCh [data-dlg]:last-child', '[data-close]']; for (const s of order) { const e = document.querySelector('#sheet ' + s); if (e && !e.disabled) { e.click(); return s; } } return null; });
         if (btn) seen.add(btn); await W(250); continue;
       }
       if (st.phase === 'sea') {
