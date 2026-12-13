@@ -374,6 +374,7 @@
             ix = ((keys.R || padR) ? 1 : 0) - ((keys.L || padL) ? 1 : 0); iy = (keys.D ? 1 : 0) - (keys.U ? 1 : 0); const L = Math.hypot(ix, iy); if (L > 0) { ix /= L; iy /= L; }
             if (L > 0) { const a = this.assist(s, d, ix, iy); ix = a[0]; iy = a[1]; }
           }
+          if (ix || iy || d.dash > 0) s.tut = 0;
           /* out of breath: the crew hauls the diver up by the rope */
           if (s.pull > 0) { s.pull -= dt; if (d.inside) { const w = this.way(s, s.boatX, sea); ix = (w[0] - d.x) / Math.max(30, Math.abs(w[0] - d.x)); iy = Math.max(-1, Math.min(1, (w[1] - d.y) / 30)); } else { ix = (s.boatX - d.x) / Math.max(40, Math.abs(s.boatX - d.x)) * 0.5; iy = -1; } if (s.pull <= 0 && (s.blackouts >= 2 || s.hh === 0) && !s.finishing) { s.finishing = 0.9; flash(s.hh === 0 ? 'Bayıldın! Tayfa seni tekneye yatırdı.' : 'Tayfa seni tekneye aldı. Dalış bitti.'); } }
           if (s.finishing) { if (d.inside) { const w = this.way(s, d.x, sea); ix = (w[0] - d.x) / Math.max(30, Math.abs(w[0] - d.x)); iy = Math.max(-1, Math.min(1, (w[1] - d.y) / 30)); } else { ix = 0; iy = -1; } }

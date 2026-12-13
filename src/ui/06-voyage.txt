@@ -208,10 +208,12 @@
       const cls = i === VG.layer ? 'cur' : i < VG.layer ? 'past' : 'next';
       s += '<div class="vcol ' + cls + '"><small>' + (i + 1) + '. gün</small>' + (p.rival && !VG.raceDone && i === Math.min(VG.layer, VG.layers.length - 1) ? sethiMark() : '') + opts.map((nd, j) => {
         const vis = visible(i, nd), ok = reachable(i, j), chosen = VG.picks[i] === j, d = NODES[nd.t];
+        const fullDive = ok && diveStop(nd.t) && freeCap(S) <= 0;
+        const desc = (fullDive ? 'Ambar dolu. ' : '') + d.desc;
         const amb = nd.amb && (VG.scout || VG.revealAll) && !VG.chaseDone ? '<span class="vamb" title="Pusu">⚔</span>' : '';
         if (!vis) return '<button type="button" class="vnode fog" id="vn-' + i + '-' + j + '" disabled data-desc="Sisin ardında ne olduğu belli değil." aria-label="Bilinmeyen durak"><span class="vm">' + VT.tile('fog') + '</span><b>?</b><span class="vst"><em>&nbsp;</em></span></button>';
-        return '<button type="button" class="vnode t-' + nd.t + (chosen ? ' chosen' : '') + (nd.fresh ? ' fresh' : '') + (ok ? '' : ' cut') + '" id="vn-' + i + '-' + j + '" data-vnode="' + i + ':' + j + '"' + (ok ? '' : ' disabled') + ' data-desc="' + esc(d.desc) + '" aria-label="' + esc(d.name + ': ' + d.desc) + '">' +
-          '<span class="vm">' + VT.tile(nd.t) + amb + (nd.q ? '<span class="vq" title="Hikâye görevi">★</span>' : '') + '</span><b>' + esc(d.name) + '</b><span class="vst"><em class="rk">' + stars(d.risk, '⚠') + '</em><em class="gn">' + stars(d.gain, '★') + '</em></span></button>';
+        return '<button type="button" class="vnode t-' + nd.t + (chosen ? ' chosen' : '') + (nd.fresh ? ' fresh' : '') + (ok ? '' : ' cut') + '" id="vn-' + i + '-' + j + '" data-vnode="' + i + ':' + j + '"' + (ok ? '' : ' disabled') + ' data-desc="' + esc(desc) + '" aria-label="' + esc(d.name + ': ' + desc) + '">' +
+          '<span class="vm">' + VT.tile(nd.t) + (fullDive ? '<span class="dive-full">Ambar dolu</span>' : '') + amb + (nd.q ? '<span class="vq" title="Hikâye görevi">★</span>' : '') + '</span><b>' + esc(d.name) + '</b><span class="vst"><em class="rk">' + stars(d.risk, '⚠') + '</em><em class="gn">' + stars(d.gain, '★') + '</em></span></button>';
       }).join('') + '</div>';
     });
     s += '<div class="vcol end"><div class="vnode city" id="vn-end"><span class="vm">' + VT.tile('city') + '<i class="vci">' + cIco(p.dest, 22) + '</i></span><b>' + esc(CITIES[p.dest].name) + '</b></div></div></div>';
@@ -352,10 +354,25 @@
   /* the river map fades in over the scene that just ended; a voyage skipped in between must not come back */
   function enterFx(el) { if (!el || reduce) return; el.classList.remove('m-enter'); void el.offsetWidth; el.classList.add('m-enter'); clearTimeout(el._mt); el._mt = setTimeout(() => el.classList.remove('m-enter'), 450); }
   function showMap(direct) { if (!VG || phase !== 'sea') return; heroOverlay(false); const v = $('#voy'), was = v.hidden; $('#sea').hidden = true; v.hidden = false; document.body.classList.add('on-map'); renderVoy(); renderPanel(); if (was && !direct) enterFx(v); }
-  function chooseNode(i, j) {
+  function diveStop(t) { return t === 'wreck' || t === 'treasure'; }
+  function chooseNode(i, j, confirmedFull) {
     if (VG && VG.dz) { dzChoose(i, j); return; }
     if (!VG || !reachable(i, j) || VG.picks[i] != null) return;
-    VG.picks[i] = j; const nd = VG.layers[i][j];
+    const nd = VG.layers[i][j];
+    if (diveStop(nd.t) && freeCap(S) <= 0 && !confirmedFull) {
+      const trip = VG;
+      openSheet('<div class="sh-h"><h2 id="shTitle">Ambar dolu</h2></div>' +
+        '<p>Küplerdeki mallara yer yok. Yine de para ve değerli eşyalar çıkarabilirsin.</p>' +
+        '<div class="row"><button type="button" class="btn" data-close data-first>Haritaya dön</button>' +
+        '<button type="button" class="btn go1" id="diveAnyway">Yine de dal</button></div>', false, 'diveFull');
+      $('#diveAnyway').onclick = () => {
+        if (VG !== trip || sheetName !== 'diveFull' || VG.layers[i][j] !== nd) return;
+        closeSheet();
+        chooseNode(i, j, true);
+      };
+      return;
+    }
+    VG.picks[i] = j;
     play('click');
     if (nd.t === 'canal') { vnote(shortcut() ? 'Eski kanaldan süzüldün: yolculuk 1 gün kısaldı.' : 'Kanal sakin ama kısaltmadı: liman o gün kapalı.', 'good'); setMorale(1); afterStop(nd); return; }
     VG.sceneQ = !!nd.q;
