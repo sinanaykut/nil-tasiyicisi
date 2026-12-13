@@ -8,16 +8,26 @@
     const max = Math.max(1, Math.min(4, Math.floor(o.maxHp || 3)));
     const hp = Math.max(0, Math.min(max, Math.floor(o.hp == null ? max : o.hp)));
     return { hp, maxHp:max,
-      enemy:3, maxEnemy:3, stamina:3, opening:false, turns:0, hits:0, done:hp <= 0, won:false,
+      enemy:3, maxEnemy:3, stamina:3, opening:false, turns:0, hits:0, streak:0, done:hp <= 0, won:false,
       seed:(o.seed || 0) >>> 0, tell:0, last:'', text:'Silahını hazırla. Önce rakibinin hareketine bak.', hero:o.hero || '' };
   }
-  function ambushTell(s) { return AMBUSH_TELLS[(s.seed + s.turns) % AMBUSH_TELLS.length]; }
+  function ambushTell(s) {
+    const phase = (s.seed % 3 + s.turns) % 3;
+    const round = Math.floor((s.seed % 3 + s.turns) / 3);
+    // Each round keeps one opening and one chance to regain stamina.
+    const reverse = round > 0 && ((round + (s.seed >>> 2)) % 2 === 1);
+    return AMBUSH_TELLS[reverse && phase < 2 ? 1 - phase : phase];
+  }
+  function ambushCue(tell) {
+    return tell.id === 'lunge' ? 'guard' : tell.id === 'sweep' ? 'dodge' : 'strike';
+  }
+  function ambushAdvice(s, tell) { return s.stamina ? ambushCue(tell) : 'guard'; }
   function ambushTurn(s, action) {
     if (s.done || !['strike', 'guard', 'dodge', 'retreat'].includes(action)) return false;
     if ((action === 'strike' || action === 'dodge') && s.stamina < 1) return false;
-    const tell = ambushTell(s).id; s.last = action;
+    const cue = ambushTell(s), tell = cue.id; s.last = action;
     let hurt = 0, dealt = 0;
-    if (action === 'retreat') { s.done = true; s.text = 'Yükün için daha fazla canını tehlikeye atmadın.'; return true; }
+    if (action === 'retreat') { s.done = true; s.hurt = s.dealt = 0; s.text = 'Yükün için daha fazla canını tehlikeye atmadın.'; return true; }
     if (action === 'guard') {
       s.stamina = Math.min(3, s.stamina + 1);
       if (tell === 'lunge') { s.opening = true; s.text = 'Mızrağı kalkanınla saptırdın. Bir sonraki açıkta güçlü vurabilirsin.'; }
@@ -32,6 +42,7 @@
       s.opening = false;
       s.text = hurt ? 'Vuruşun tuttu ama rakibinin saldırısına da açık kaldın.' : dealt === 2 ? 'Hazırladığın karşı saldırı tuttu! Rakip iki adım geri çekildi.' : 'Açığı gördün ve rakibi geri püskürttün.';
     }
+    s.streak = action === ambushCue(cue) ? s.streak + 1 : 0;
     s.hurt = hurt; s.dealt = dealt; s.hits += hurt; s.hp = Math.max(0, s.hp - hurt); s.enemy = Math.max(0, s.enemy - dealt); s.turns++;
     if (s.hp <= 0 || s.enemy <= 0 || s.turns >= 12) {
       s.done = true; s.won = s.hp > 0 && s.enemy <= 0;
@@ -202,17 +213,20 @@
     const hearts = (n, max) => '<span aria-label="' + n + ' / ' + max + ' can">' + '♥'.repeat(n) + '<i>' + '♡'.repeat(max - n) + '</i></span>';
     function render() {
       const tell = ambushTell(s);
-      const rec = s.done ? '' : tell.id === 'lunge' ? 'guard' : tell.id === 'sweep' ? (s.stamina ? 'dodge' : 'guard') : (s.stamina ? 'strike' : 'guard');
+      const rec = s.done ? '' : ambushAdvice(s, tell);
+      const progress = Array.from({length:12}, (_, i) => '<i' + (i < s.turns ? ' class="spent"' : i === s.turns && !s.done ? ' class="current"' : '') + '></i>').join('');
+      const feedback = s.hurt ? '−' + s.hurt + ' can' : s.dealt ? 'Rakip −' + s.dealt + ' can' : s.streak > 1 ? s.streak + ' doğru hamle üst üste' : '';
       const banner = s.done ? '' : tell.id === 'lunge' ? 'Mızrak saldırısı!' : tell.id === 'sweep' ? 'Geniş savuruş!' : 'Savunması açık!';
-      root.innerHTML = '<header><span class="ac-kicker">' + (o.terrain === 'desert' ? 'Kervanın savunması' : 'Güvertede karşılaşma') + '</span><h2>Yolunu koru</h2><p>Mızrak ve kalkan · ' + s.turns + '/12 hamle</p></header>' +
+      root.innerHTML = '<header><span class="ac-kicker">' + (o.terrain === 'desert' ? 'Kervanın savunması' : 'Güvertede karşılaşma') + '</span><h2>Yolunu koru</h2><p>' + s.turns + ' / 12 hamle</p><div class="ac-rounds" aria-hidden="true">' + progress + '</div></header>' +
         '<div class="ac-arena a-' + s.last + (s.hurt ? ' e-hit a-shake' : '') + (s.dealt === 2 ? ' e-crit a-shake' : s.dealt ? ' a-shake' : '') + (s.last === 'guard' && s.opening ? ' a-parry' : '') + (s.done ? '' : ' tell-' + tell.id + (s.opening ? ' has-open' : '')) + '"><div class="ac-bg">' + ambushBgSVG(o.terrain === 'desert') + '</div><div class="ac-horizon"></div>' +
+        (feedback ? '<span class="ac-impact' + (s.hurt ? ' hurt' : '') + '" aria-hidden="true">' + feedback + '</span>' : '') +
         (banner ? '<div class="ac-tele ' + tell.id + '">' + banner + '</div>' : '') +
         '<div class="ac-fighter ac-you">' + ambushFigure(o.hero, false) + '<b>Sen</b>' + hearts(s.hp, s.maxHp) + '</div><div class="ac-fighter ac-enemy">' + ambushFigure('', true) + '<b>Saldırgan</b>' + hearts(s.enemy, s.maxEnemy) + '</div><div class="ac-dust"></div>' + ambushFxSVG(s.last, s.hurt, s.dealt) + '</div>' +
         '<div class="ac-info" aria-live="polite"><b>' + (s.done ? s.won ? 'Yol açıldı' : 'Geri çekildin' : tell.name) + '</b><p>' + (s.done ? s.text : tell.help) + '</p></div>' +
-        '<p class="ac-response" role="status">' + (s.done ? '' : s.text) + '</p>' +
+        '<p class="ac-response" role="status">' + (s.done ? '' : s.text + (s.streak > 1 ? ' (' + s.streak + ' doğru hamle üst üste)' : '')) + '</p>' +
         (s.done ? '<button type="button" class="btn gold wide" data-ac="finish">Yola devam et</button>' :
           '<div class="ac-strength">Güç <span aria-label="' + s.stamina + ' / 3 güç">' + '●'.repeat(s.stamina) + '○'.repeat(3 - s.stamina) + '</span>' + (s.opening ? '<b>Karşı saldırı hazır (×2)</b>' : '<small>Kalkanını kaldırınca güç +1</small>') + '</div><div class="ac-actions">' +
-          '<button type="button"' + (rec === 'strike' ? ' class="rec"' : '') + ' data-ac="strike"' + (!s.stamina ? ' disabled' : '') + '><b>1 · Vur</b><small>' + (s.opening && tell.id === 'open' ? '2 güçte karşı darbe!' : 'Mızrak · 1 güç') + '</small></button><button type="button"' + (rec === 'guard' ? ' class="rec"' : '') + ' data-ac="guard"><b>2 · Kalkan</b><small>Doğrultulan mızrağa karşı</small></button><button type="button"' + (rec === 'dodge' ? ' class="rec"' : '') + ' data-ac="dodge"' + (!s.stamina ? ' disabled' : '') + '><b>3 · Yana çekil</b><small>Savuruşa karşı · 1 güç</small></button></div><button type="button" class="ac-retreat" data-ac="retreat">Geri çekil · yükün tehlikeye girer</button>');
+          '<button type="button"' + (rec === 'strike' ? ' class="rec"' : '') + ' data-ac="strike"' + (!s.stamina ? ' disabled' : '') + '><b>1 · Vur</b><small>' + (s.opening && tell.id === 'open' ? 'Karşı hamle ×2 · 1 güç' : 'Mızrak · 1 güç') + '</small></button><button type="button"' + (rec === 'guard' ? ' class="rec"' : '') + ' data-ac="guard"><b>2 · Kalkan</b><small>Doğrultulan mızrağa karşı</small></button><button type="button"' + (rec === 'dodge' ? ' class="rec"' : '') + ' data-ac="dodge"' + (!s.stamina ? ' disabled' : '') + '><b>3 · Yana çekil</b><small>Savuruşa karşı · 1 güç</small></button></div><button type="button" class="ac-retreat" data-ac="retreat">Geri çekil · yükün tehlikeye girer</button>');
       if (cb3) cb3.sync(root, s, tell);
     }
     function dispose() {
@@ -232,7 +246,7 @@
       }
       if (!ambushTurn(s, action)) return;
       if (o.onChange) o.onChange({ hp:s.hp, hits:s.hits });
-      play(s.done ? (s.won ? 'good' : 'bad') : s.last === 'guard' ? 'guard' : s.last === 'dodge' ? 'lash' : s.hits ? 'hit' : 'clash');
+      play(s.done ? (s.won ? 'good' : 'bad') : s.last === 'guard' ? 'guard' : s.last === 'dodge' ? 'lash' : s.hurt ? 'hit' : 'clash');
       if (typeof buzz === 'function') buzz(s.hurt ? 'hit' : s.dealt === 2 ? 'big' : s.last === 'guard' && s.opening ? 'lash' : 'pick');
       render();
       const f = root.querySelector(s.done ? '[data-ac="finish"]' : '[data-ac="' + action + '"]:not(:disabled)');
@@ -245,7 +259,7 @@
       if (!['1', '2', '3'].includes(e.key)) return;
       e.preventDefault(); act(['strike', 'guard', 'dodge'][+e.key - 1]);
     }
-    const ctl = { dispose, peek:() => s, bot() { if (s.done) act('finish'); else act(ambushTell(s).id === 'lunge' ? 'guard' : ambushTell(s).id === 'sweep' ? s.stamina ? 'dodge' : 'guard' : s.stamina ? 'strike' : 'guard'); } };
+    const ctl = { dispose, peek:() => s, bot() { if (s.done) act('finish'); else act(ambushAdvice(s, ambushTell(s))); } };
     activeAmbushCombat = ctl; document.body.classList.add('armed49'); root.addEventListener('click', click); window.addEventListener('keydown', key);
     if (s.hp <= 0) { s.done = true; s.text = 'Tayfan seni güvenli yere taşıyor.'; }
     render(); const f = root.querySelector('button:not(:disabled)'); if (f) f.focus({ preventScroll:true });

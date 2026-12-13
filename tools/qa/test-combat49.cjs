@@ -38,13 +38,20 @@ function fixture() {
 }
 const f=fixture(), run=f.run;
 // All tell phases can be won without spending a heart, using the visible cues.
-for (let seed=0;seed<9;seed++) {
+for (const seed of [...Array.from({length:64}, (_, i) => i), 0xffffffff]) {
   f.ctx.seed=seed;
   const s=run('ambushNew({seed,hp:1,maxHp:4})'); f.ctx.s=s;
-  for(let i=0;i<12&&!s.done;i++) run("ambushTurn(s, ambushTell(s).id === 'lunge' ? 'guard' : ambushTell(s).id === 'sweep' ? 'dodge' : 'strike')");
-  assert.equal(s.won,true); assert.equal(s.hp,1); assert.equal(s.hits,0);
+  for(let i=0;i<12&&!s.done;i++) run('ambushTurn(s, ambushAdvice(s, ambushTell(s)))');
+  assert.equal(s.won,true); assert.equal(s.hp,1); assert.equal(s.hits,0); assert.equal(s.streak,s.turns);
   const snap=JSON.stringify(s); run("ambushTurn(s,'strike')"); assert.equal(JSON.stringify(s),snap,'terminal state cannot be applied twice');
 }
+f.ctx.s=run('ambushNew({seed:0,hp:3})');
+assert.equal(run("Array.from({length:6}, (_, i) => ambushTell({...s,turns:i}).id).join(',')"),
+  'lunge,sweep,open,sweep,lunge,open', 'the order changes between rounds');
+run("ambushTurn(s,'guard')");
+assert.equal(f.ctx.s.streak,1);
+run("ambushTurn(s,'guard')");
+assert.equal(f.ctx.s.streak,0, 'incorrect cues break the streak');
 f.ctx.s=run('ambushNew({seed:1,hp:3})');
 run("ambushTurn(s,'guard')"); assert.equal(f.ctx.s.hp,2,'guarding a sweep hurts');
 f.ctx.s.stamina=0;
@@ -69,6 +76,8 @@ ctl.bot();
 assert.ok(combatRoot.innerHTML.includes('tell-sweep has-open'), 'sweep tell and counter-opening rendered');
 assert.ok(combatRoot.innerHTML.includes('class="rec" data-ac="dodge"'), 'dodge recommended on sweep');
 ctl.bot();
+assert.ok(combatRoot.innerHTML.includes('2 doğru hamle üst üste'), 'successful cues show the current streak');
+assert.ok(combatRoot.innerHTML.includes('class="spent"'), 'the turn track reflects completed moves');
 assert.ok(combatRoot.innerHTML.includes('tell-open has-open'), 'open tell and counter-opening rendered');
 assert.ok(combatRoot.innerHTML.includes('class="rec" data-ac="strike"'), 'strike recommended on open');
 for(let i=0;i<15&&!finished;i++) ctl.bot();
