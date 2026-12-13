@@ -54,3 +54,12 @@
 :root[data-theme="dark"] .ac-info{background:#2D241BB3;color:#F2E1BC}
 :root[data-theme="dark"] .ac-actions button{background:#33291F;color:#F2E1BC;border-color:#6B573C;box-shadow:0 3px 0 #120D09}
 :root[data-theme="dark"] .ac-actions button.rec:not(:disabled){background:#193A32;border-color:#34A58C;color:#E8FFF8}
+.ac-rounds{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;width:min(100%,240px);margin:5px auto 0}
+.ac-rounds i{height:4px;border-radius:4px;background:#B3986C55}
+.ac-rounds .spent{background:#806035}
+.ac-rounds .current{background:#1E7D74}
+.ac-impact{position:absolute;left:8px;top:8px;z-index:3;padding:3px 8px;border-radius:99px;font-size:11px;font-weight:900;background:#16483E;color:#F3FFF6;pointer-events:none;animation:acImpact .26s ease-out}
+.ac-impact.hurt{background:#812F24;color:#FFF2E9}
+@keyframes acImpact{from{transform:translateY(5px);opacity:0}to{transform:none;opacity:1}}
+:root[data-theme="dark"] .ac-rounds .spent{background:#D4AE66}
+:root[data-theme="dark"] .ac-rounds .current{background:#4BC0A6}

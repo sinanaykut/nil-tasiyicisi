@@ -492,7 +492,7 @@
   }
   /* ================= features that open over the first runs ================= */
   const FEATS = {
-    haggle: { ico:'i-whisper', name:'Pazarlık', desc:'Tüccarla günde bir kez pazarlık et: göz kararı, laf düellosu ya da terazi. Kazanırsan o gün bütün alış satışların daha iyi.' },
+    haggle: { ico:'i-whisper', name:'Pazarlık', desc:'Bir mal için fiyat teklif et ya da rafı ve talebi gerekçe göster. Bir fiyat hoşuna giderse kabul et. Anlaşma o alışveriş için geçerli.' },
     crisis: { ico:'i-storm', name:'Pazar krizleri', desc:'Kıtlık, bayram, bolluk, kapanan liman. Bir gün önceden duyulur, birkaç gün sürer ve o şehirde sana avanslı teslimat gibi seçenekler sunar.' },
     sethi:  { ico:'i-c-vaset', name:'Sethi\'nin planları', desc:'Rakibin artık planını açıkça yürütüyor: bir malı toplar, başka şehirde boşaltır, siparişleri kapar. Şehir resmindeki sipariş panosuna bak.' },
     quest:  { ico:'i-map', name:'Hikâye görevleri', desc:'Her seferde bir hikâye: bir soygun, kayıp bir ruhun şarkısı ya da bir kalpazan çetesi.' },

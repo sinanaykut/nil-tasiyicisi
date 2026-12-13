@@ -186,3 +186,5 @@ body[data-scene="sethi"] .pads .pb.hitM{animation:padHitM .35s ease-out}
 .arr42 .a42-day,.arr42 .a42-sum .net.pos{animation:sealStamp .44s cubic-bezier(.22,1.25,.38,1) both}
 @keyframes sealStamp{0%{transform:scale(1.32) rotate(-6deg);opacity:.3}70%{transform:scale(.96) rotate(1.5deg);opacity:1}100%{transform:none;opacity:1}}
 @media (prefers-reduced-motion: reduce){ .arr42 .a42-day,.arr42 .a42-sum .net.pos{animation:none} }
+
+.vnode .dive-full{position:absolute;inset:auto 0 0;z-index:1;background:#792e20;color:#fff6dd;border-radius:5px;font:800 10px/1.5 Nunito,sans-serif;white-space:nowrap;text-align:center}

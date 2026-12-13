@@ -72,11 +72,15 @@
         if (typeof Image === 'undefined') { res(url); return; }
         const im = new Image();
         im.decoding = 'async';
-        im.onload = () => res(url);
+        im.onload = () => {
+          if (im.decode) im.decode().then(() => res(url), () => res(url));
+          else res(url);
+        };
         im.onerror = () => rej(new Error('art load err'));
         im.src = url;
       });
       IMG_CACHE.set(url, p);
+      p.catch(() => IMG_CACHE.delete(url));
       return p;
     }
 
@@ -113,9 +117,8 @@
       wrap.className = 'c40s c25d ' + frame + ' t-' + spec.theme + (o.greet !== false && !reduce ? ' enter' : '');
       wrap.style.setProperty('--c40bg', spec.bg || '#F3E2B8');
 
-      const fb = (typeof CH40 !== 'undefined' && CH40.svg) ? CH40.svg(k, { mood, tell, frame }) : '';
-      const aura = '<div class="c25-aura" aria-hidden="true"></div>' + (fb ? '<div class="c25-fb">' + fb + '</div>' : '');
-      wrap.innerHTML = aura + '<div class="c25-body"><div class="c25-spr' + (frame === 'face' ? ' face' : '') + '"></div></div>';
+      /* Render exactly one portrait. The procedural drawing is for offline/error use only. */
+      wrap.innerHTML = '<div class="c25-aura" aria-hidden="true"></div><div class="c25-body"><div class="c25-spr' + (frame === 'face' ? ' face' : '') + '"></div></div>';
       el.innerHTML = ''; el.appendChild(wrap);
 
       const body = wrap.querySelector('.c25-body');
@@ -144,7 +147,11 @@
       loadImg(spec.url).then(() => {
         if (!alive) return;
         wrap.classList.add('c25-ready');
-      }).catch(() => {});
+      }).catch(() => {
+        if (!alive || typeof CH40 === 'undefined' || !CH40.svg) return;
+        body.innerHTML = CH40.svg(k, { mood, tell, frame });
+        wrap.classList.add('c25-ready');
+      });
 
       const onMove = ev => {
         if (!alive || reduce) return;
@@ -238,6 +245,8 @@
         const tok = k + ':' + mood + ':' + frame;
         if (el.dataset.c3tok === tok && el.querySelector('.c25-img')) return;
         el.dataset.c3tok = tok;
+        el.classList.remove('c3d-on');
+        el.classList.add('c3d-loading');
         const idx = spec.cols === 4 ? (CELL_REST_43[mood] ?? 0) : (CELL_31[mood] ?? 0);
         let div = el.querySelector(':scope > .c25-img');
         if (!div) {
@@ -249,9 +258,14 @@
         div.style.backgroundSize = (spec.cols * 100) + '% ' + (spec.rows * 100) + '%';
         div.style.backgroundPosition = cellPos(idx, spec.cols, spec.rows);
         loadImg(spec.url).then(() => {
-          if (!el.isConnected || el.dataset.c3tok !== tok || el.querySelector('.c25d')) return;
-          el.classList.add('c3d-on');
-        }).catch(() => {});
+          if (el.dataset.c3tok !== tok || div.parentNode !== el) return;
+          el.classList.replace('c3d-loading', 'c3d-on');
+        }).catch(() => {
+          if (el.dataset.c3tok !== tok || div.parentNode !== el) return;
+          div.remove();
+          el.classList.remove('c3d-loading');
+          delete el.dataset.c3tok;
+        });
       });
     }
 

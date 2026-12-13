@@ -234,3 +234,10 @@
 .qrange{flex:1;min-width:0;height:22px;accent-color:var(--lapis,#1F5FA8);cursor:pointer;margin:0;touch-action:pan-y}
 .qrange-max{font:800 11px Nunito,sans-serif;color:var(--ink2);white-space:nowrap;font-variant-numeric:tabular-nums;min-width:34px;text-align:right}
 @media (pointer:coarse){ .qstep .chip{min-width:32px;min-height:34px} .ab1 .qstep .chip{min-width:30px;min-height:32px} }
+
+.hgargs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);align-items:center;gap:6px}
+.hgargs > span{font-size:12px;font-weight:800;line-height:1.14;color:var(--ink2)}
+.hgargs small{display:block;font-size:11px;margin-top:2px}
+.hgargs .btn{min-height:44px;padding:3px 5px;white-space:normal;font-size:13px;line-height:1.1;background:#EDE2C6}
+.hgpat{font-size:12px;font-weight:800;color:var(--ink2)}
+@media (max-width:700px){.hgstage{min-height:clamp(150px,23dvh,205px)}}

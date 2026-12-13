@@ -158,3 +158,18 @@
   .m48-aw,.m48-frond,.m48-sail,.m48-boat,.m48-wave,.m48-duck,.m48-birds,.m48-smoke circle,.m48-fig,.m48-lamp,.m48-star,.t48-fl,.t48-glow,.t48-shine,.t48-lid.open,.t48-item,.t48-dust i,.t48-pic.shake,.t48-bug,.t48-chip{animation:none}
   .m48-smoke circle{opacity:.5}
 }
+
+/* Rock tomb feedback */
+.t48-clues,.t48-stability{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font-size:14px}
+.t48-clue{display:grid;text-align:center}
+.t48-clues .t48-tries{margin:0}
+.t48-stability span{display:flex;gap:3px}
+.t48-stability i{width:14px;height:13px;background:#776753;border:1px solid #302822;border-radius:3px}
+.t48-stability i.on{background:#48b899}
+.t48-stability.low i.on{background:#ed7442}
+.t48-item.risky{outline:3px solid #ba3924}
+.t48-item.risky::before{content:"!";position:absolute;right:-6px;top:-6px;background:#942816;color:white;border-radius:50%;width:17px;line-height:17px;font-weight:bold}
+@media(prefers-reduced-motion:no-preference){
+  .t48-light{animation:t48fire 1.6s ease-in-out infinite alternate}
+  @keyframes t48fire{0%,60%{opacity:.75}35%,100%{opacity:1}}
+}

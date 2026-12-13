@@ -46,7 +46,7 @@
       night:  { dur:12, obs:1.6, pick:0.6, pair:-0.2, title:'Gece geçişi', hint:['Devriye fenerlerinin ışığına girme', 'Devriye fenerlerinin ışığına girme'] },
       sandstorm: { dur:13, obs:1.5, pick:0.6, pair:-0.25, title:'Kum fırtınası', hint:['Ok çıkınca ← → ile okun durduğu yana, rüzgâra karşı yüklen', 'Ok çıkınca parmağını okun durduğu yana çek'] },
       /* v28: the Sethi race is a river run too (so the 3D view can paint it); see raceInit / raceStep */
-      race:   { dur:18, obs:1.3, pick:0.95, pair:-0.1, title:'Sethi ile yarış', hint:['← → dümen · halka davula değince Boşluk', 'Parmağınla dümen · halka davula değince Çek!'] }
+      race:   { dur:18, obs:1.3, pick:0.95, pair:-0.1, title:'Sethi ile yarış', hint:['← → ile yön ver, davul yanınca Boşluk', 'Sürükleyerek yön ver, altın halkada Çek!'] }
     };
     /* the same kinds played as a donkey caravan walk (o.terrain === 'desert') */
     const DS = {
@@ -138,7 +138,6 @@
       if (st.race) { raceBoost(); return; }
       if (st.charges <= 0) { sfx('no'); return; }
       st.charges--; st.boostT = 1.25; st.boostK = 1.75; sfx('boost');
-      if (st.race) raceBoost();
       for (let k = 0; k < 12; k++) st.parts.push(st.desert ? { x:0, y:0, rel:true, vx:rnd(-60, 60), vy:rnd(40, 140), life:.7, max:.7, c:st.dp.dust, r:rnd(3, 6), g:1.6 } : { x:0, y:0, rel:true, vx:rnd(-70, 70), vy:rnd(60, 170), life:.6, max:.6, c:C.foam, r:rnd(2, 4) });
     }
     /* ---------- simulation ---------- */
@@ -412,9 +411,8 @@
     /* ---------- v28: the Sethi race — two boats on the river, drums, currents, wake and draft ---------- */
     /* RT: tuning knobs — ks Sethi's pace vs ours, sb his stroke, pb our on-beat stroke, sm current, miss/blunder his mistakes,
        rb/ra catch-up when behind / ease-off when ahead; exposed as Sea.tune (nodraw: test-only, skips painting) */
-    /* v47 (owner: "hitting the oar pull isn't easy"): a slower drum (per 0.8 s), wide windows (w1 perfect ±0.12 s, w2 good ±0.25 s),
-       lat = touch latency forgiven, one pull per beat (no charges), pb/pg the pull's push for perfect/good, bt its length */
-    const BOY = 66, RT = { ks:1.068, sb:1.24, miss:0.2, look:240, rech:4.5, rubber:1, rb:0.1, ra:0.16, pb:1.22, pg:1.15, bt:0.78, per:0.8, w1:0.12, w2:0.25, lat:0.03, sm:1.16, blunder:0.14, nodraw:false };
+    /* The visual cue and input judge use the same window. Every fourth beat gives a stronger push. */
+    const BOY = 66, RT = { ks:1.068, sb:1.24, miss:0.2, look:240, rech:4.5, rubber:1, rb:0.1, ra:0.16, pb:1.22, pg:1.15, bt:0.78, per:0.8, w1:0.13, w2:0.29, lat:0.03, sm:1.16, blunder:0.14, nodraw:false };
     function raceInit(s, o) {
       const finY = Math.round(s.base * s.cfg.dur), sp = o.speed || 0;
       /* v42: a wider river and two lanes far apart: we start right, Sethi left, each keeps to his side unless overtaking */
@@ -462,6 +460,9 @@
     }
     /* where the drum sits: bottom centre, right above the Çek! pad on phones */
     let padB = null;
+    function raceBeat(t, r) { return Math.round((t - RT.lat) / r.per); }
+    function raceBeatError(t, r, beat) { return t - RT.lat - beat * r.per; }
+    function racePowerBeat(beat) { return beat > 0 && beat % 4 === 0; }
     function drumAt() {
       const r = st.race; if (r.drum) return r.drum;
       try {
