@@ -11,7 +11,8 @@ function harness() {
   const host = name => { const el = { isConnected:true, clientWidth:412, clientHeight:240, classList:classes(), appendChild() {} }; hosts.set(name, el); return el; };
   host('dz48'); const panorama = host('dzpan'), stage = host('dzss');
   hosts.set('pcar', { offsetWidth:240, offsetHeight:40, offsetLeft:16, offsetTop:120, dataset:{ lane:'1' }, classList:classes() });
-  const renderer = { setPixelRatio() {}, setSize() {}, setClearColor() {}, render(s) { scene = s; renders++; } };
+  let ratio;
+  const renderer = { setPixelRatio(x) { ratio = x; }, setSize() {}, setClearColor() {}, render(s) { scene = s; renders++; } };
   const X = { T:() => THREE, GLS:{ cv }, glsClaim(owner) { claims++; owner.mount(cv); return renderer; }, glsRelease() { releases++; } };
   const K = { donkeys:3, dk:[2, 2, 1] };
   const context = vm.createContext({
@@ -26,7 +27,7 @@ function harness() {
   });
   vm.runInContext(source + '\nthis.view = DZ3;', context);
   const frame = now => { const tasks = [...queue.values()]; queue.clear(); tasks.forEach(fn => fn(now)); };
-  return { context, view:context.view, panorama, stage, K, cv, frame, pref:v => { pref = v; }, info:() => ({ claims, releases, renders, scene, queued:queue.size }) };
+  return { context, view:context.view, panorama, stage, K, cv, frame, pref:v => { pref = v; }, info:() => ({ ratio, claims, releases, renders, scene, queued:queue.size }) };
 }
 (async () => {
   const h = harness(); h.view.start(); await Promise.resolve(); await Promise.resolve(); h.frame(50);
@@ -42,6 +43,8 @@ function harness() {
   assert.ok(h.stage.classList.contains('dz3-ready'), 'the same canvas moves into the active scene');
   assert.equal(h.panorama.classList.contains('dz3-ready'), false);
   assert.ok(Number.isFinite(caravan.position.z) && caravan.scale.x > 0, '3D caravan follows the existing hit target');
+  h.context.DZS.done = true; h.frame(145);
+  assert.ok(h.stage.classList.contains('dz3-ready'), 'retain 3D while the result text is visible');
   h.context.DZS = { kind:'raid', combat:true, done:false }; h.frame(150);
   assert.equal(h.stage.classList.contains('dz3-ready'), false, 'combat releases the desert canvas');
   assert.ok(h.info().releases > 0);
@@ -51,6 +54,37 @@ function harness() {
   assert.equal(h.view.active(), false); assert.equal(h.info().queued, 0);
   assert.equal(disposed, tracked.size, 'all visible GPU geometry is disposed');
   assert.equal(h.panorama.classList.contains('dz3-ready'), false, 'SVG fallback is restored on disposal');
+  const road = harness(), buttons = Array.from({ length:3 }, () => ({ style:{ setProperty(k, v) { this[k] = v; } } }));
+  road.stage.querySelectorAll = () => buttons;
+  road.stage.clientWidth = 372; road.stage.clientHeight = 554;
+  road.view.start(); await Promise.resolve(); await Promise.resolve();
+  const z = road.context.DZS = { kind:'dunes', laneVal:0, pathWidth:372, front:171, ev:[{ center:260, lane:0, kind:'soft' }] };
+  road.frame(100);
+  const car = road.info().scene.getObjectByName('dz3-caravan');
+  assert.ok(car.position.z < 0, 'first frame starts in the selected lane');
+  assert.ok(Math.abs((car.position.x + 7.1 * car.scale.x) / 16 + 0.5 - z.front / z.pathWidth) < 1e-6, 'guide aligns with collision front');
+  assert.ok(road.info().ratio ** 2 * 372 * 554 <= 360001);
+  z.laneVal = 1;
+  for (let i = 2; i <= 10; i++) road.frame(i * 100);
+  assert.ok(car.position.z > 0 && road.info().ratio <= 1, 'sustained slow frames lower resolution without losing lane changes');
+  road.context.DZS = { kind:'canyon', canyon:{ n:3, safe:1 } }; road.frame(1050);
+  const x = i => parseFloat(buttons[i].style['--tx']);
+  assert.ok(x(0) < x(1) && x(1) === 50 && x(1) < x(2), 'ledge targets follow the camera');
+  road.context.DZS = { kind:'mirage', mirage:{ real:1 } }; road.frame(1100);
+  const left = x(0);
+  road.stage.clientWidth = 900; road.stage.clientHeight = 300; road.frame(1150);
+  assert.ok(x(0) > left && x(1) === 50 && road.view.active(), 'mirage hit areas reproject after rotation');
+  for (let i = 1; i <= 8; i++) road.frame(1150 + i * 150);
+  assert.ok(road.view.active(), 'never change style mid-interaction');
+  road.context.DZS = null; road.frame(2400);
+  assert.equal(road.view.active(), false, 'unplayable GPU falls back at a scene boundary');
+  road.view.start(); await Promise.resolve();
+  assert.equal(road.info().queued, 0, 'stay in SVG for the rest of this voyage');
+  const logic = fs.readFileSync(path.join(__dirname, '../../src/desert48.txt'), 'utf8');
+  const advance = vm.runInNewContext(logic.slice(logic.indexOf('function dzAdvance'), logic.indexOf('function dzPath')) + '\ndzAdvance');
+  const clock = { t0:0, tNow:0 };
+  advance(clock, 16); advance(clock, 5016);
+  assert.ok(Math.abs(clock.tNow - 0.116) < 1e-6, 'a stalled frame cannot consume a whole warning');
   const off = harness(); off.pref(false); off.view.start(); await Promise.resolve();
   assert.equal(off.info().claims, 0, '3D off keeps the SVG fallback and never claims WebGL');
   const pending = harness(); pending.view.start(); pending.view.stop(); await Promise.resolve(); await Promise.resolve();
