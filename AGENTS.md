@@ -14,6 +14,8 @@ A single-file HTML browser trading game set in ancient Egypt (Nile trade, desert
 - In the PR description, say in Turkish what changed and how you checked it.
 
 ## Cost-conscious delegation
+- Prefer one agent by default. Use short task-specific briefs without full history for independent work. Return only changes, test results and blockers.
+- Locate the function first with git grep -n and limit long lines with cut -c1-160. Read relevant sections only. Use tools/qa/ozet.sh [test files] for a build and concise Node test results. No arguments runs all non-browser regression checks. Inspect the log on failure.
 - The lead agent sets the architecture, art direction and performance goals, then reviews the changes and verifies the results.
 - Delegate bounded work when it saves effort. Prefer GPT-6 Luna for routine edits, tests and size checks, GPT-6.2 Sol for complex graphics code, and GPT-6.1 Terra for visual comparisons when available and permitted.
 - Give each agent only the context it needs. Skip delegation for tiny tasks, avoid duplicate reviews and escalate only when necessary. Use an available suitable model if the preferred one is unavailable.
