@@ -31,7 +31,7 @@
     /* per-city colours: walls, second wall tone, trims (corners, frames), the accent band under the roofs, roof, ground, paving */
     const CP = {
       perbastet:{ wall:'#E6C48C', wall2:'#D9AE72', trim:'#B85A3C', band:'#3E8E7A', roof:'#F1E2BC', ground2:'#D9BB86', ground:'#DDC68E', pave:'#E5D2A5', stripe:['#2BA59A', '#F4E7C6'], water:'nile', fields:'#7FB25A' },
-      mennefer: { wall:'#E8C286', wall2:'#DCA968', trim:'#B7533A', band:'#5B5FA8', roof:'#F2E0B6', ground2:'#D8B680', ground:'#E1C68C', pave:'#E8D4A6', stripe:['#7A5BA8', '#F4E7C6'], water:'nile', fields:'#86B85C' },
+      mennefer: { wall:'#F2CA90', wall2:'#DB975E', trim:'#B84F31', band:'#225781', roof:'#FFE6B9', ground2:'#D7A46B', ground:'#E6BE82', pave:'#F2D7A6', stripe:['#158584', '#FFF0CE'], shallows:'#30A7A5', deep:'#15568B', water:'nile', fields:'#86B85C' },
       abidos:   { wall:'#EACB94', wall2:'#DDB47A', trim:'#9C5A3A', band:'#3F6FA8', roof:'#F4E6C2', ground2:'#DCBF8C', ground:'#E4CB93', pave:'#EBD9AE', stripe:['#B7412E', '#F4E7C6'], water:'nile', fields:'#8CB95E' },
       vaset:    { wall:'#E5BC7E', wall2:'#D6A060', trim:'#B24E33', band:'#6A4FA0', roof:'#F0DCAE', ground2:'#D6B07A', ground:'#DFC189', pave:'#E6CF9E', stripe:['#7A5BA8', '#F2C65A'], water:'nile', fields:'#86B85C' },
       abu:      { wall:'#E2C08E', wall2:'#C99A74', trim:'#A9573F', band:'#2F6EA6', roof:'#F0DFB8', ground2:'#D2B488', ground:'#D9BE8E', pave:'#E2CCA2', stripe:['#2F6EA6', '#F4E7C6'], water:'nile', fields:'#7FB25A' },
@@ -137,7 +137,7 @@ void main() {
   if (uNight > 0.01) { c = mix(c, uHaze, uNight * 0.16); c += a * uGlow * min(lampPool(vW + vec3(0.0, 6.0, 0.0)), vec3(1.2)) * uNight * 0.9; }
   gl_FragColor = vec4(mix(c, uTint, uTintA), 1.0);
 }`;
-    const WA_F = `uniform vec3 uW1, uW2, uFoam, uLit, uTint; uniform float uTime, uShore, uTintA; varying vec2 vUv; varying vec3 vW;
+    const WA_F = `uniform vec3 uW1, uW2, uFoam, uLit, uTint; uniform float uTime, uShore, uTintA; uniform bool uMennefer; varying vec2 vUv; varying vec3 vW;
 float hh(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void main() {
   float d = vW.x - uShore;
@@ -155,9 +155,17 @@ void main() {
   /* subtle warm sky/sun sheen across open water */
   float sheen = smoothstep(24.0, 190.0, d) * (0.5 + 0.5 * sin(vW.z * 0.025 + uTime * 0.9 + vW.x * 0.015));
   c = mix(c, vec3(0.98, 0.94, 0.82), sheen * 0.10);
-  float z = vW.z + uTime * 4.0, row = floor(z / 16.0), ly = z - row * 16.0 - 8.0, zz = abs(fract((vW.x + row * 9.0 - uTime * 3.0) / 12.0) - 0.5) * 7.0 - 1.75;
-  float aa = fwidth(z) * 1.2 + 0.02;
-  c = mix(c, mix(c, uFoam, 0.48), (1.0 - smoothstep(0.45, 0.45 + aa * 2.0, abs(ly - zz))) * smoothstep(4.0, 16.0, d));
+  if (uMennefer) {
+    /* Broken ribbons of reflected sky and the dark lip of the quay. */
+    float wave = vW.x * 0.85 + ca1 * 1.7 + ca2 + uTime * 1.2;
+    float glint = smoothstep(0.84, 1.0, sin(wave)) * smoothstep(0.32, 0.92, ca2 * ca1);
+    c = mix(c, uFoam, glint * 0.62);
+    c *= 0.68 + 0.32 * smoothstep(1.0, 18.0, d + ca1 * 2.0);
+  } else {
+    float z = vW.z + uTime * 4.0, row = floor(z / 16.0), ly = z - row * 16.0 - 8.0, zz = abs(fract((vW.x + row * 9.0 - uTime * 3.0) / 12.0) - 0.5) * 7.0 - 1.75;
+    float aa = fwidth(z) * 1.2 + 0.02;
+    c = mix(c, mix(c, uFoam, 0.48), (1.0 - smoothstep(0.45, 0.45 + aa * 2.0, abs(ly - zz))) * smoothstep(4.0, 16.0, d));
+  }
   vec2 g = floor(vW.xz / 18.0); float s = hh(g), tw = pow(max(0.0, sin(uTime * 2.5 + s * 40.0)), 2.4);
   vec2 p = vW.xz - (g + 0.5) * 18.0;
   if (s < 0.38) c = mix(c, vec3(1.0, 0.98, 0.88), tw * (1.0 - smoothstep(0.35, 1.5, length(p * vec2(1.0, 2.4)))) * 0.92);
@@ -733,7 +741,30 @@ void main() {
         [[-215, -128, 52, 66], [-175, -200, 40, 50], [-240, -52, 30, 36]].forEach(([x, z, r, h]) => { /* lifted a hair so the base ink does not fight the ground; the gold cap a little proud of the faces (no z-fight) */
           k.add('cone4', '#E6C688', x, h / 2 + 0.3, z, r, h, r, 0, Math.PI / 4); k.add('cone4', '#D9A43A', x, h * 0.9 + 0.65, z, r * 0.225, h * 0.21, r * 0.225, 0, Math.PI / 4); B.sh.push([x - r * 0.7, z - r * 0.7, x + r * 0.7, z + r * 0.7, h * 0.7]); });
         for (let i = 0; i < 5; i++) { const w = 40 - i * 7; B3(k, i % 2 ? '#E0C48E' : '#E8CE9A', -80, i * 7, -240, w, 7, w * 0.8); }
-        temple(() => X.pylon(k, 0, 0));
+        temple(() => {
+          X.pylon(k, 0, 0);
+          /* Painted cornices and sun disks on the two tapered towers. */
+          const edges = k.ed; k.ed = false;
+          for (const x of [-23, 23]) {
+            /* Match X.pylon's rotated four-sided section and its 2:1 radii. */
+            k.add('c4', '#24567A', x, 39.5, 0, 18.4, 3, 9.2, 0, Math.PI / 4);
+            k.add('c4', '#E6AE4E', x, 42, 0, 19.2, 2, 9.6, 0, Math.PI / 4);
+            /* Both visible faces taper inward. Follow their normals at the height of the disk. */
+            for (const angle of [Math.atan(1 / 3), Math.atan(3)]) {
+              const nx = Math.sin(angle), nz = Math.cos(angle);
+              const cx = x + (nx > nz ? 10.1 : -3.36), cz = nx > nz ? -3.36 : 10.1;
+              k.add('c12', '#C34C27', cx, 29, cz, 3.5, 1, 3.5, Math.PI / 2, 0, -angle);
+              for (const side of [-1, 1]) {
+                B3(k, '#178883', cx + side * 6.4 * nz, 29, cz - side * 6.4 * nx, 6, 2, 0.8, angle);
+                B3(k, '#24567A', cx + side * 5.7 * nz, 27, cz - side * 5.7 * nx, 4.5, 1.5, 0.8, angle);
+              }
+            }
+          }
+          /* The doorway rises from the terrace to the underside of the lintel. */
+          B3(k, '#287D83', -5.6, 0, 7.35, 1.2, 29, 0.9); B3(k, '#287D83', 5.6, 0, 7.35, 1.2, 29, 0.9);
+          B3(k, '#D9A43A', 0, 28.0, 7.45, 13.5, 1.4, 0.9);
+          k.ed = edges;
+        });
         onT('colossusR', -106, -70, 0, 0.62); onT('colossusR', -62, -70, 0, 0.62);
         put(B, 'sphinxA', -196, 0, -8, Math.PI / 2, 1.5);
         pen(B, -196, 52, 30, 26, [['apis', 0, 0, 0.9, 0.9]]); put(B, 'flagR', -180, 0, 66, 0, 0.6);
@@ -884,6 +915,19 @@ void main() {
           else { const n = md === 1 ? 160 : 120; for (let i = 0; i < n; i++) { const xx = x + R() * w, yy = y + R() * h, r = (1 + R() * 2.2) * S; g.fillStyle = md === 1 ? (R() < 0.5 ? 'rgba(150,104,96,.55)' : 'rgba(120,90,86,.5)') : (R() < 0.5 ? 'rgba(255,250,240,.7)' : 'rgba(240,170,160,.55)'); g.beginPath(); g.ellipse(xx, yy, r, r * 0.7, R() * 3, 0, 6.29); g.fill(); } } }
         else if (t === 'star') { const x = P(op[1]), y = P(op[2]), r = op[3] * S; g.fillStyle = '#C9A46E'; g.fillRect(x - r, y - r, r * 2, r * 2); g.fillStyle = (p.stripe && p.stripe[0]) || '#2BA59A'; g.beginPath(); for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, rr = i % 2 ? r * 0.55 : r * 0.92; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.fill(); g.fillStyle = '#E9CFA0'; g.beginPath(); g.arc(x, y, r * 0.42, 0, 6.29); g.fill(); g.strokeStyle = '#5A3A22'; g.lineWidth = 1.5; g.strokeRect(x - r, y - r, r * 2, r * 2); }
       });
+      if (B.id === 'mennefer' && B.gnd.some(op => op[0] === 'star')) {
+        /* Inlaid lotus petals around the fountain, baked once with the paving. */
+        g.save(); g.translate(P(-2), P(2)); g.scale(S, S);
+        for (const [r, color] of [[17, '#AC6138'], [16, '#FFE2A6'], [15, '#24567A']]) {
+          g.fillStyle = color; g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fill();
+        }
+        for (let i = 0; i < 16; i++) {
+          g.rotate(Math.PI / 8); g.fillStyle = i % 2 ? '#5AC2AD' : '#FFD17D';
+          g.beginPath(); g.moveTo(8, 0); g.quadraticCurveTo(11, -3.5, 14.5, 0);
+          g.quadraticCurveTo(11, 3.5, 8, 0); g.fill();
+        }
+        g.restore();
+      }
       /* baked shadows: every box swept along the sun, drawn opaque on a layer, laid on with transparency */
       const sc = document.createElement('canvas'); sc.width = sc.height = N; const s2 = sc.getContext('2d'); s2.fillStyle = '#000';
       const ox = -sunH[0] / sunH[1], oz = -sunH[2] / sunH[1];
@@ -1064,7 +1108,7 @@ void main() {
           const ground = new T.Mesh(gg, gm); ground.renderOrder = -2; sc.add(ground);
           const fg = new T.PlaneGeometry(4000, 4000).rotateX(-Math.PI / 2), fm = new T.MeshBasicMaterial({ color:col(p.ground) }), far = new T.Mesh(fg, fm); far.position.y = -8; far.renderOrder = -3; sc.add(far);
           let wg = null, wm = null;
-          if (p.water) { const U0 = X.mkU(), wu = { uW1:{ value:col(p.water === 'sea' ? '#3FB5B0' : '#4D8DD2') }, uW2:{ value:col(p.water === 'sea' ? '#1F6F96' : '#1F5FA8') }, uFoam:{ value:col('#E8FAFC') }, uLit:tu.uLit, uTint:tu.uTint, uTintA:tu.uTintA, uTime:U0.uTime, uShore:{ value:88 } }; wg = new T.PlaneGeometry(700, 900).rotateX(-Math.PI / 2); wm = new T.ShaderMaterial({ uniforms:wu, vertexShader:GR_V, fragmentShader:WA_F, extensions:{ derivatives:true } }); const wa = new T.Mesh(wg, wm); wa.position.set(438, -3, 0); wa.renderOrder = -1; sc.add(wa); }
+          if (p.water) { const U0 = X.mkU(), wu = { uW1:{ value:col(p.water === 'sea' ? '#3FB5B0' : p.shallows || '#4D8DD2') }, uW2:{ value:col(p.water === 'sea' ? '#1F6F96' : p.deep || '#1F5FA8') }, uFoam:{ value:col('#E8FAFC') }, uLit:tu.uLit, uTint:tu.uTint, uTintA:tu.uTintA, uTime:U0.uTime, uShore:{ value:88 }, uMennefer:{ value:!!p.shallows } }; wg = new T.PlaneGeometry(700, 900).rotateX(-Math.PI / 2); wm = new T.ShaderMaterial({ uniforms:wu, vertexShader:GR_V, fragmentShader:WA_F, extensions:{ derivatives:true } }); const wa = new T.Mesh(wg, wm); wa.position.set(438, -3, 0); wa.renderOrder = -1; sc.add(wa); }
           /* iso camera framed on the spots (the town's heart), a little closer than the hub view */
           const cam = new T.OrthographicCamera(-1, 1, 1, -1, 1, 4000), D = 1800, ce = Math.cos(35.264 * Math.PI / 180), se = Math.sin(35.264 * Math.PI / 180);
           cam.position.set(Math.SQRT1_2 * ce * D, se * D, Math.SQRT1_2 * ce * D); cam.lookAt(0, 0, 0); cam.updateMatrixWorld();
@@ -1121,7 +1165,7 @@ void main() {
       { const uv = gCut.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * (GX + 82) / (GX * 2)); gCut.translate((82 - GX) / 2, 0, 0); }
       const ground = new T.Mesh(gFull, gmat); ground.renderOrder = -2; sc.add(ground);
       const far = new T.Mesh(kp(new T.PlaneGeometry(4000, 4000).rotateX(-Math.PI / 2)), kp(new T.ShaderMaterial({ uniforms:{ uSand:tu.uSand, uFar:gmat.uniforms.uFar, uLit:tu.uLit, uTint:tu.uTint, uTintA:tu.uTintA, uHaze:tu.uHaze, uNight:tu.uNight }, vertexShader:GR_V, fragmentShader:FAR_F }))); far.position.y = -8; far.renderOrder = -3; sc.add(far);
-      const wu = { uW1:{ value:col('#4D8DD2') }, uW2:{ value:col('#1F5FA8') }, uFoam:{ value:col('#E8FAFC') }, uLit:tu.uLit, uTint:tu.uTint, uTintA:tu.uTintA, uTime:U.uTime, uShore:{ value:88 } };
+      const wu = { uW1:{ value:col('#4D8DD2') }, uW2:{ value:col('#1F5FA8') }, uFoam:{ value:col('#E8FAFC') }, uLit:tu.uLit, uTint:tu.uTint, uTintA:tu.uTintA, uTime:U.uTime, uShore:{ value:88 }, uMennefer:{ value:false } };
       const water = new T.Mesh(kp(new T.PlaneGeometry(700, 900).rotateX(-Math.PI / 2)), kp(new T.ShaderMaterial({ uniforms:wu, vertexShader:GR_V, fragmentShader:WA_F, extensions:{ derivatives:true } })));
       water.position.set(88 + 350, -3, 0); water.renderOrder = -1; sc.add(water);
       /* people */
@@ -1256,7 +1300,8 @@ void main() {
           if (town0) sc.remove(town0.grp);
           town0 = t; sc.add(t.grp); gmat.uniforms.uMap.value = t.gtex; built = { cur:t };
           const p = CP[CID[ci]] || CP.mennefer; water.visible = !!p.water; ground.geometry = p.water ? gCut : gFull; gmat.uniforms.uFar.value.set(p.ground);
-          if (p.water === 'sea') { wu.uW1.value.set('#3FB5B0'); wu.uW2.value.set('#1F6F96'); } else { wu.uW1.value.set('#4D8DD2'); wu.uW2.value.set('#1F5FA8'); }
+          wu.uMennefer.value = !!p.shallows;
+          if (p.water === 'sea') { wu.uW1.value.set('#3FB5B0'); wu.uW2.value.set('#1F6F96'); } else { wu.uW1.value.set(p.shallows || '#4D8DD2'); wu.uW2.value.set(p.deep || '#1F5FA8'); }
           /* walkers on this town's loops */
           walkers.length = 0; const Bw = t.B.walk, Bi = t.B.idle;
           for (let i = 0; i < NP; i++) {
