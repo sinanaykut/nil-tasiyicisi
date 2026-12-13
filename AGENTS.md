@@ -13,6 +13,11 @@ A single-file HTML browser trading game set in ancient Egypt (Nile trade, desert
 - Don't touch `site/sw.js` and don't publish anything. Releases (version bump, claude.ai artifact, Netlify zip) are done on the Claude side.
 - In the PR description, say in Turkish what changed and how you checked it.
 
+## Cost-conscious delegation
+- The lead agent sets the architecture, art direction and performance goals, then reviews the changes and verifies the results.
+- Delegate bounded work when it saves effort. Prefer GPT-6 Luna for routine edits, tests and size checks, GPT-6.2 Sol for complex graphics code, and GPT-6.1 Terra for visual comparisons when available and permitted.
+- Give each agent only the context it needs. Skip delegation for tiny tasks, avoid duplicate reviews and escalate only when necessary. Use an available suitable model if the preferred one is unavailable.
+
 ## Build
 - `./build.sh` writes `dist/`, which is git-ignored, so don't commit it. `dist/preview.html` is the file to open and test.
 - `src/assemble.py` holds the concatenation order. Everything ends up in one IIFE, so top-level names are shared.
