@@ -1,6 +1,6 @@
     /* ================= the travel map table: a painted relief model of Egypt on a papyrus table (contract C) ================= */
     /* map coords x,y in 0..1 (north up) -> world X = (x - .5) * 100, Z = (y - .47) * 100; north is -Z and the camera looks north */
-    const MB = { x0:-0.035, y0:-0.065, s:1.07 }, MGN = 256;
+    const MB = { x0:-0.035, y0:-0.065, s:1.07 }, MGN = 128;
     const mX = x => (x - 0.5) * 100, mZ = y => (y - 0.47) * 100;
     const MPOS = { perbastet:[0.55, 0.07], mennefer:[0.52, 0.21], abidos:[0.56, 0.50], vaset:[0.62, 0.65], abu:[0.58, 0.90], siwa:[0.12, 0.16], kharga:[0.30, 0.60], saww:[0.90, 0.55] };
     const MSIDE = { perbastet:'r', mennefer:'r', abidos:'l', vaset:'r', abu:'r', siwa:'b', kharga:'b', saww:'b' };

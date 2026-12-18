@@ -341,7 +341,7 @@
     if (!next) { play('no'); toast('Bu kayıt açılamadı. Şu anki oyunun korunuyor.'); return; }
     stopAmbushCombat();
     departing = false; $('#port').classList.remove('depart');
-    Sea.stop(); plan = null; VG = null; phase = 'port'; document.body.classList.remove('at-sea', 'on-map'); $('#sea').hidden = true; $('#voy').hidden = true; $('#port').hidden = false; Snd.mode('port');
+    Sea.stop(); if (typeof dzStopScene === 'function') dzStopScene(); plan = null; VG = null; phase = 'port'; document.body.classList.remove('at-sea', 'on-map'); $('#sea').hidden = true; $('#voy').hidden = true; $('#port').hidden = false; Snd.mode('port');
     S = next; RS = S.rs == null ? null : S.rs; S.voyage = null; sel = null; line = pickLine(); lastScene = '';
     save(); closeSheet(); renderAll(); play('arrive'); toast(n + '. yuvadaki sefer yüklendi.');
     if (S.over) showEnd();

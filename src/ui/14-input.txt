@@ -98,7 +98,7 @@
     else if (act === 'new') { Snd.unlock(); showHeroPick('free'); }
     else if (act === 'blitz') { Snd.unlock(); showHeroPick('blitz'); }
     else if (act === 'daily') { Snd.unlock(); showHeroPick('daily'); }
-    else if (act === 'toTitle') { stopAmbushCombat(); departing = false; $('#port').classList.remove('depart'); if (phase === 'sea') { Sea.stop(); plan = null; VG = null; phase = 'port'; document.body.classList.remove('at-sea', 'on-map'); $('#sea').hidden = true; $('#voy').hidden = true; $('#port').hidden = false; Snd.mode('port'); lastScene = ''; renderAll(); } showTitle(); }
+    else if (act === 'toTitle') { stopAmbushCombat(); if (typeof dzStopScene === 'function') dzStopScene(); departing = false; $('#port').classList.remove('depart'); if (phase === 'sea') { Sea.stop(); plan = null; VG = null; phase = 'port'; document.body.classList.remove('at-sea', 'on-map'); $('#sea').hidden = true; $('#voy').hidden = true; $('#port').hidden = false; Snd.mode('port'); lastScene = ''; renderAll(); } showTitle(); }
     else if (act === 'loadMenu') showLoad();
     else if (act === 'lonca') showLonca('toTitle');
     else if (act === 'lonca2') showLonca('endBack');
