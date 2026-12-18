@@ -25,6 +25,7 @@ A single-file HTML browser trading game set in ancient Egypt (Nile trade, desert
 - `src/assemble.py` holds the concatenation order. Everything ends up in one IIFE, so top-level names are shared.
 - Folders `src/ui`, `src/sea` and `src/v3` are big files split by section. Their parts are joined in name order and share scope.
 - Source map: `docs/kaynak-haritasi.md`. Grep first and read only the part you need. Some files are very large; `src/chars33.dat` is binary data, so don't open it.
+- Living project docs: `ROADMAP.md` (long-term phases), `TASKS.md` (current status), `CHANGELOG.md` (version history), `PERFORMANCE.md` (baseline measurements & targets), `ART_DIRECTION.md` (visual standards). Update relevant docs after every change.
 - Syntax check: extract the last `<script>` of `dist/nil-kervanci.html` into a file and run `node --check` on it.
 - Debug: open `dist/preview.html?debug`. `window.__nil` exposes:
   - `S`: the game state
