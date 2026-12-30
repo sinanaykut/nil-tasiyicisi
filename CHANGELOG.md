@@ -2,7 +2,16 @@
 
 Önemli geliştirme ve düzeltmeler git geçmişi üzerinden ters kronolojik sırayla kaydedilir.
 
-## Yayınlanmamış (Aşama 0 & Aşama 1 Denetimi)
+## Yayınlanmamış (Aşama 1 — Paket 2)
+- 20 NPC/meyhane portresi (`3×1`, `1440×480` → `1080×360`, `cwebp -q 80 -m 6 -sharp_yuv`) optimize edildi; `site/art/faces/` toplam **7,0 MB → 3,0 MB (−%57)**, `site/` **8,6 MB → 4,7 MB**, `dist/nil-kervancisi-site.zip` **9,4 MB → 5,3 MB (−%44)**.
+- Mennefer `T3.stats()` gerçek ölçümü (`calls: 26`, `tris: 44.149`, `edges: 12.174`, `frameTris: 140.934`, `geos: 16`, `tex: 2`) `PERFORMANCE.md` ve `TASKS.md`ye işlendi.
+
+## PR #37 — Aşama 1 Performans Paketi 1 (`b7c784b`)
+- 8 ana karakter portresi (`4×3`, `1920×1440` → `1280×960`, `q=84`) optimize edildi (`site/art/faces/` 7,0 MB → 4,7 MB).
+- 3B harita masası arazi ızgarası `MGN` `256` → `128` indirildi (131.072 → 32.768 üçgen).
+- `toTitle` ve `doLoadSlot` yollarına `dzStopScene()` temizliği eklendi.
+
+## PR #36 — Aşama 0 Kalıcı Belgeler ve Aşama 1 Baz Denetimi (`b3d20f8`)
 - Kalıcı proje belgeleri oluşturuldu ve güncellendi: `ROADMAP.md`, `TASKS.md`, `CHANGELOG.md`, `PERFORMANCE.md`, `ART_DIRECTION.md`, `AGENTS.md`.
 - İlk performans ve dosya boyutu denetimi (`PERFORMANCE.md`) kaydedildi. Oyun mekaniklerinde ve grafiklerde değişiklik yapılmadı.
 

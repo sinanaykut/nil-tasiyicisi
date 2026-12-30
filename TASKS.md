@@ -23,12 +23,13 @@ Bu dosya aktif, bekleyen ve tamamlanmış görevleri tek yerde izler. Uzun vadel
 
 ## Devam Eden / Sıradaki Görevler
 
-### Aşama 1 — Performans Optimizasyonu (Ölçüm Sonrası Onay Bekliyor)
-- [ ] **P0 — JS Heap artışı incelemesi:** Şehir geçişlerinde `usedJSHeapSize` artışının (`49 → 212 → 302 → 386 MB`) GC öncesi normal `snd-syn` / `town3` önbellek davranışı mı yoksa gerçek sızıntı mı olduğunu `gc()` zorlayarak ayır
-- [ ] **P0 — `site/art/faces/` boyutu (7,0 MB):** Özellikle 8 ana karakter portresinin (`4,48 MB`, ~471–630 KB/dosya) çözünürlük ve WebP sıkıştırmasını görsel kaliteyi koruyarak optimize et
+### Aşama 1 — Performans Optimizasyonu
+- [x] **P0 — `site/art/faces/` boyutu optimizasyonu:** 8 ana karakter portresi (`1280×960`, `q=84`) ve 20 NPC/meyhane portresi (`1080×360`, `q=80`) sıkıştırıldı; `site/art/faces/` **7,0 MB → 3,0 MB (−%57)**, `dist/nil-kervancisi-site.zip` **9,4 MB → 5,3 MB (−%44)** (PR #37 + mevcut PR)
+- [x] **P1 — 3B harita masası arazi üçgen azaltımı:** `MGN` `256` → `128` (131.072 → 32.768 üçgen, PR #37)
+- [x] **P2 — Mennefer `T3.stats()` ölçümü ve çöl sahne temizliği:** `calls: 26`, `tris: 44.149`, `edges: 12.174`, `frameTris: 140.934`, `geos: 16`, `tex: 2`; `toTitle`/`doLoadSlot` için `dzStopScene()` eklendi (PR #37)
+- [ ] **P0 — JS Heap artışı incelemesi:** Şehir geçişlerinde `usedJSHeapSize` artışının GC zorlanarak gerçek sızıntı mı yoksa `snd-syn` / `town3` önbellek davranışı mı olduğunu ayır
 - [ ] **P1 — Tek HTML / açılış boyutu (3,5 MB):** `src/chars33.dat` (652 KB) ve kaynak birleşiminin ilk yükleme maliyetini azaltma seçeneklerini değerlendir
 - [ ] **P1 — Gerçek cihaz ölçümleri:** Samsung Galaxy S26 (412×915, 120 Hz) ve M1 MacBook üzerinde FPS/kare süresi/ısı ölçümlerini `PERFORMANCE.md`ye ekle
-- [ ] **P2 — WebGL draw call / üçgen baz ölçümü:** `T3.stats()`, `tvMap.stats()` ve `DZ3` için gerçek `calls`/`tris`/`geos`/`progs` değerlerini topla
 
 ### Aşama 2 — Kervan Seyahati
 - [ ] Gerçek cihazda PR #35 sonrası kervan performansı ve 2B–3B geçiş değerlendirmesi

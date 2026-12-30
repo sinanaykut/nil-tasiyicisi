@@ -15,19 +15,20 @@
 
 ---
 
-## 2. Dosya Boyutu Analizi
+## 2. Dosya Boyutu Analizi (Güncel / PR #37 + Paket 2)
 
-| Dosya / Klasör | Boyut | Oran / Not |
-|---|---|---|
-| `dist/nil-kervanci.html` | **3,5 MB** | Tek dosyalık derleme (`nil-kervancisi.html` ve `preview.html` aynı) |
-| `dist/nil-kervancisi-site.zip` | **9,4 MB** | PWA dağıtım paketi |
-| `site/` (toplam) | **8,6 MB** | GitHub Pages / PWA kaynağı |
-| `site/art/faces/` (28 `.webp`) | **7,0 MB** | **`site/` toplamının %81'i** |
-| — İlk 8 ana karakter portresi | **4,48 MB** | `sethi` 630K, `h_khepri` 593K, `h_bakenre` 587K, `hapu` 583K, `h_neferet` 555K, `h_sitre` 539K, `paneb` 524K, `h_ahmose` 471K |
-| `site/three.min.js` | **592 KB** | Three.js r128 yerel kopya |
-| `site/art/scenes/` (2 `.webp`) | **400 KB** | `market.webp` 210K, `tomb.webp` 188K |
-| `site/art/models/` (7 `.glb`) | **72 KB** | `gltfpack` ile sıkıştırılmış (çok hafif) |
-| `src/` (toplam) | **3,7 MB** | `chars33.dat` 652K, `src/ui/` 600K, `src/v3/` 332K, `src/sea/` 272K, `town29.txt` 164K, `chars40.txt` 148K |
+| Dosya / Klasör | Baz (PR #35) | Güncel | Kazanç |
+|---|---|---|---|
+| `site/` (toplam) | **8,6 MB** | **4,7 MB** | **−3,9 MB (−%45)** |
+| `site/art/faces/` (28 `.webp`) | **7,0 MB** | **3,0 MB** | **−4,0 MB (−%57)** |
+| — 8 ana karakter portresi (`4×3`, `1280×960`, `q=84`) | **4,48 MB** | **~1,71 MB** | **−%61** |
+| — 20 NPC/meyhane portresi (`3×1`, `1080×360`, `q=80`) | **~2,6 MB** | **~1,13 MB** | **−%56** |
+| `site/three.min.js` | **592 KB** | **592 KB** | — |
+| `site/art/scenes/` (2 `.webp`) | **400 KB** | **400 KB** | — |
+| `site/art/models/` (7 `.glb`) | **72 KB** | **72 KB** | — |
+| `dist/nil-kervanci.html` | **3,5 MB** | **3,5 MB** | — |
+| `dist/nil-kervancisi-site.zip` | **9,4 MB** | **5,3 MB** | **−4,1 MB (−%44)** |
+| `src/` (toplam) | **3,7 MB** | **3,7 MB** | — |
 
 > **PR #32 kazanımı:** Başlık ekranında portreler topluca indirilmediği için ilk açılışta 7,0 MB yerine yalnızca **300 KB** `.webp` indirildi.
 
@@ -53,7 +54,11 @@
 | Vaset | **47,6 ms** | **302,25 MB** | 1.349 | 41 |
 | Siwa (vaha) | **38,1 ms** | **385,90 MB** | 1.295 | 40 |
 
-> Not: `T3.stats()` bu turda `window.__nil.fn.t3()` yerine `window.__nil.T3` okunduğu için `null` döndü. Bir sonraki ölçümde `calls`/`tris`/`geos`/`tex` değerleri doğrudan `window.__nil.fn.t3().stats()` ile kaydedilecektir.
+**Mennefer `window.__nil.fn.t3().stats()` (PR #37 sonrası ölçüm):**
+- `calls`: **26** draw call · `geos`: **16** · `tex`: **2** · `cached`: **1**
+- `tris` (statik şehir): **44.149** · `edges`: **12.174** (kontur quadları: 24.348 üçgen)
+- `frameTris` (toplam tek kare): **140.934** (statik `toon` + `ink` = 88.298, `lines` = 24.348, kalan ~28K dinamik/tekne/yürüyen/GLB)
+- `build`: **377 ms** (`kit:70 bake:85 lines:90 ground:377`) · `firstMs`: **5.991 ms** (SwiftShader)
 
 ### 3.3 3B Harita Masası (`tvMap.stats()`)
 
