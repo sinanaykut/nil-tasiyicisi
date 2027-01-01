@@ -1,5 +1,7 @@
 # Grok Build için Blender portre görevi
 
+Bu görev [oyunun genel grafik tasarımı](../ART_DIRECTION.md) kapsamındaki ilk teslimdir.
+
 Paneb, Hapu, muhafız ve kâtibin sanat yönetimini ve Blender tasarımını üstlen. Önce AGENTS.md ve ART_DIRECTION.md dosyalarını oku. #39 dalından ayrı bir dal oluştur. Yerel değişiklikleri koru.
 
 ## Görsel hedef

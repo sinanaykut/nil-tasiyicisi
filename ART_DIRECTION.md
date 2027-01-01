@@ -2,6 +2,24 @@
 
 Bu belge tüm 3B, 2B/SVG, arayüz ve mini oyun ekranlarının paylaşacağı ortak görsel dili tanımlar.
 
+## Grok Build için tasarım görevi
+
+Oyunun sanat yönetimini ve tüm grafik tasarımını Grok Build üstlenir. Codex teknik entegrasyonu, performansı ve testleri denetler. Görsel seçim ve canlı yayın kararı proje sahibine aittir.
+
+| Alan | Grok’un tasarım kapsamı |
+|---|---|
+| Karakterler | Blender portreleri, ifadeler, 2B çizimler, şehirdeki insanlar ve hayvanlar, hareketler |
+| Dünya | Şehir mimarisi, harita, Nil, gemiler, kervan, çöl, ışık, gölge ve hava efektleri |
+| Arayüz | Açılış ekranı, menüler, ticaret ekranları, tipografi, ikonlar ve bildirimler |
+| Mini oyunlar | Pazarlık, mezar, mücadele, kürek yarışı, batık ve diğer karşılaşmaların sahneleri ve görsel geri bildirimleri |
+
+### İlk teslim ve devamı
+
+1. [Dört karakterin önizlemesi](docs/GROK_BLENDER.md) ile başla. #39’daki eski Blender denemelerini onaylanmış tasarım sayma.
+2. Aynı görsel dili Mennefer, Nil seyahati ve kervan için birer örnek ekranda göster. Her birinde arayüzü de göster. Kervanda 2B ve 3B yol, engel ve karakter konumlarını yan yana karşılaştır.
+3. Önizlemeleri oyun paketinin dışında tut. Stil seçilince her alanı ayrı bir dalda uygula. Oyun kurallarını ve kayıt biçimini koru.
+4. Her teslimde telefon ve masaüstü için önceki ve yeni görünümü, dosya boyutu farkını, dalı ve commit kimliğini paylaş. Codex aynı sahnelerde kare sürelerini, dokunma alanlarını ve 2B uyumluluğunu kontrol eder. Büyük model ve doku dosyalarını web paketine ekleme.
+
 ## Hedef Sanat Dili
 
 Özgün, stilize, izometrik ve üç boyutlu bir Antik Mısır dünyası. Sıcak el çizimi/papirüs estetiği ile temiz düşük poligonlu geometrik modellerin birleşimi.
