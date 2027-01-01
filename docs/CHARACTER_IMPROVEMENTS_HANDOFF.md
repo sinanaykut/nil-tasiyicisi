@@ -61,21 +61,25 @@ All other LOOKS entries remain unchanged.
 - Prefer procedural generation; keep file size low.
 - 2D/SVG fallbacks must remain equally readable when 3D is disabled.
 
-## Next Steps for the Coding Assistant
-1. Apply the LOOKS changes above to `tools/blender-portre/char31.py`.
-2. Generate updated portraits:
-   ```bash
-   cd tools/blender-portre
-   python3 char31.py paneb,hapu,guard,scribe,priest ./out 512
-   ```
-   (Add other keys as needed: 0,1,2,… or h_ahmose, etc.)
-3. Place the resulting WebP files into `site/art/faces/` (overwrite or add variants).
-4. From the repository root run:
-   ```bash
-   ./build.sh
-   ```
-5. Commit and push. GitHub Pages will automatically update the live site:
-   https://sinanaykut.github.io/nil-tasiyicisi/
+## PR #39 — Portre önizlemeleri
+
+[Canlı oyun, eski betik ve yeni betik karşılaştırması](portre39/karsilastirma.webp)
+
+Paneb ve Hapu 4×3, muhafız ve kâtip 3×1 düzeninde üretildi. Kare sırası
+`src/chars3d.txt` ile eşleşir. 30 kareyi Blender 4.3.2 ve Pillow ile yeniden
+üretmek için depo kökünden şu komutları çalıştırın.
+
+```bash
+mkdir -p dist/portre39
+SAMPLES=12 blender -b --python-exit-code 1 -P tools/blender-portre/sheets39.py -- "$PWD/dist/portre39"
+python3 tools/blender-portre/sheets39.py dist/portre39 docs/portre39
+```
+
+[Paneb](portre39/paneb.webp) · [Hapu](portre39/hapu.webp) · [Muhafız](portre39/guard.webp) · [Kâtip](portre39/scribe.webp)
+
+Önizlemeler oyun paketinin dışında tutulur. Görsel seçimden sonra yalnızca
+onaylanan dosyaları `site/art/faces/` içine alın. #38 de muhafız ve kâtip
+dosyalarını güncellediği için karşılaştırmada hangi sürümün kullanıldığını kontrol edin.
 
 ## Additional Context
 - Close-up characters are also defined procedurally in SVG via `src/chars40.txt` + `src/chars40.css`. Blender portraits are lazy-loaded; SVG versions always work.
