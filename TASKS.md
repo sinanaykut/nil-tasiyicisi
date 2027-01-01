@@ -23,6 +23,13 @@ Bu dosya aktif, bekleyen ve tamamlanmış görevleri tek yerde izler. Uzun vadel
 
 ## Devam Eden / Sıradaki Görevler
 
+### Grafik laboratuvarı
+
+- [x] İlk bağımsız sahne, Hapu ve Paneb portreleri, beş kamera açısı ve ayar kaydı (#40).
+- [x] Boy kadrajı, eklemli kollar, bekleme ve konuşma jestleri için ilk prototip.
+- [ ] Saç ve kumaş hareketini gerçek cihazda gözden geçir. Yürüyüşte adım ve zemin temasını dene.
+- [ ] [Laboratuvar sırası](ROADMAP.md) boyunca her görsel değişikliği aynı kadrajda karşılaştır. Gerçek cihaz ölçümlerini [performans kaydına](PERFORMANCE.md) ekle.
+
 ### Aşama 1 — Performans Optimizasyonu (Ölçüm Sonrası Onay Bekliyor)
 - [ ] **P0 — JS Heap artışı incelemesi:** Şehir geçişlerinde `usedJSHeapSize` artışının (`49 → 212 → 302 → 386 MB`) GC öncesi normal `snd-syn` / `town3` önbellek davranışı mı yoksa gerçek sızıntı mı olduğunu `gc()` zorlayarak ayır
 - [ ] **P0 — `site/art/faces/` boyutu (7,0 MB):** Özellikle 8 ana karakter portresinin (`4,48 MB`, ~471–630 KB/dosya) çözünürlük ve WebP sıkıştırmasını görsel kaliteyi koruyarak optimize et

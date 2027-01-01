@@ -21,7 +21,7 @@ const path = require('node:path');
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 412);
     await page.evaluate(() => {
       document.querySelectorAll('nav button')[1].click();
-      for (const [id, value] of Object.entries({width0:105, mood0:1, shadows:0, quality:0})) {
+      for (const [id, value] of Object.entries({full:1, motion0:2, width0:105, mood0:1, shadows:0, quality:0})) {
         const input = document.getElementById(id);
         input.value = value;
         input.dispatchEvent(new Event('input'));
@@ -30,6 +30,8 @@ const path = require('node:path');
     });
     await page.reload();
     await ready();
+    assert.equal(await page.inputValue('#full'), '1');
+    assert.equal(await page.inputValue('#motion0'), '2');
     assert.equal(await page.inputValue('#width0'), '105');
     assert.equal(await page.inputValue('#mood0'), '1');
     assert.equal(await page.inputValue('#quality'), '0');
@@ -37,10 +39,12 @@ const path = require('node:path');
     await page.setViewportSize({width:1100,height:690});
     // Both portrait views must survive switching scenes and retain distinct moods.
     await page.locator('nav button').nth(2).click();
+    await page.selectOption('#motion1', '0');
     await page.selectOption('#mood1', '2');
     await page.locator('nav button').nth(1).click();
     assert.equal(await page.inputValue('#mood0'), '1');
     await page.locator('nav button').nth(2).click();
+    assert.equal(await page.inputValue('#motion1'), '0');
     assert.equal(await page.inputValue('#mood1'), '2');
     await page.click('#tour');
     assert.match(await page.textContent('#tour'), /Durdur/);

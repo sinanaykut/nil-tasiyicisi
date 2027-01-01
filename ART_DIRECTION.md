@@ -35,6 +35,15 @@ Bu belge tüm 3B, 2B/SVG, arayüz ve mini oyun ekranlarının paylaşacağı ort
 
 ## Portre ve Yakın Çekim Standardı
 
+### Nil grafik laboratuvarı
+
+[İlk canlı deneme](https://sinanaykut.github.io/nil-tasiyicisi/lab/) (#40) için seçilen yön, okunaklı siluetler ve yakından görülebilen işçilik. Kumtaşı, keten, koyu mavi ve turkuazı ana yüzeylerde, altını kenar ve takılarda kullan. Tapınak ve yelkende ortak kanat motifi gibi küçük tekrarlarla sahneleri bağla.
+
+- Hapu’nun boncuklu saçları ve mavi giysisi, Paneb’in katlı başlığı ve sakalı uzaktan ayırt edilsin. Yakında göz kapakları, kaşlar ve dudaklar ifadeyi birlikte taşısın.
+- Boy çekiminde ayaklar sabit kalsın. Omuz, dirsek ve bilek hareketleri birbirini izlesin. Saç ve kumaş hareketi gövdeyi hafif gecikmeyle takip etsin. Yaka ve takılar cilde gömülmesin.
+- Geometriyi ve desenleri mümkün olduğunca kodla üret. Ortak parçaları yeniden kullan. Yeni bir model veya doku eklerken boyut ve kare süresi farkını ölç.
+- Aynı kamera ve ışıkla önceki sürümü karşılaştır. Portre, boy ve iskele görünümünü hem dikey telefonda hem masaüstünde incele. Seçilen ayarları JSON olarak sakla.
+
 - Yakın çekim karakterler kodla çizilen SVG (`CH40`, `src/chars40.txt` + `src/chars40.css`) ve gerektiğinde yüklenen portre görselleriyle (`site/art/faces/`) tek bir görüntü yolunu kullanır; çift görüntü (2B+3B üst üste) oluşturulmaz.
 - Şehir yürüyenleri ve kalabalık 3B (`src/chars33.txt` + `src/chars33.dat` ve `town29.txt`) olarak kalır.
 

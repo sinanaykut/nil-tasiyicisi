@@ -285,7 +285,11 @@ async function start(){
   const person=group(scene,i?.65:-.64,0,.8),skin=i?0x994e30:0xb36542;
   const hair=i?0x231721:0x211b25,dress=i?linen:0x195068,trim=i?red:blue;
   person.rotation.y=i?-.13:.21;
-  const head=group(person,0,1.54,0),eyes=[];
+  // The waist is the pivot. Keep the belt, skirt and feet in world space.
+  const waist=group(person,0,.94),upper=group(waist,0,-.94),arms=[];
+  const head=group(upper,0,1.54,0),eyes=[];
+  const roots=group(head,0,.09),locks=group(roots,0,-.09);
+  const hem=group(person,0,.94),cloth=group(hem,0,-.94);
   sculpt(head,skin,i);
   if(i){
    const wrap=group(head);
@@ -309,9 +313,9 @@ async function start(){
    if(!i){
     for(let j=0;j<7;j++){
      const a=1.01+j*.32,x=s*Math.sin(a),z=Math.cos(a);
-     cord(head,hair,.032,[x*.119,.091,z*.115],[x*.147,-.003,z*.146],[x*.172,-.211+.012*Math.cos(j*2),z*.17]);
-     oval(head,gold,x*.17,-.184+.009*Math.cos(j*2),z*.168,.035,.008,.035);
-     if(j<3)cord(head,0x392632,.004,[x*.14,.067,z*.141],[x*.179,-.03,z*.179],[x*.199,-.175,z*.196])
+     cord(locks,hair,.032,[x*.119,.091,z*.115],[x*.147,-.003,z*.146],[x*.172,-.211+.012*Math.cos(j*2),z*.17]);
+     oval(locks,gold,x*.17,-.184+.009*Math.cos(j*2),z*.168,.035,.008,.035);
+     if(j<3)cord(locks,0x392632,.004,[x*.14,.067,z*.141],[x*.179,-.03,z*.179],[x*.199,-.175,z*.196])
     }
    }
    oval(head,skin,.148*s,-.024,0,.028,.051,.028);
@@ -328,23 +332,31 @@ async function start(){
    brow.rotation.y=s*.4;
    cord(brow,hair,i?.008:.005,[-.038*s,0,-.004],[.007*s,.01,.002],[.042*s,0,-.009]);
    eyes.push({eye,brow,s});
-   oval(person,i?skin:dress,.219*s,1.065,0,.056,.164,.061).rotation.z=.14*s;
-   oval(person,skin,.24*s,.769,.022,.043,.16,.044);
-   oval(person,skin,.24*s,.61,.035,.04,.073,.043);
-   pillar(person,gold,.24*s,.69,.031,.048,.041);
+   const shoulder=group(upper,.201*s,1.18,0),elbow=group(shoulder,0,-.28,0);
+   const wrist=group(elbow,0,-.247,0);
+   const sleeve=i?skin:dress;
+   oval(shoulder,sleeve,0,-.035,0,.066,.092,.073);
+   pillar(shoulder,sleeve,0,-.15,0,.045,.26,1.37);
+   pillar(shoulder,gold,0,-.212,0,.054,.022);
+   oval(elbow,skin,0,0,0,.045,.049,.046);
+   pillar(elbow,skin,0,-.122,0,.031,.25,1.43);
+   pillar(elbow,gold,0,-.222,0,.039,.034);
+   oval(wrist,skin,0,-.05,0,.035,.075,.046);
+   oval(wrist,skin,-.024*s,-.04,.035,.017,.036,.017);
+   arms.push({shoulder,elbow,wrist,s});
    pillar(person,skin,.092*s,.268,0,.05,.47,1.35);
    oval(person,wood,.092*s,.036,.045,.063,.032,.13);
    oval(person,skin,.092*s,.063,.048,.058,.04,.117)
   }
   const mouth=lips(head,i);
-  pillar(person,skin,0,1.344,0,.088,.23);
-  form(person,i?skin:dress,[[.8,.166,.123],[.96,.15,.11],[1.17,.209,.14],[1.212,.24,.112],[1.25,.186,.103],[1.31,.086,.084]]);
-  form(person,dress,[[i?.46:.105,.236,.175],[.733,.197,.145],[.943,.162,.123]],.025);
-  pillar(person,trim,0,.937,0,.169,.085).scale.z=.13;
-  box(person,gold,0,.937,.132,.085,.069,.014);
+  pillar(upper,skin,0,1.344,0,.088,.23);
+  form(upper,i?skin:dress,[[.8,.166,.123],[.96,.15,.11],[1.17,.209,.14],[1.212,.24,.112],[1.25,.186,.103],[1.31,.086,.084]]);
+  form(cloth,dress,[[i?.46:.105,.236,.175],[.733,.197,.145],[.943,.155,.116]],.025);
+  pillar(person,trim,0,.937,0,.177,.085).scale.z=.14;
+  box(person,gold,0,.937,.144,.085,.069,.014);
   // Drape the collar over the shoulders and inlay alternating stone tiles.
   const bands=i?[gold,0x203b49,red,gold]:[gold,blue,gold,0x153f59,blue,gold];
-  const collar=group(person);
+  const collar=group(upper);
   bands.forEach((color,j)=>{
    const geo=new T.PlaneGeometry(1,1,96,4),v=geo.attributes.position,colors=[];
    for(let k=0;k<v.count;k++){
@@ -362,9 +374,9 @@ async function start(){
    band.material=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.38,metalness:.22})
   });
   const pendant=i?1.14:1.097;
-  oval(person,gold,0,pendant,.178,.029,.038,.011);
-  oval(person,i?red:blue,0,pendant,.188,.019,.026,.008);
-  return {person,head,eyes,mouth}
+  oval(upper,gold,0,pendant,.178,.029,.038,.011);
+  oval(upper,i?red:blue,0,pendant,.188,.019,.026,.008);
+  return {person,head,eyes,mouth,waist,arms,roots,hem}
  });
  const studio=new T.Scene(),back=document.createElement('canvas');
  back.width=back.height=384;
@@ -383,7 +395,7 @@ async function start(){
  for(let i=0;i<4600;i++){ctx.fillStyle=rand()>.5?'#94633225':'#ffffff88';ctx.fillRect(rand()*128,rand()*128,2,1)}
  const grain=new T.CanvasTexture(tex);grain.wrapS=grain.wrapT=T.RepeatWrapping;grain.repeat.set(5,5);
  const defaults={view:0,angle:16,zoom:100,light:85,palette:0,shadows:1,quality:1,texture:1,
- width0:100,width1:100,eyes0:100,eyes1:100,mood0:0,mood1:0};
+ full:0,motion0:1,motion1:1,width0:100,width1:100,eyes0:100,eyes1:100,mood0:0,mood1:0};
  const cfg={...defaults},key='nil.lab.v1';
  try{const old=JSON.parse(localStorage.getItem(key));for(let k in defaults)if(Number.isFinite(old?.[k]))cfg[k]=old[k]}catch{}
  const views=['İskele','Hapu','Paneb','Gemi','Tapınak'];
@@ -438,6 +450,9 @@ async function start(){
   }
   let i=cfg.view-1;
   if(i===0||i===1){
+   title('Karakter');
+   control('full','Kadraj',['Portre','Boy']);
+   control('motion'+i,'Hareket',['Sabit','Bekleme','Anlatma']);
    title('Yüz oranları');
    control('width'+i,'Yüz genişliği',80,120);control('eyes'+i,'Göz boyutu',75,125);
    control('mood'+i,'İfade',moods.map(m=>({neutral:'Sakin',happy:'Mutlu',angry:'Öfkeli',sad:'Üzgün',surprised:'Şaşkın',thinking:'Düşünceli',sly:'Kurnaz'})[m]))
@@ -462,13 +477,32 @@ async function start(){
   if(document.hidden||now-last<32)return;
   const t=now*.001;last=now;
   clock.value=t;ship.position.y=.035*Math.sin(t*1.7);ship.rotation.z=.018*Math.sin(t);
-  actors.forEach(({head,eyes},i)=>{
-   head.rotation.y=.075*Math.sin(t*.8+i);
-   head.rotation.x=.023*Math.cos(t+i);
-   const blink=Math.min(1,Math.abs((t+i*1.7)%4-2)*13);
+  actors.forEach(({head,eyes,waist,arms,roots,hem},i)=>{
+   const mode=cfg['motion'+i],phase=t*(i?1.52:1.74)+i*2;
+   const breath=mode?Math.sin(phase):0;
+   const gesture=mode===2?(.5-.5*Math.cos(phase))**2:0;
+   waist.rotation.y=.032*breath+(i?1:-1)*.105*gesture;
+   waist.rotation.x=.012*breath+.045*gesture;
+   waist.scale.y=1+.013*breath;
+   // A short phase lag lets the hair and loose fabric settle behind the torso.
+   roots.rotation.z=mode?.025*Math.sin(phase-.48):0;
+   roots.rotation.x=mode?-.018*Math.cos(t+i-.22):0;
+   hem.rotation.y=mode?.025*Math.sin(phase-.64)+(i?1:-1)*.036*gesture:0;
+   for(const {shoulder,elbow,wrist,s} of arms){
+    const lift=s===(i?-1:1)?gesture:gesture*.19;
+    shoulder.rotation.z=s*(.165+.019*breath+.24*lift);
+    shoulder.rotation.x=-.046-.029*breath-.43*lift;
+    elbow.rotation.x=-.18-.039*breath-1.13*lift;
+    wrist.rotation.z=-s*.22*lift;
+    wrist.rotation.y=s*lift*.68
+   }
+   head.rotation.y=mode?.075*Math.sin(t*.8+i):0;
+   head.rotation.x=mode?.023*Math.cos(t+i)+.046*gesture:0;
+   const blink=mode?Math.min(1,Math.abs((t+i*1.7)%4-2)*13):1;
    for(const {eye} of eyes)eye.scale.y=eye.scale.x*eye.userData.openness*(.06+.94*blink)
   });
   let [x,y,z,d,pitch]=shots[cfg.view],angle=cfg.angle*pi/180;
+  if(cfg.full&&actors[cfg.view-1]){y=.9;d=2.85;pitch=.04}
   if(tour!==null){
    const f=Math.min(1,(now-tour)/9000),u=f*f*(3-2*f);
    x=4.1-3.42*u;y=1.6-.24*u;z=4.2-4.2*u;d=9+9*u;pitch=.19+.12*u;angle=-.62+u*.90;
@@ -482,6 +516,11 @@ async function start(){
    if(actor.person.parent!==parent)parent.add(actor.person)
   }
   if(portrait){
+   const span=cfg.full?1.22:.55,shadow=keyLight.shadow.camera;
+   if(shadow.right!==span){
+    Object.assign(shadow,{left:-span,right:span,top:span,bottom:-span});
+    shadow.updateProjectionMatrix()
+   }
    keyLight.target.position.set(x,y,z);keyLight.position.set(x-4,y+5,z+5);
    keyLight.color.copy(sun.color);keyLight.intensity=sun.intensity*1.27
   }

@@ -12,3 +12,9 @@ Tek HTML dosyası Three.js ve kodla üretilen iki karakteri içerir. Güncel, We
 Hapu veya Paneb görünümünde yüz oranlarını ve ifadeyi değiştirin. Sahneyi sürükleyerek kamerayı döndürün. Kaydet düğmesi ayarları bu tarayıcıda saklar. Seçtiğiniz görünümü paylaşmak için JSON dosyasını indirin. Oyunun kayıtları değişmez.
 
 Derlemeden sonra Playwright ve Chromium kuruluysa `node tools/lab/check.cjs` ile kontrol edin. Sistem Chromium yolunu gerekirse CHROMIUM ortam değişkeninde belirtin.
+
+[Sanat ölçütleri](../../ART_DIRECTION.md) · [Geliştirme sırası](../../ROADMAP.md) · [Görevler](../../TASKS.md)
+
+## Karakter hareketini inceleme
+
+Hapu veya Paneb'i seçip **Kadraj** ayarını **Boy** yapın. **Sabit** ile duruşu, **Bekleme** ile nefes ve göz kırpmayı, **Anlatma** ile kol jestlerini izleyin. Kamerayı yana döndürerek dirsekleri ve kemeri kontrol edin. Kadraj iki karakter için ortaktır. Hareket ve ifade her karakter için ayrı kaydedilir.
