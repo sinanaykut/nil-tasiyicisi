@@ -27,7 +27,7 @@ Bu dosya aktif, bekleyen ve tamamlanmış görevleri tek yerde izler. Uzun vadel
 
 - [x] İlk bağımsız sahne, Hapu ve Paneb portreleri, beş kamera açısı ve ayar kaydı (#40).
 - [x] Boy kadrajı, eklemli kollar, bekleme ve konuşma jestleri için ilk prototip.
-- [ ] Omuzları ve dirsekleri farklı açılarda gözden geçir. Saç ve kumaş takibini, ardından yürüyüşü dene.
+- [ ] Saç ve kumaş hareketini gerçek cihazda gözden geçir. Yürüyüşte adım ve zemin temasını dene.
 - [ ] [Laboratuvar sırası](ROADMAP.md) boyunca her görsel değişikliği aynı kadrajda karşılaştır. Gerçek cihaz ölçümlerini [performans kaydına](PERFORMANCE.md) ekle.
 
 ### Aşama 1 — Performans Optimizasyonu (Ölçüm Sonrası Onay Bekliyor)
