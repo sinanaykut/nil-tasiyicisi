@@ -12,3 +12,5 @@ Tek HTML dosyası Three.js ve kodla üretilen iki karakteri içerir. Güncel, We
 Hapu veya Paneb görünümünde yüz oranlarını ve ifadeyi değiştirin. Sahneyi sürükleyerek kamerayı döndürün. Kaydet düğmesi ayarları bu tarayıcıda saklar. Seçtiğiniz görünümü paylaşmak için JSON dosyasını indirin. Oyunun kayıtları değişmez.
 
 Derlemeden sonra Playwright ve Chromium kuruluysa `node tools/lab/check.cjs` ile kontrol edin. Sistem Chromium yolunu gerekirse CHROMIUM ortam değişkeninde belirtin.
+
+[Sanat ölçütleri](../../ART_DIRECTION.md) · [Geliştirme sırası](../../ROADMAP.md) · [Görevler](../../TASKS.md)

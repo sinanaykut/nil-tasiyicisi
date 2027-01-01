@@ -34,6 +34,17 @@ Bu belge, Nil Kervancısı'nın öncelik sırasına göre geliştirme yol harita
 - **Kalite kapısı:** 2B–3B arası ani geçişler ve performans düşüşleri giderilecek.
 
 ## Aşama 3 — Genel Grafik ve Sanat Bütünlüğü
+
+### Grafik laboratuvarında geliştirme sırası
+
+Bu sıra, 3–6. aşamalardaki grafik çalışmalarının [laboratuvarda](tools/lab/README.md) nasıl deneneceğini gösterir. [Görsel ölçütler](ART_DIRECTION.md) ve [güncel görevler](TASKS.md) birlikte izlenir.
+
+1. **Karakterler.** Hapu ve Paneb ile yüz, saç, anatomi, kumaş kıvrımları ve hareketleri önden ve yandan sınayalım. Önce bekleme ve konuşma, ardından yürüyüş.
+2. **Şehirler.** Sekiz şehrin mevcut kimliklerini mimari, tezgâhlar ve yüklerle ayıralım. İnsanlar ve hayvanlar birbirinin içinden geçmeden dolaşsın.
+3. **Doğa.** Nil üzerinde yansıma, rüzgârla uyumlu yelken ve palmiye hareketi, gün batımı ve gece ışığı deneyelim.
+4. **Geçişler.** Limana yaklaşma, kervan yolculuğu ve şehir girişleri için kısa, atlanabilir kamera hareketleri hazırlayalım.
+5. **Performans.** Her adımda dosya boyutunu ve kare sürelerini kaydedelim. Galaxy S26 ve M1 MacBook ölçümlerine göre çözünürlük, gölge ve kalabalık ayrıntısını otomatik ayarlayalım. Elle seçim korunsun.
+6. **Ana oyuna aktarım.** Beğenilen görünümleri ekran ekran taşıyalım. Her aktarımda eski kayıtları, çevrimdışı açılışı, ilk karede çift portre oluşmadığını ve önceki görünüme dönüşü sınayalım.
 - **Öncelik:** Çok yüksek
 - Ortak renk paleti, ışıklandırma, gölge sistemi, materyal tasarımı, ölçek standardı, animasyon ilkeleri, tutarlı ikon/arayüz dili ve prosedürel doku üretimi.
 - Her görsel değişikliğin dosya boyutu ve performansa etkisi düzenli ölçülecek.
