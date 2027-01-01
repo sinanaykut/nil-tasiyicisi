@@ -1,4 +1,9 @@
 'use strict';
+// The existing game worker caches every navigation under index.html. Refresh
+// that entry with the game after a controlled visit to the Pages trial.
+if(navigator.serviceWorker?.controller && location.pathname.includes('/lab/')){
+ window.addEventListener('load',()=>fetch('../index.html').catch(()=>{}),{once:true});
+}
 const $=s=>document.querySelector(s), T=THREE, pi=Math.PI;
 async function start(){
  const canvas=$('canvas'), r=new T.WebGLRenderer({canvas,antialias:true});
