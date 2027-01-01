@@ -63,6 +63,11 @@ def smax(a, b, k): return -smin(-a, -b, k)
 
 # ---------------------------------------------------------------- the head as a distance field (eye level z=0, face -Y)
 def head_params(L, mood):
+    # Additional cells used by CH3D's 4 x 3 dialogue sheets.
+    if mood.startswith('talk_'):
+        m = head_params(L, mood[5:])
+        m.update(open=0.95 if mood == 'talk_angry' else 0.45, teeth=0, oround=0.45 if mood == 'talk_surprised' else 0)
+        return m
     m = dict(teeth=0, smile=L.get('smile', 0.0) * 0.6, open=0.0, oround=0.0, browL=0.0, browR=0.0, browIn=0.0, lidU=0.0, lidL=0.0, gaze=(0.0, 0.0), smirk=0.0, cheek=0.0, purse=0.0)
     if L.get('calm'): m['lidU'] = 0.25
     for k_, v_ in (L.get('rest') or {}).items(): m[k_] = v_
@@ -72,6 +77,9 @@ def head_params(L, mood):
     if mood == 'sly': m.update(smirk=1.0, smile=0.15, lidU=0.45, browR=0.6, browL=-0.2, gaze=(0.35, 0.0))
     if mood == 'surprised': m.update(oround=1.0, browL=1.0, browR=1.0, lidU=-0.6, smile=0.0)
     if mood == 'thinking': m.update(purse=1.0, browR=0.55, browL=-0.15, gaze=(0.35, 0.4), smile=0.0)
+    if mood == 'laugh': m.update(smile=1.2, open=1.1, cheek=1, lidU=0.8, lidL=1.0, teeth=1, browL=0.6, browR=0.6)
+    if mood == 'blink': m.update(lidU=1.15, lidL=1.6)
+    if mood == 'talk': m.update(open=0.65, smile=0.05)
     if mood == 'sad': m.update(smile=-0.5, browIn=-0.8, lidU=0.3)
     return m
 
