@@ -2,18 +2,19 @@
 const $=s=>document.querySelector(s), T=THREE, pi=Math.PI;
 async function start(){
  const canvas=$('canvas'), r=new T.WebGLRenderer({canvas,antialias:true});
+ r.outputEncoding=T.sRGBEncoding;
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(40,1,.035,110);
  const hemi=new T.HemisphereLight(0xfff4dd,0xb8836d,.83),sun=new T.DirectionalLight(0xffe4b7,1);
- scene.add(hemi,sun);scene.fog=new T.FogExp2(0xf5c691,.031);
- sun.position.set(-6,10,5);sun.castShadow=true;
+ scene.add(hemi,sun);scene.fog=new T.FogExp2(0xf5c691,.021);
+ sun.position.set(-9,7,4);sun.castShadow=true;
  Object.assign(sun.shadow.camera,{left:-11,right:11,top:10,bottom:-10,near:.1,far:35});
  sun.shadow.mapSize.set(1024,1024);sun.shadow.normalBias=.025;
  r.shadowMap.type=T.PCFSoftShadowMap;
  const group=(parent,x=0,y=0,z=0)=>{let g=new T.Group();parent.add(g);g.position.set(x,y,z);return g};
- const detail=group(scene),cube=new T.BoxGeometry(),sphere=new T.SphereGeometry(1,16,12);
+ const detail=group(scene),cube=new T.BoxGeometry(),sphere=new T.SphereGeometry(1,14,10);
  const mats=new Map(),cylinders=new Map();
  function mesh(g,geo,c,x,y,z,a=1,b=1,d=1){
-  if(!mats.has(c))mats.set(c,new T.MeshStandardMaterial({color:c,roughness:.86,side:T.DoubleSide}));
+  if(!mats.has(c))mats.set(c,new T.MeshStandardMaterial({color:new T.Color(c).convertSRGBToLinear(),roughness:.86,side:T.DoubleSide}));
   const m=new T.Mesh(geo,mats.get(c));m.position.set(x,y,z);m.scale.set(a,b,d);m.castShadow=m.receiveShadow=true;g.add(m);return m
  }
  const box=(g,...args)=>mesh(g,cube,...args),oval=(g,...args)=>mesh(g,sphere,...args);
@@ -21,13 +22,25 @@ async function start(){
   if(!cylinders.has(t))cylinders.set(t,new T.CylinderGeometry(t,1,1,18));
   return mesh(g,cylinders.get(t),c,x,y,z,w,h,w)
  }
- const sand=0xe8b872,stone=0xe9be84,red=0xa93822,blue=0x126873,gold=0xffb43a,wood=0x74391f,linen=0xffedae;
+ const sand=0xd6a263,stone=0xd8a873,red=0xa93822,blue=0x126873,gold=0xe6a63e,wood=0x74391f,linen=0xf4dfba;
  let seed=128;
  function rand(){seed=seed*16807%2147483647;return seed/2147483647}
  box(scene,sand,0,-.42,-9,60,.84,21);
  for(let i=0;i<13;i++)oval(scene,0xca8146,rand()*46-23,0,-17-rand()*6,6,1+rand()*4,5);
  for(let i=-12;i<=12;i++)box(detail,stone,i,-.23,1.5,.98,.55,.48);
  // Raised pylon gateway with a painted cornice.
+ // A repeated wing motif ties the painted lintel to the sail.
+ function wings(parent,y,z,scale){
+  const g=group(parent,0,y,z);g.scale.setScalar(scale);
+  oval(g,red,0,0,.035,.21,.21,.045);
+  for(let sign of [-1,1]){
+   for(let j=0;j<10;j++){
+    const x=.22+j*.079;
+    oval(g,j%2?blue:0x22475a,sign*x,.14*x,.01,.053,.16-.082*x,.017).rotation.z=-sign*.48
+   }
+   cord(g,gold,.026,[sign*.15,.14,.045],[sign*.53,.21,.045],[sign*.99,.23,.045])
+  }
+ }
  const temple=group(scene,2,0,-6);
  for(const sign of [-1,1]){
   const x=sign*2.12;
@@ -37,6 +50,12 @@ async function start(){
   for(let j=0;j<3;j++){
    const u=sign*(1.32+j*1.15);
    pillar(temple,stone,u,1.53,2.1,.3,3,.8);
+   pillar(temple,stone,u,.123,2.1,.408,.246,.85);
+   for(let y of [.34,.46,2.44,2.55])pillar(temple,y===.46?red:blue,u,y,2.1,y<1?.31:.26,.056);
+   for(let k=0;k<7;k++){
+    const a=(k-3)*.41;
+    oval(temple,blue,u+.284*Math.sin(a),.72,2.1+.284*Math.cos(a),.036,.21,.036)
+   }
    pillar(temple,blue,u,2.93,2.1,.25,.46,1.6);
    for(let y of [.24,2.64,3.16])pillar(temple,gold,u,y,2.1,.34,.1)
   }
@@ -44,15 +63,34 @@ async function start(){
  box(temple,wood,0,1.7,0,1.5,3.4,.4);
  box(temple,stone,0,3.43,2.1,8.6,.45,1.1);
  box(temple,blue,0,3.45,2.66,8.6,.19,.03);
- oval(temple,gold,0,3.45,2.72,.32,.32,.065);
+ wings(temple,3.41,2.71,1.5);
+ for(const side of [-1,1]){
+  for(let j=0;j<5;j++){
+   const x=side*(1.06+.52*j);
+   box(temple,blue,x,4.05,1.299,.035,.88,.035).rotation.x=-.065;
+   for(let k=0;k<3;k++){
+    const y=3.8+.26*k,z=1.56-y*.065;
+    box(temple,wood,x+.22,y,z,.26,.022,.03);
+    oval(temple,k===1?blue:red,x+.22,y+.094,z,.095,.055,.022);
+    box(temple,gold,x+.22,y+.094,z+.019,.032,.174,.013)
+   }
+  }
+ }
+ for(let j=0;j<3;j++)box(temple,stone,0,.045+j*.09,1.71-j*.36,1.91,.09,1.55);
  const market=group(scene,-3.5,0,-2);
  box(market,0xc27c45,0,1.36,-1,4.8,2.72,2.2);
  box(market,stone,0,2.75,-1,5,.22,2.5);
  for(let x of [-1.9,0,1.9])pillar(market,wood,x,1.15,1.3,.057,2.3);
  for(let i=0;i<13;i++){
   const x=(i-6)*.37,c=i%2?linen:red;
-  box(market,c,x,2.43,.62,.37,.065,1.95).rotation.x=.27;
-  box(market,c,x,2.06,1.55,.37,.26,.07)
+  const cloth=new T.PlaneGeometry(.37,1,6,16),v=cloth.attributes.position;
+  for(let j=0;j<v.count;j++){
+   const t=.5-v.getY(j),fold=Math.cos(v.getX(j)*17);
+   v.setY(j,2.69-.55*t-.155*Math.sin(pi*t)+.022*fold);
+   v.setZ(j,-.31+t*1.86)
+  }
+  cloth.computeVertexNormals();mesh(market,cloth,c,x,0,0);
+  oval(market,c,x,2.05,1.55,.197,.164,.037)
  }
  box(market,wood,0,.36,.96,4,.72,.74);
  for(let i=0;i<5;i++){
@@ -60,16 +98,22 @@ async function start(){
   pillar(market,0xbc7741,x,.82,1,.26,.22,1.34);
   for(let j=0;j<9;j++)oval(detail,[gold,red,0x82953d][i%3],x-3.5+rand()*.42-.21,.96+rand()*.09,-1+rand()*.32-.16,.087,.09,.087)
  }
- for(const [x,z,h] of [[-6,0,4.8],[-2,-4,5],[5,-1,4.1],[6,-2,5.3],[-8,-5,5]]){
+ for(const [x,z,h] of [[-6,0,4.8],[-2,-4,5],[7,-1,4.1],[8,-2,5.3],[-8,-5,5]]){
   pillar(scene,wood,x,h/2,z,.19,h,.56);
   for(let i=0;i<13;i++){
    const frond=group(scene,x,h,z);frond.rotation.y=i*2.4;
-   const leaf=oval(frond,i%2?0x417239:0x719144,.88,0,0,1.16,.085,.23);
-   leaf.rotation.z=rand()*.9-.55
+   const leaf=new T.PlaneGeometry(1,1,18,2),v=leaf.attributes.position;
+   const rise=.37+rand()*.92,len=1.42+rand()*.81;
+   for(let j=0;j<v.count;j++){
+    const u=v.getX(j)+.5,b=v.getY(j);
+    v.setXYZ(j,len*u,2*rise*u-1.93*u*u-.18*Math.abs(b),b*Math.sin(pi*u)*(.42+.18*(j%2)))
+   }
+   leaf.computeVertexNormals();mesh(frond,leaf,i%2?0x346341:0x78924c,0,0,0)
   }
  }
  // Pack donkey facing the quay.
- const donkey=group(scene,2.5,0,.25),coat=0x896753;
+ const donkey=group(scene,-3.48,0,.55),coat=0x896753;
+ donkey.rotation.y=pi-.22;
  oval(donkey,coat,0,.91,0,.78,.38,.31);
  for(let x of [-.48,.48])for(let z of [-.17,.17]){
   pillar(donkey,coat,x,.42,z,.08,.82,1.22);
@@ -90,18 +134,34 @@ async function start(){
  const clock={value:0};
  water.material.onBeforeCompile=shader=>{
   shader.uniforms.time=clock;
-  shader.vertexShader='uniform float time; varying float wave;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+  shader.vertexShader='uniform float time; varying vec2 river;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
    vec3 transformed=position;
-   wave=sin(position.x*2.+position.y*4.+time)*.45+sin(position.y*8.-time*1.3)*.55;
+   river=position.xy; float wave=sin(position.x*2.+position.y*4.+time)*.45+sin(position.y*8.-time*1.3)*.55;
    transformed.z+=wave*.048;`);
-  shader.fragmentShader='varying float wave;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
-   diffuseColor.rgb += vec3(.24,.28,.24)*smoothstep(.57,1.,wave)+wave*.07;`)
+  shader.fragmentShader='uniform float time; varying vec2 river;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+   float a=river.y*44.+sin(river.x*3.+time)*2.+time;
+   float b=sin(a*.37+river.x*2.)+sin(a*.77-time*2.)*.55+sin(a*1.7)*.27;
+   diffuseColor.rgb *= .87+.19*b;
+   diffuseColor.rgb += vec3(.78,.65,.41)*smoothstep(1.31,1.8,b);
+   diffuseColor.rgb *= .55+.45*smoothstep(0.,2.,17.3-river.y);`)
  };
  const ship=group(scene,4.1,0,4.2);
- for(let i=-12;i<=12;i++){
-  const u=i/12;
-  box(ship,wood,i*.22,.09+u**4*.57,0,.235,.52,1.42-u*u*1.23);
-  box(ship,gold,i*.22,.34+u**4*.57,0,.235,.065,1.46-u*u*1.23)
+ // Continuous curved strakes, with a narrow painted rail.
+ function plank(y0,y1,w0,w1,c){
+  const geo=new T.PlaneGeometry(1,1,48,1),v=geo.attributes.position;
+  for(let j=0;j<v.count;j++){
+   const u=v.getX(j)*2,f=v.getY(j)>.0;
+   v.setXYZ(j,u*2.85,(f?y1:y0)+u**4*.69,(f?w1:w0)*(1-u*u))
+  }
+  geo.computeVertexNormals();mesh(ship,geo,c,0,0,0)
+ }
+ plank(.315,.315,-.71,.71,0xca8b54);
+ for(let side of [-1,1]){
+  for(let j=0;j<5;j++)plank(-.3+j*.112,-.188+j*.112,side*(.41+j*.06),side*(.47+j*.06),j%2?wood:0x90472b);
+  plank(.26,.34,side*.71,side*.73,blue);
+  plank(.34,.39,side*.73,side*.74,gold);
+  cord(ship,wood,.015,[side*2.66,.9,0],[side*1.72,1.77,-.07],[0,3.59,0]);
+  cord(ship,wood,.014,[side*2.32,.7,0],[side*1.65,2.1,.04],[side*1.57,3.36,0])
  }
  pillar(ship,wood,0,1.95,0,.054,3.4);
  for(let y of [1.22,3.36])box(ship,wood,0,y,0,3.3,.066,.07);
@@ -109,33 +169,132 @@ async function start(){
  for(let i=0;i<verts.count;i++)verts.setZ(i,.39*Math.cos(verts.getY(i)*1.49));
  sail.computeVertexNormals();
  mesh(ship,sail,linen,0,2.28,0);
- oval(ship,red,0,2.28,.4,.38,.38,.04);
- for(let x of [-1.8,1.8])pillar(ship,0x994d31,x,.66,0,.2,.5,.67);
- if(!await CH33.load())throw Error('Karakterler yüklenemedi. Güncel Chrome veya Safari kullan.');
- const rig=CH33._dbg,bi=CH33.kit.bi;
- const actors=['hapu','paneb'].map((key,i)=>{
-  const g=rig.instance(key),s=g.userData.c33;
-  g.position.set(i?.65:-.64,0,.8);g.rotation.y=i?-.32:.32;
-  scene.add(g);s.mesh.castShadow=true;
-  return {s,head:s.bones[bi.head].scale.x}
+ wings(ship,2.32,.392,1.18);
+ for(let y of [1.35,3.2]){
+  box(ship,red,0,y,.105,2.88,.073,.022);
+  box(ship,gold,0,y+.064,.105+(y<2?.037:-.037),2.88,.028,.023)
+ }
+ for(let x of [-1.8,1.8]){
+  const jar=group(ship,x,.41,0);
+  form(jar,0xad5534,[[0,.11,.11],[.28,.19,.19],[.41,.15,.15],[.47,.077,.077],[.55,.077,.077]]);
+  pillar(jar,wood,0,.55,0,.091,.034);
+  pillar(jar,gold,0,.31,0,.186,.034)
+ }
+ // Combine repeated pieces in their parent's coordinates before adding animated faces.
+ function batch(parent){
+  parent.updateWorldMatrix(true,true);
+  const inv=parent.matrixWorld.clone().invert(),sets=new Map();
+  parent.traverse(m=>{
+   if(!m.isMesh)return;
+   const id=m.geometry.id+'-'+m.material.id;
+   if(!sets.has(id))sets.set(id,[]);
+   sets.get(id).push(m)
+  });
+  for(const list of sets.values()){
+   if(list.length<3)continue;
+   const first=list[0],draw=new T.InstancedMesh(first.geometry,first.material,list.length);
+   draw.castShadow=draw.receiveShadow=true;
+   list.forEach((m,j)=>{
+    draw.setMatrixAt(j,new T.Matrix4().multiplyMatrices(inv,m.matrixWorld));
+    m.parent.remove(m)
+   });
+   parent.add(draw)
+  }
+ }
+ for(const part of [temple,market,ship,donkey,detail])batch(part);
+ // Horizontal sections [height, half-width, depth, forward offset].
+ function form(parent,color,rows,pleats=0){
+  const n=pleats?80:40,pos=[],idx=[];
+  rows.forEach(([y,w,d,z=0],j)=>{
+   for(let i=0;i<n;i++){
+    const a=2*pi*i/n,k=1+pleats*Math.cos(16*a+j*.2);
+    pos.push(w*Math.sin(a)*k,y,z+d*Math.cos(a)*k);
+    const b=j*n+i,c=j*n+(i+1)%n;
+    if(j)idx.push(b-n,c-n,b,b,c-n,c)
+   }
+  });
+  const geo=new T.BufferGeometry();
+  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setIndex(idx);geo.computeVertexNormals();
+  return mesh(parent,geo,color,0,0,0)
+ }
+ function cord(parent,color,r,...points){
+  const path=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)));
+  return mesh(parent,new T.TubeGeometry(path,16,r,6,false),color,0,0,0)
+ }
+ const moods=['neutral','happy','angry','sad','surprised','thinking','sly'];
+ const actors=[0,1].map(i=>{
+  const person=group(scene,i?.65:-.64,0,.8),skin=i?0x994e30:0xb36542;
+  const hair=i?0x231721:0x211b25,dress=i?linen:0x195068,trim=i?red:blue;
+  person.rotation.y=i?-.13:.21;
+  const head=group(person,0,1.54,0),eyes=[];
+  const w=i?1.06:.98;
+  form(head,skin,[[-.182,0,0,.058],[-.172,.066,.071,.052],[-.128,.113*w,.121,.02],
+   [-.065,.139*w,.147,.005],[.002,.151*w,.151],[.066,.151,.151],[.148,.125,.119],[.192,0,0]]);
+  form(head,skin,[[-.066,.018,.018,.152],[-.052,.026,.025,.163],[-.035,.019,.023,.16],[.039,.012,.012,.14]]);
+  form(head,hair,[[.076,.158,.161],[.112,.156,.155],[.166,.131,.13],[.201,.086,.087],[.214,0,0]],i?0:.012);
+  form(head,trim,[[.064,.16,.164],[.096,.16,.165]]);
+  form(head,gold,[[.09,.161,.166],[.099,.161,.166]]);
+  oval(head,gold,0,.08,.166,.023,.03,.009);
+  oval(head,blue,0,.08,.174,.013,.019,.005);
+  for(const s of [-1,1]){
+   if(!i){
+    for(let j=0;j<7;j++){
+     const a=1.01+j*.32,x=s*Math.sin(a),z=Math.cos(a);
+     cord(head,hair,.032,[x*.119,.091,z*.115],[x*.147,-.003,z*.146],[x*.172,-.215,z*.17]);
+     oval(head,gold,x*.17,-.19,z*.168,.036,.009,.036)
+    }
+   }
+   oval(head,skin,.148*s,-.024,0,.028,.051,.028);
+   oval(head,gold,.168*s,-.081,.023,.013,.031,.014);
+   const eye=group(head,.065*s,.001,.139);
+   eye.rotation.y=s*.39;
+   oval(eye,0x301921,0,0,0,.043,.019,.009);
+   oval(eye,0xffeac6,0,-.002,.002,.036,.015,.009);
+   oval(eye,hair,-s*.003,0,.011,.014,.015,.005);
+   oval(eye,0xfff9db,-.007,.005,.016,.0035,.0035,.002);
+   cord(eye,hair,.003,[0,.016,.005],[.034*s,.008,.001],[.059*s,.014,-.01]);
+   const brow=group(head,.064*s,.033,.141);
+   brow.rotation.y=s*.4;
+   cord(brow,hair,.007,[-.038*s,0,-.004],[.007*s,.01,.002],[.042*s,0,-.009]);
+   eyes.push({eye,brow,s});
+   oval(person,i?skin:dress,.219*s,1.065,0,.056,.164,.061).rotation.z=.14*s;
+   oval(person,skin,.24*s,.769,.022,.043,.16,.044);
+   oval(person,skin,.24*s,.61,.035,.04,.073,.043);
+   pillar(person,gold,.24*s,.69,.031,.048,.041);
+   pillar(person,skin,.092*s,.268,0,.05,.47,1.35);
+   oval(person,wood,.092*s,.036,.045,.063,.032,.13);
+   oval(person,skin,.092*s,.063,.048,.058,.04,.117)
+  }
+  const mouth=group(head,0,-.102,.147);
+  oval(mouth,0x712f29,0,0,0,.042,.009,.007);
+  oval(mouth,0x401c21,0,.002,.005,.041,.003,.005);
+  pillar(person,skin,0,1.344,0,.088,.23);
+  form(person,i?skin:dress,[[.8,.166,.123],[.96,.15,.11],[1.17,.209,.14],[1.212,.25,.121],[1.25,.209,.113],[1.31,.086,.084]]);
+  form(person,dress,[[i?.46:.105,.236,.175],[.733,.197,.145],[.943,.162,.123]],.025);
+  pillar(person,trim,0,.937,0,.169,.085).scale.z=.13;
+  box(person,gold,0,.937,.132,.085,.069,.014);
+  for(const [j,c] of [gold,blue,gold,red,gold].entries()){
+   const k=j*.023;
+   cord(person,c,.011,[-.095-k,1.292-k*.48,.105],[-.078-k,1.269-k,.144],[0,1.246-k,.159],[.078+k,1.269-k,.144],[.095+k,1.292-k*.48,.105])
+  }
+  return {head,eyes,mouth}
  });
  const tex=document.createElement('canvas');tex.width=tex.height=128;
  const ctx=tex.getContext('2d');ctx.fillStyle='#eee4cd';ctx.fillRect(0,0,128,128);
- for(let i=0;i<4600;i++){ctx.fillStyle=rand()>.5?'#94633255':'#ffffff88';ctx.fillRect(rand()*128,rand()*128,2,1)}
- const grain=new T.CanvasTexture(tex);grain.wrapS=grain.wrapT=T.RepeatWrapping;grain.repeat.set(3,3);
+ for(let i=0;i<4600;i++){ctx.fillStyle=rand()>.5?'#94633225':'#ffffff88';ctx.fillRect(rand()*128,rand()*128,2,1)}
+ const grain=new T.CanvasTexture(tex);grain.wrapS=grain.wrapT=T.RepeatWrapping;grain.repeat.set(5,5);
  const defaults={view:0,angle:16,zoom:100,light:85,palette:0,shadows:1,quality:1,texture:1,
  width0:100,width1:100,eyes0:100,eyes1:100,mood0:0,mood1:0};
  const cfg={...defaults},key='nil.lab.v1';
  try{const old=JSON.parse(localStorage.getItem(key));for(let k in defaults)if(Number.isFinite(old?.[k]))cfg[k]=old[k]}catch{}
- const views=['İskele','Hapu','Paneb','Gemi','Tapınak'],moods=Object.keys(rig.MOODS);
+ const views=['İskele','Hapu','Paneb','Gemi','Tapınak'];
  let tour=null;
  function stop(){tour=null;$('#tour').textContent='▶ Kamera turu'}
  function apply(){
-  sun.intensity=cfg.light/85;
-  const [sky,light,tint]=[[0x95cddd,0xffedcc,0x158790],[0xf2b378,0xff9159,0x426f80],[0x455679,0x91afef,0x204662]][cfg.palette];
-  scene.background=new T.Color(sky);scene.fog.color.set(sky);sun.color.set(light);
-  hemi.intensity=cfg.palette===2?.44:.88;water.material.color.set(tint);
-  rig.townMats().U.uLit.value.set(light).multiplyScalar(cfg.light/85);
+  sun.intensity=cfg.light/94;
+  const [sky,light,tint]=[[0x99c7d0,0xffedcc,0x146578],[0xf2b378,0xff9159,0x426f80],[0x455679,0x91afef,0x204662]][cfg.palette];
+  scene.background=new T.Color(sky);scene.fog.color.set(cfg.palette===0?0xffd4a1:sky);sun.color.set(light);
+  hemi.intensity=cfg.palette===2?.31:.66;water.material.color.set(tint).convertSRGBToLinear();
   detail.visible=!!cfg.quality;
   for(let c of [stone,sand,wood,linen]){
    const m=mats.get(c),map=cfg.texture?grain:null;
@@ -143,10 +302,16 @@ async function start(){
   }
   r.shadowMap.enabled=!!cfg.shadows;
   if(r.shadowMap.enabled)r.shadowMap.needsUpdate=true;
-  actors.forEach(({s,head},i)=>{
-   s.bones[bi.head].scale.x=head*cfg['width'+i]/100;
-   for(let j of [bi.eyeL,bi.eyeR])s.bones[j].scale.setScalar(cfg['eyes'+i]/100);
-   s.face.mood=moods[cfg['mood'+i]]
+  actors.forEach(({head,eyes,mouth},i)=>{
+   head.scale.x=cfg['width'+i]/100;
+   const mood=cfg['mood'+i];
+   mouth.scale.y=[1,1.65,.65,.88,2.4,.8,1][mood];
+   mouth.rotation.z=[0,.07,0,-.12,0,.13,.23][mood];
+   for(const {eye,brow,s} of eyes){
+    eye.scale.setScalar(cfg['eyes'+i]/100);
+    brow.position.y=[.033,.04,.026,.035,.048,.035+s*.009,.033-s*.008][mood];
+    brow.rotation.z=s*[0,.05,.32,-.29,0,.07,.19][mood]
+   }
   });
   resize()
  }
@@ -191,21 +356,26 @@ async function start(){
  canvas.onlostpointercapture=()=>drag=null;
  canvas.onpointermove=e=>{if(drag==null)return;cfg.angle=Math.round(T.MathUtils.clamp(cfg.angle+(drag-e.clientX)*.42,-75,75));drag=e.clientX;$('#angle').value=cfg.angle;$('#angle').previousSibling.querySelector('output').textContent=cfg.angle};
  panel();apply();
- const shots=[[0,1,0,16,.38],[-.64,1.48,.8,1.08,.07],[.65,1.46,.8,1.08,.07],[4.1,1.6,4.2,8,.19],[2,2,-5,12,.25]];
+ const shots=[[.68,1.36,0,18,.31],[-.64,1.485,.8,1.01,.07],[.65,1.485,.8,1.01,.07],[4.1,1.6,4.2,9,.19],[2,2,-5,12,.25]];
  let last=0,count=0,since=0;
  function frame(now){
   requestAnimationFrame(frame);
   if(document.hidden||now-last<32)return;
   const t=now*.001,dt=Math.min(.08,(now-last)*.001);last=now;
   clock.value=t;ship.position.y=.035*Math.sin(t*1.7);ship.rotation.z=.018*Math.sin(t);
-  for(const {s} of actors){rig.pose(s,dt);rig.face(s,dt,t)}
+  actors.forEach(({head,eyes},i)=>{
+   head.rotation.y=.075*Math.sin(t*.8+i);
+   head.rotation.x=.023*Math.cos(t+i);
+   const blink=Math.min(1,Math.abs((t+i*1.7)%4-2)*13);
+   for(const {eye} of eyes)eye.scale.y=eye.scale.x*(.06+.94*blink)
+  });
   let [x,y,z,d,pitch]=shots[cfg.view],angle=cfg.angle*pi/180;
   if(tour!==null){
    const f=Math.min(1,(now-tour)/9000),u=f*f*(3-2*f);
-   x=4.1*(1-u);y=1.6-.6*u;z=4.2-4.2*u;d=8+8*u;pitch=.17+.21*u;angle=-.62+u*.97;
-   if(f>=1){stop();cfg.view=0;cfg.angle=20;panel()}
+   x=4.1-3.42*u;y=1.6-.24*u;z=4.2-4.2*u;d=9+9*u;pitch=.19+.12*u;angle=-.62+u*.90;
+   if(f>=1){stop();cfg.view=0;cfg.angle=16;panel()}
   }
-  d*=Math.max(1,.96/cam.aspect)*100/cfg.zoom;
+  d*=Math.max(1,(cfg.view===0||tour!==null?1.12:1)/cam.aspect)*100/cfg.zoom;
   cam.position.set(x+d*Math.sin(angle),y+pitch*d,z+d*Math.cos(angle));cam.lookAt(x,y,z);
   r.render(scene,cam);count++;
   if(now-since>700){$('#readout').textContent=Math.round(count*1000/(now-since))+' FPS · '+r.info.render.triangles.toLocaleString('tr-TR')+' üçgen';count=0;since=now}

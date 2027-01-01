@@ -7,7 +7,7 @@ python3 tools/lab/build.py
 open dist/lab/index.html
 ```
 
-Tek HTML dosyası Three.js ile oyundaki karakter verilerini içerir. Güncel, WebGL destekli bir tarayıcı kullanın. Dosya erişimi engelleniyorsa `python3 -m http.server 3214 --bind 127.0.0.1 --directory dist/lab` ile başlatıp http://127.0.0.1:3214/ adresini açın.
+Tek HTML dosyası Three.js ve kodla üretilen iki karakteri içerir. Güncel, WebGL destekli bir tarayıcı kullanın. Dosya erişimi engelleniyorsa `python3 -m http.server 3214 --bind 127.0.0.1 --directory dist/lab` ile başlatıp http://127.0.0.1:3214/ adresini açın.
 
 Hapu veya Paneb görünümünde yüz oranlarını ve ifadeyi değiştirin. Sahneyi sürükleyerek kamerayı döndürün. Kaydet düğmesi ayarları bu tarayıcıda saklar. Seçtiğiniz görünümü paylaşmak için JSON dosyasını indirin. Oyunun kayıtları değişmez.
 
