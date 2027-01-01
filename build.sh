@@ -14,5 +14,9 @@ shutil.copy('dist/site/index.html', 'dist/nil-kervancisi.html')
 PY
 for f in site/*; do :; done
 cp site/three.min.js dist/three.min.js
-(cd dist/site && rm -f ../nil-kervancisi-site.zip && zip -qr ../nil-kervancisi-site.zip .)
+(cd dist/site && rm -f ../nil-kervancisi-site.zip && zip -qr ../nil-kervancisi-site.zip . -x "lab/*")
 ls -la dist
+# Pages-only graphics trial, kept out of the standalone game and release ZIP.
+python3 tools/lab/build.py
+mkdir -p dist/site/lab
+cp dist/lab/index.html dist/site/lab/
