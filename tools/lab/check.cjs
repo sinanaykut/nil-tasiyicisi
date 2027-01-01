@@ -35,6 +35,13 @@ const path = require('node:path');
     assert.equal(await page.inputValue('#quality'), '0');
     assert.equal(await page.inputValue('#shadows'), '0');
     await page.setViewportSize({width:1100,height:690});
+    // Both portrait views must survive switching scenes and retain distinct moods.
+    await page.locator('nav button').nth(2).click();
+    await page.selectOption('#mood1', '2');
+    await page.locator('nav button').nth(1).click();
+    assert.equal(await page.inputValue('#mood0'), '1');
+    await page.locator('nav button').nth(2).click();
+    assert.equal(await page.inputValue('#mood1'), '2');
     await page.click('#tour');
     assert.match(await page.textContent('#tour'), /Durdur/);
     await page.click('#reset');
