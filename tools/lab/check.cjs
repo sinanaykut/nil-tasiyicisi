@@ -1,5 +1,6 @@
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
+require('./check-gait.cjs');
 const path = require('node:path');
 
 (async () => {
@@ -39,6 +40,10 @@ const path = require('node:path');
     await page.setViewportSize({width:1100,height:690});
     // Both portrait views must survive switching scenes and retain distinct moods.
     await page.locator('nav button').nth(2).click();
+    await page.selectOption('#full', '0');
+    await page.selectOption('#motion1', '3');
+    assert.equal(await page.inputValue('#full'), '1');
+    await page.waitForFunction(() => document.querySelector('#motion1').value === '3');
     await page.selectOption('#motion1', '0');
     await page.selectOption('#mood1', '2');
     await page.locator('nav button').nth(1).click();

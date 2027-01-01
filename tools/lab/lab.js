@@ -286,7 +286,7 @@ async function start(){
   const hair=i?0x231721:0x211b25,dress=i?linen:0x195068,trim=i?red:blue;
   person.rotation.y=i?-.13:.21;
   // The waist is the pivot. Keep the belt, skirt and feet in world space.
-  const waist=group(person,0,.94),upper=group(waist,0,-.94),arms=[];
+  const waist=group(person,0,.94),upper=group(waist,0,-.94),arms=[],legs=[];
   const head=group(upper,0,1.54,0),eyes=[];
   const roots=group(head,0,.09),locks=group(roots,0,-.09);
   const hem=group(person,0,.94),cloth=group(hem,0,-.94);
@@ -344,14 +344,42 @@ async function start(){
    oval(wrist,skin,0,-.05,0,.035,.075,.046);
    oval(wrist,skin,-.024*s,-.04,.035,.017,.036,.017);
    arms.push({shoulder,elbow,wrist,s});
-   pillar(person,skin,.092*s,.268,0,.05,.47,1.35);
-   oval(person,wood,.092*s,.036,.045,.063,.032,.13);
-   oval(person,skin,.092*s,.063,.048,.058,.04,.117)
+   const hip=group(person,.082*s,hipHeight),knee=group(hip,0,-limb);
+   const ankle=group(knee,0,-limb);
+   pillar(hip,skin,0,-limb/2,0,.054,limb,1.16);
+   oval(knee,skin,0,0,0,.055,.063,.058);
+   pillar(knee,skin,0,-limb/2,0,.036,limb,1.51);
+   oval(ankle,wood,0,.032-ankleHeight,.045,.063,.032,.13);
+   oval(ankle,skin,0,.063-ankleHeight,.048,.058,.04,.117);
+   legs.push({hip,knee,ankle,s})
   }
   const mouth=lips(head,i);
   pillar(upper,skin,0,1.344,0,.088,.23);
   form(upper,i?skin:dress,[[.8,.166,.123],[.96,.15,.11],[1.17,.209,.14],[1.212,.24,.112],[1.25,.186,.103],[1.31,.086,.084]]);
-  form(cloth,dress,[[i?.46:.105,.236,.175],[.733,.197,.145],[.943,.155,.116]],.025);
+  const rows=[[.46,.233,.175],[.733,.197,.145],[.943,.155,.116]];
+  if(!i)rows.unshift([.148,.242,.186]);
+  const skirt=form(cloth,dress,rows,.025);
+  const rest=skirt.geometry.attributes.position.clone();
+  function drape(walking){
+   const pos=skirt.geometry.attributes.position;
+   if(!walking&&skirt.userData.resting)return;
+   skirt.userData.resting=!walking;
+   for(let j=0;j<pos.count;j++){
+    const x=rest.getX(j),y=rest.getY(j),z=rest.getZ(j);
+    let depth=z;
+    if(walking&&y<.9){
+     const leg=legs[x<0?0:1];
+     const kneeZ=-limb*Math.sin(leg.hip.rotation.x);
+     const ankleZ=kneeZ-limb*Math.sin(leg.hip.rotation.x+leg.knee.rotation.x);
+     const reach=y<.3?ankleZ:kneeZ;
+     const weight=y>.6?.42:1;
+     depth+=weight*(reach*.5+Math.sign(z)*Math.abs(reach)*.4)*Math.min(1,Math.abs(z)*9);
+     if(y<.3)depth+=.045
+    }
+    pos.setZ(j,depth)
+   }
+   pos.needsUpdate=true;skirt.geometry.computeVertexNormals()
+  }
   pillar(person,trim,0,.937,0,.177,.085).scale.z=.14;
   box(person,gold,0,.937,.144,.085,.069,.014);
   // Drape the collar over the shoulders and inlay alternating stone tiles.
@@ -376,7 +404,7 @@ async function start(){
   const pendant=i?1.14:1.097;
   oval(upper,gold,0,pendant,.178,.029,.038,.011);
   oval(upper,i?red:blue,0,pendant,.188,.019,.026,.008);
-  return {person,head,eyes,mouth,waist,arms,roots,hem}
+  return {legs,drape,person,head,eyes,mouth,waist,arms,roots,hem}
  });
  const studio=new T.Scene(),back=document.createElement('canvas');
  back.width=back.height=384;
@@ -390,6 +418,18 @@ async function start(){
  Object.assign(keyLight.shadow.camera,{left:-.55,right:.55,top:.55,bottom:-.55,near:5,far:11});
  keyLight.shadow.normalBias=.002;
  studio.add(keyLight,keyLight.target,rim,new T.HemisphereLight(0xffefdf,0xad8795,.53));
+ // Moving paving marks give the fixed camera a ground-speed reference.
+ const track=group(studio),paving=document.createElement('canvas');
+ paving.width=paving.height=128;
+ const brush=paving.getContext('2d');
+ brush.fillStyle='#28434a';brush.fillRect(0,0,128,128);
+ brush.fillStyle='#547075';brush.fillRect(0,0,128,2);
+ const pavingMap=new T.CanvasTexture(paving);
+ pavingMap.encoding=T.sRGBEncoding;pavingMap.wrapT=T.RepeatWrapping;
+ pavingMap.repeat.y=8;
+ const floor=new T.Mesh(new T.PlaneGeometry(1.25,stride*4),
+  new T.MeshStandardMaterial({map:pavingMap,roughness:1}));
+ floor.rotation.x=-pi/2;floor.receiveShadow=true;track.add(floor);
  const tex=document.createElement('canvas');tex.width=tex.height=128;
  const ctx=tex.getContext('2d');ctx.fillStyle='#eee4cd';ctx.fillRect(0,0,128,128);
  for(let i=0;i<4600;i++){ctx.fillStyle=rand()>.5?'#94633225':'#ffffff88';ctx.fillRect(rand()*128,rand()*128,2,1)}
@@ -446,13 +486,15 @@ async function start(){
    if(select){a.forEach((v,i)=>el.add(new Option(v,i)));label.append(el)}
    else{el.type='range';el.min=a;el.max=b;label.append(value);section.append(el)}
    el.id=k;el.setAttribute('aria-label',t);el.value=value.textContent=cfg[k];
-   el.oninput=()=>{stop();cfg[k]=+el.value;value.textContent=el.value;apply()}
+   el.oninput=()=>{stop();cfg[k]=+el.value;value.textContent=el.value;
+    if(k.startsWith('motion')&&cfg[k]===3){cfg.full=1;$('#full').value='1'}
+    apply()}
   }
   let i=cfg.view-1;
   if(i===0||i===1){
    title('Karakter');
    control('full','Kadraj',['Portre','Boy']);
-   control('motion'+i,'Hareket',['Sabit','Bekleme','Anlatma']);
+   control('motion'+i,'Hareket',['Sabit','Bekleme','Anlatma','Yürüme']);
    title('Yüz oranları');
    control('width'+i,'Yüz genişliği',80,120);control('eyes'+i,'Göz boyutu',75,125);
    control('mood'+i,'İfade',moods.map(m=>({neutral:'Sakin',happy:'Mutlu',angry:'Öfkeli',sad:'Üzgün',surprised:'Şaşkın',thinking:'Düşünceli',sly:'Kurnaz'})[m]))
@@ -477,11 +519,31 @@ async function start(){
   if(document.hidden||now-last<32)return;
   const t=now*.001;last=now;
   clock.value=t;ship.position.y=.035*Math.sin(t*1.7);ship.rotation.z=.018*Math.sin(t);
-  actors.forEach(({head,eyes,waist,arms,roots,hem},i)=>{
-   const mode=cfg['motion'+i],phase=t*(i?1.52:1.74)+i*2;
+  track.visible=false;
+  actors.forEach(({person,legs,drape,head,eyes,waist,arms,roots,hem},i)=>{
+   const selected=cfg['motion'+i];
+   const walking=selected===3&&cfg.view===i+1&&tour===null;
+   const mode=selected===3&&!walking?1:selected,phase=t*(i?1.52:1.74)+i*2;
+   const cycle=t*(i?.87:.96),swing=walking?Math.cos(2*pi*cycle):0;
+   for(const {hip,knee,ankle,s} of legs){
+    const pose=walking?gait(cycle,s):null;
+    person.position.y=pose?.bob??0;
+    hip.rotation.x=pose?.hip??0;
+    knee.rotation.x=pose?.knee??0;
+    ankle.rotation.x=pose?.ankle??0;
+    // Resting legs reach the same ankle height without bending.
+    hip.scale.y=walking?1:(hipHeight-ankleHeight)/(2*limb);
+    ankle.scale.y=1/hip.scale.y
+   }
+   if(walking&&cfg.full){
+    track.visible=true;track.position.set(person.position.x,0,person.position.z);
+    track.rotation.y=person.rotation.y;
+    pavingMap.offset.y=-(cycle*2%1)
+   }
+   drape(walking);
    const breath=mode?Math.sin(phase):0;
    const gesture=mode===2?(.5-.5*Math.cos(phase))**2:0;
-   waist.rotation.y=.032*breath+(i?1:-1)*.105*gesture;
+   waist.rotation.y=.09*swing+.032*breath+(i?1:-1)*.105*gesture;
    waist.rotation.x=.012*breath+.045*gesture;
    waist.scale.y=1+.013*breath;
    // A short phase lag lets the hair and loose fabric settle behind the torso.
@@ -491,7 +553,7 @@ async function start(){
    for(const {shoulder,elbow,wrist,s} of arms){
     const lift=s===(i?-1:1)?gesture:gesture*.19;
     shoulder.rotation.z=s*(.165+.019*breath+.24*lift);
-    shoulder.rotation.x=-.046-.029*breath-.43*lift;
+    shoulder.rotation.x=-.046-.029*breath-.43*lift-.32*s*swing;
     elbow.rotation.x=-.18-.039*breath-1.13*lift;
     wrist.rotation.z=-s*.22*lift;
     wrist.rotation.y=s*lift*.68

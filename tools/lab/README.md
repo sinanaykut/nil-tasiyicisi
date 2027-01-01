@@ -18,3 +18,7 @@ Derlemeden sonra Playwright ve Chromium kuruluysa `node tools/lab/check.cjs` ile
 ## Karakter hareketini inceleme
 
 Hapu veya Paneb'i seçip **Kadraj** ayarını **Boy** yapın. **Sabit** ile duruşu, **Bekleme** ile nefes ve göz kırpmayı, **Anlatma** ile kol jestlerini izleyin. Kamerayı yana döndürerek dirsekleri ve kemeri kontrol edin. Kadraj iki karakter için ortaktır. Hareket ve ifade her karakter için ayrı kaydedilir.
+
+**Yürüme** seçildiğinde boy kadrajı açılır. Kamerayı yana çevirin ve sandaletin yere bastığı sürede aynı döşeme çizgisine göre konumunu izleyin. Stüdyoda kamera karakteri takip eder. İskele ve kamera turunda karakterler yerlerinde bekler.
+
+Tarayıcı olmadan adım geometrisini sınamak için `node tools/lab/check-gait.cjs` çalıştırın. Bu kontrol, iki ayak için bir çevrim boyunca taban yüksekliğini ve zemine göre kaymayı hesaplar.
